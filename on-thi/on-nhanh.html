@@ -56,10 +56,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .bars{background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:14px 16px;margin-top:12px}
 .bars h3{margin:0 0 8px;font-size:14px;color:var(--muted);font-weight:600}
 .bl{display:flex;align-items:center;gap:8px;font-size:13px;margin:5px 0}
-.bl em{font-style:normal;width:50px;white-space:nowrap;color:var(--muted);flex:none}
+.bl em{font-style:normal;width:22px;flex:none}
 .bl .tr{flex:1;height:8px;border-radius:9px;background:var(--soft);overflow:hidden}
 .bl .tr i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--ok),#7ADBB0)}
-.bl small{width:38px;text-align:right;color:var(--muted);flex:none}
+.bl small{width:52px;text-align:right;color:var(--muted);flex:none}
 
 /* ---- thẻ ---- */
 .pbar{height:8px;border-radius:9px;background:var(--soft);overflow:hidden;margin:0 0 14px}
@@ -100,6 +100,23 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .ans .ok{background:var(--okS);color:var(--ok);box-shadow:0 4px 0 rgba(30,158,106,.25)}
 .ans button[disabled]{opacity:.35;box-shadow:none;cursor:default}
 
+.plus{display:flex;gap:8px;margin-top:10px}
+.plus button{flex:1;border-radius:14px;padding:10px 4px;font-weight:600;font-size:14px;background:var(--soft);border:1.5px dashed var(--line)}
+.plus button:active{transform:scale(.97)}
+.mcap{margin:14px 0 -8px;font-size:12px;color:var(--muted);text-align:left}
+.bl .bn{flex:none;width:118px;font-weight:600;font-size:13.5px}
+.bl .tr{display:flex}.bl .tr b{display:block;height:100%;background:rgba(30,158,106,.22)}
+.bars h3 .lg{float:right;font-size:11.5px;font-weight:500}.bars h3 .lg i{display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--ok);margin:0 4px 0 8px}.bars h3 .lg i.s{background:rgba(30,158,106,.25)}
+.les.dhl{background:#FFF0D9;color:#B4690E}
+html[data-theme="dark"] .les.dhl{background:#3D2A18;color:#FFC27A}
+.dw{font-size:34px;font-weight:700;text-align:center;letter-spacing:.04em}
+.ds{margin-top:12px;font-size:17px;line-height:1.65;color:var(--muted);text-align:center}
+.ds .r{color:var(--red);font-weight:700}
+.dq{font-size:22px;line-height:1.6;font-weight:500;text-align:center}
+.da{color:var(--ok);font-weight:700;font-size:21px;line-height:1.45;margin-bottom:4px}
+.dx{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.dx span{font-size:13px;color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(216,69,43,.6);background:var(--soft);border-radius:8px;padding:2px 8px}
+.dx::before{content:"✗ bẫy";font-size:12px;color:var(--red);font-weight:600;align-self:center}
 /* ---- xong ---- */
 .done{text-align:center;padding:30px 18px}
 .done .cf2{font-size:64px;animation:pop .5s cubic-bezier(.2,1.6,.5,1)}
@@ -121,7 +138,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 <div class="wrap">
   <div class="top">
     <a class="back" href="./" aria-label="Về trang Ôn thi">←</a>
-    <div><h1>⚡ Ôn nhanh</h1><small>Câu trọng tâm · Bài 15–25</small></div>
+    <div><h1>⚡ Ôn nhanh</h1><small>Ngữ pháp 15–25 · Đọc hiểu</small></div>
     <span class="cnt" id="cnt" hidden></span>
   </div>
   <div id="app"></div>
@@ -129,6 +146,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2643F"/><stop offset="1" stop-color="#FFB38F"/></linearGradient></defs></svg>
 
 <script src="data/cau-trong-tam-15-25.js?v=2"></script>
+<script src="data/doc-hieu-tu.js?v=1"></script>
 <script>
 (function(){
 "use strict";
@@ -160,6 +178,13 @@ var NEWORDER=(function(){
   while(more){ more=false; keys.forEach(function(k){ if(g[k][r]){out.push(g[k][r].id);more=true} }); r++; }
   return out;
 })();
+/* ---------- Đọc hiểu: từ đồng nghĩa / gần nghĩa (12 bài) ---------- */
+var DH=window.OT_DH||{items:[],titles:{}}, DITEMS=[], DNEW=[];
+DH.items.forEach(function(it){ it.dh=1; DITEMS.push(it); BY[it.id]=it; });
+DNEW=(function(){ // mỗi bài một từ trước, rồi xoay vòng
+  var g={},keys=[]; DITEMS.forEach(function(it){ if(!g[it.les]){g[it.les]=[];keys.push(it.les)} g[it.les].push(it.id) });
+  var out=[],r=0,more=true; while(more){ more=false; keys.forEach(function(k){ if(g[k][r]){out.push(g[k][r]);more=true} }); r++; } return out;
+})();
 
 /* ---------- ngày & lịch thi ---------- */
 function dkey(d){d=d||new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
@@ -177,20 +202,30 @@ function loadSrs(){ SRS={}; (get("ot.srs",[])||[]).forEach(function(r){ if(r&&BY
 function saveSrs(){ put("ot.srs",Object.keys(SRS).map(function(k){return SRS[k]})); }
 loadSrs();
 
-function pickToday(n,t,exclude){
+// tỉ lệ thẻ Đọc hiểu trong 20 thẻ/ngày theo kỳ thi sắp tới (trước 8/12 tăng dần)
+function dhShare(t){ var e=nextExam(t); if(!e) return .3; if(e.name==="Ngữ pháp TC1") return .35; if(e.name==="Nghe"||e.name==="Đọc hiểu") return .6; return .15; }
+function pickToday(n,t,exclude,pool){
   exclude=exclude||{};
-  var due=Object.keys(SRS).map(function(k){return SRS[k]}).filter(function(r){return r.d<=t&&!exclude[r.id]})
+  if(pool==="g"||pool==="d") return shuffle(pickPool(n,t,exclude,pool));
+  var nd=Math.round(n*dhShare(t)), a=pickPool(nd,t,exclude,"d"), b=pickPool(n-a.length,t,exclude,"g");
+  if(a.length+b.length<n) a=a.concat(pickPool(n-a.length-b.length,t,exclude,"d",a));
+  return shuffle(a.concat(b));
+}
+function shuffle(out){ for(var i=out.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var x=out[i];out[i]=out[j];out[j]=x} return out; }
+function pickPool(n,t,exclude,pool,have){
+  if(n<=0) return [];
+  var isD=pool==="d", hv={}; (have||[]).forEach(function(id){hv[id]=1});
+  function inPool(id){ return !!BY[id].dh===isD&&!exclude[id]&&!hv[id]; }
+  var due=Object.keys(SRS).map(function(k){return SRS[k]}).filter(function(r){return r.d<=t&&inPool(r.id)})
     .sort(function(a,b){return a.b-b.b||(b.w||0)-(a.w||0)||(a.d<b.d?-1:a.d>b.d?1:0)}).map(function(r){return r.id});
-  var fresh=NEWORDER.filter(function(id){return !SRS[id]&&!exclude[id]});
+  var fresh=(isD?DNEW:NEWORDER).filter(function(id){return !SRS[id]&&inPool(id)});
   var nd=Math.min(due.length,fresh.length?Math.ceil(n*0.7):n), out=due.slice(0,nd);
   out=out.concat(fresh.slice(0,n-out.length));
   if(out.length<n) out=out.concat(due.slice(nd,nd+n-out.length));
   if(out.length<n){ // đã thuộc hết: lấy câu hộp thấp nhất để ôn thêm
-    var rest=Object.keys(SRS).filter(function(id){return out.indexOf(id)<0&&!exclude[id]}).sort(function(a,b){return SRS[a].b-SRS[b].b||(SRS[a].d<SRS[b].d?-1:1)});
+    var rest=Object.keys(SRS).filter(function(id){return out.indexOf(id)<0&&inPool(id)}).sort(function(a,b){return SRS[a].b-SRS[b].b||(SRS[a].d<SRS[b].d?-1:1)});
     out=out.concat(rest.slice(0,n-out.length));
   }
-  // trộn nhẹ để không học liền 1 bài
-  for(var i=out.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var x=out[i];out[i]=out[j];out[j]=x}
   return out;
 }
 var DAY=null;
@@ -230,21 +265,31 @@ function ringSvg(done,total){
 function home(){
   view="home"; stopSay(); $("#cnt").hidden=true;
   var t=dkey(), e=nextExam(t), m=curMode(), left=DAY.q.length, total=DAY.n, doneN=total-left;
-  var by={}; ITEMS.forEach(function(it){ var L=by[it.les]||(by[it.les]={a:0,k:0}); L.a++; if(SRS[it.id]&&SRS[it.id].b>=3) L.k++; });
+  function cnt(list){ var k=0,sn=0; list.forEach(function(it){ var r=SRS[it.id]; if(r){sn++; if(r.b>=3) k++;} }); return {a:list.length,k:k,s:sn}; }
+  var G=cnt(ITEMS), D=cnt(DITEMS);
+  function bar(ic,name,x){ return '<div class="bl"><em>'+ic+'</em><span class="bn">'+name+'</span><div class="tr"><i style="width:'+Math.round(x.k/x.a*100)+'%"></i><b style="width:'+Math.round((x.s-x.k)/x.a*100)+'%"></b></div><small>'+x.k+'/'+x.a+'</small></div>'; }
   var h='<div class="hero">'+
     (e?'<div class="exam">📅 '+(e.d===0?'Hôm nay thi <b>'+esc(e.name)+'</b>':'Còn <b>'+e.d+' ngày</b> · '+esc(e.name))+'</div>':'')+
     '<div class="ring">'+ringSvg(doneN,total)+'<div class="mid">'+(left?'<b>'+left+'</b><span>thẻ hôm nay</span>':'<b>🎉</b><span>xong hôm nay</span>')+'</div></div>'+
-    (left?'<button class="go" id="start">'+(doneN?'▶ Học tiếp':'▶ Bắt đầu')+'</button>':'<button class="go sec" id="more">＋ Ôn thêm 10 thẻ</button>')+
-    '<div class="modes" id="modes">'+Object.keys(MODES).map(function(k){return '<button data-m="'+k+'" class="'+(k===m?'on':'')+'"><i class="'+(k==="zh"?'zh':'')+'">'+MODES[k][0]+'</i>'+MODES[k][1]+'</button>'}).join("")+'</div>'+
+    (left?'<button class="go" id="start">'+(doneN?'▶ Học tiếp':'▶ Bắt đầu')+'</button>':'')+
+    '<div class="plus" id="plus"><button data-p="g">＋10 📘 Ngữ pháp</button><button data-p="d">＋10 📖 Đọc hiểu</button></div>'+
+    '<div class="mcap">Thẻ ngữ pháp</div><div class="modes" id="modes">'+Object.keys(MODES).map(function(k){return '<button data-m="'+k+'" class="'+(k===m?'on':'')+'"><i class="'+(k==="zh"?'zh':'')+'">'+MODES[k][0]+'</i>'+MODES[k][1]+'</button>'}).join("")+'</div>'+
   '</div>'+
-  '<div class="stats"><div class="st"><b>'+learned()+'</b><span>câu đã thuộc</span></div><div class="st"><b>'+Object.keys(SRS).length+'/'+ITEMS.length+'</b><span>câu đã gặp</span></div><div class="st"><b>🔥'+streak()+'</b><span>ngày liền</span></div></div>'+
-  '<div class="bars"><h3>Đã thuộc theo bài</h3>'+Object.keys(by).map(function(n){var L=by[n];return '<div class="bl"><em>Bài '+n+'</em><div class="tr"><i style="width:'+Math.round(L.k/L.a*100)+'%"></i></div><small>'+L.k+'/'+L.a+'</small></div>'}).join("")+'</div>'+
+  '<div class="bars"><h3>Đã thuộc <span class="lg"><i></i>thuộc <i class="s"></i>đã gặp</span></h3>'+bar('📘','Ngữ pháp 15–25',G)+bar('📖','Đọc hiểu 12 bài',D)+'</div>'+
+  '<div class="stats"><div class="st"><b>'+(G.k+D.k)+'</b><span>thẻ đã thuộc</span></div><div class="st"><b>'+(G.s+D.s)+'</b><span>thẻ đã gặp</span></div><div class="st"><b>🔥'+streak()+'</b><span>ngày liền</span></div></div>'+
   syncLine();
   app.innerHTML=h;
   var s=$("#start"); if(s) s.onclick=function(){ next(); };
-  var mo=$("#more"); if(mo) mo.onclick=function(){ var ex={}; DAY.seen.forEach(function(id){ex[id]=1}); var q=pickToday(10,dkey(),ex); DAY.q=q; DAY.n=q.length; saveDay(); next(); };
+  $("#plus").onclick=function(ev){ var b=ev.target.closest("button[data-p]"); if(b) addMore(b.dataset.p); };
   $("#modes").onclick=function(ev){ var b=ev.target.closest("button[data-m]"); if(!b) return; put("ot.qmode",{d:dkey(),m:b.dataset.m}); home(); };
   bindSync();
+}
+// thêm 10 thẻ (ngữ pháp / đọc hiểu) lên đầu hàng hôm nay
+function addMore(pool){
+  var ex={}; DAY.seen.concat(DAY.q).forEach(function(id){ex[id]=1});
+  var q=pickToday(10,dkey(),ex,pool);
+  if(!DAY.q.length){ DAY.n=0; }
+  DAY.q=q.concat(DAY.q); DAY.n=(DAY.n||0)+q.length; saveDay(); next();
 }
 function syncLine(){
   var S=window.BM_SYNC, st=null; try{ st=S&&S.state&&S.state() }catch(e){}
@@ -263,6 +308,7 @@ function render(){
   var it=cur, m=curMode(), r=SRS[it.id], doneN=DAY.n-DAY.q.length;
   $("#cnt").hidden=false; $("#cnt").textContent=(doneN+1>DAY.n?DAY.n:doneN+1)+" / "+DAY.n;
   var badge=!r?'<span class="newb">Mới</span>':(r.b===0&&DAY.seen.indexOf(it.id)>=0)?'<span class="again">Ôn lại</span>':'';
+  if(it.dh){ renderDh(it,badge,doneN); return; }
   var front, back;
   var sayB='<button class="say" data-act="say" aria-label="Nghe">🔊</button>';
   var zhB='<div class="row"><div class="cz zh" style="font-size:22px">'+hl(it)+'</div></div>';
@@ -282,12 +328,35 @@ function render(){
     '<div class="face">'+front+'</div>'+
     '<div id="back"'+(open?'':' hidden')+'><div class="back-s">'+back+'<div class="cf">📌 <b>'+esc(it.title)+'</b>'+(it.f?'<div class="zh" style="margin-top:2px">'+esc(it.f)+'</div>':'')+'</div></div></div>'+
     '<div class="tap" id="tap"'+(open?' hidden':'')+'><span>👆</span> Chạm để xem đáp án</div></div>'+
-    '<div class="ans"><button class="no" data-act="no"'+(open?'':' disabled')+'>😵 Chưa nhớ</button><button class="ok" data-act="ok"'+(open?'':' disabled')+'>😊 Nhớ rồi</button></div>'+
-    '<div class="sync" style="margin-top:16px"><button id="toHome" style="text-decoration:none;color:var(--muted)">⏸ Nghỉ, lát học tiếp</button></div>';
-  requestAnimationFrame(function(){ var b=app.querySelector(".pbar i"); if(b) b.style.width=pb+"%"; });
-  $("#toHome").onclick=function(){ home(); };
+    ansHtml();
+  afterRender(pb);
   if(m==="nghe") setTimeout(function(){ if(view==="card"&&cur===it&&!open) say(it.zh,app.querySelector(".big-say")); },250);
 }
+function ansHtml(){ return '<div class="ans"><button class="no" data-act="no"'+(open?'':' disabled')+'>😵 Chưa nhớ</button><button class="ok" data-act="ok"'+(open?'':' disabled')+'>😊 Nhớ rồi</button></div>'+
+    '<div class="sync" style="margin-top:16px"><button id="toHome" style="text-decoration:none;color:var(--muted)">⏸ Nghỉ, lát học tiếp</button></div>'; }
+function afterRender(pb){ requestAnimationFrame(function(){ var b=app.querySelector(".pbar i"); if(b) b.style.width=pb+"%"; }); $("#toHome").onclick=function(){ home(); }; }
+// thẻ Đọc hiểu: từ/câu trong bài → lật ra cách giải thích đúng (đồng nghĩa), pinyin, nghĩa, các lựa chọn bẫy
+function hlw(s,w){ var i=s.indexOf(w); return i<0?esc(s):esc(s.slice(0,i))+'<span class="r">'+esc(w)+'</span>'+esc(s.slice(i+w.length)); }
+function renderDh(it,badge,doneN){
+  var pb=DAY.n?Math.round(doneN/DAY.n*100):0, T=(DH.titles||{})[it.les]||[], front, back;
+  if(it.k==="w"){
+    front='<div class="dw zh">'+esc(it.w)+'</div><div class="ds zh">'+hlw(it.s,it.w)+'</div><div class="hintf">Nghĩa là gì?</div>';
+    back='<div class="row"><div style="flex:1"><div class="da zh"'+(it.a.length>16?' style="font-size:17.5px"':'')+'>≈ '+esc(it.a)+'</div><div class="cp">'+esc(it.w)+' · '+esc(it.py)+'</div><div class="cvi">'+esc(it.vi)+'</div></div><button class="say" data-act="say" aria-label="Nghe">🔊</button></div>'+
+      ((it.x||[]).length?'<div class="dx zh">'+it.x.map(function(x){return '<span>'+esc(x)+'</span>'}).join("")+'</div>':'')+
+      (it.n?'<div class="cf">💡 '+esc(it.n)+'</div>':'');
+  }else{
+    front='<div class="dq zh">“'+esc(it.q)+'”</div><div class="hintf zh" style="font-size:15px">意思是…？</div>';
+    back='<div class="row"><div style="flex:1"><div class="da zh" style="font-size:19px">'+(it.sub?esc(it.sub)+' ':'')+esc(it.a)+'</div><div class="cvi">'+esc(it.vi)+'</div></div><button class="say" data-act="say" aria-label="Nghe">🔊</button></div>'+
+      (it.n?'<div class="cf">💡 '+esc(it.n)+'</div>':'');
+  }
+  app.innerHTML='<div class="pbar"><i style="width:'+pb+'%"></i></div>'+
+    '<div class="card" id="card"><div class="tag"><span class="les dhl">📖 Đọc hiểu · Bài '+it.les+'</span>'+badge+(T[0]?'<span class="zh">'+esc(T[0])+'</span>':'')+'</div>'+
+    '<div class="face">'+front+'</div>'+
+    '<div id="back"'+(open?'':' hidden')+'><div class="back-s">'+back+'</div></div>'+
+    '<div class="tap" id="tap"'+(open?' hidden':'')+'><span>👆</span> Chạm để xem đáp án</div></div>'+ansHtml();
+  afterRender(pb);
+}
+function sayText(it){ return it.dh?(it.k==="w"?it.w:it.q):it.zh; }
 function reveal(){
   if(open) return; open=true;
   $("#back").hidden=false; $("#tap").hidden=true;
@@ -316,10 +385,10 @@ function finish(){
   view="done"; stopSay(); $("#cnt").hidden=true;
   var days=get("ot.qdone",[])||[], t=dkey(); if(days.indexOf(t)<0){ days.push(t); if(days.length>90) days=days.slice(-90); put("ot.qdone",days); }
   var M=window.BM_MASCOT;
-  app.innerHTML='<div class="hero done">'+(M?'<div class="mascot">'+M()+'</div>':'<div class="cf2">🎉</div>')+'<h2>Xong rồi!</h2><p>Hôm nay ôn <b>'+DAY.seen.length+'</b> câu · 🔥 '+streak()+' ngày liền</p>'+
-    '<button class="go" id="h">Về trang Ôn nhanh</button><button class="go sec" id="more" style="margin-top:10px">＋ Ôn thêm 10 thẻ</button></div>';
+  app.innerHTML='<div class="hero done">'+(M?'<div class="mascot">'+M()+'</div>':'<div class="cf2">🎉</div>')+'<h2>Xong rồi!</h2><p>Hôm nay ôn <b>'+DAY.seen.length+'</b> thẻ · 🔥 '+streak()+' ngày liền</p>'+
+    '<button class="go" id="h">Về trang Ôn nhanh</button><div class="plus" id="plus"><button data-p="g">＋10 📘 Ngữ pháp</button><button data-p="d">＋10 📖 Đọc hiểu</button></div></div>';
   $("#h").onclick=home;
-  $("#more").onclick=function(){ var ex={}; DAY.seen.forEach(function(id){ex[id]=1}); var q=pickToday(10,dkey(),ex); DAY.q=q; DAY.n=q.length; saveDay(); next(); };
+  $("#plus").onclick=function(ev){ var b=ev.target.closest("button[data-p]"); if(b) addMore(b.dataset.p); };
   confetti();
 }
 function confetti(){
@@ -333,7 +402,7 @@ app.addEventListener("click",function(e){
   var a=e.target.closest("[data-act]");
   if(a){
     var act=a.dataset.act;
-    if(act==="say"){ e.stopPropagation(); say(cur.zh,a); return; }
+    if(act==="say"){ e.stopPropagation(); say(sayText(cur),a); return; }
     if(act==="ok"||act==="no"){ answer(act==="ok"); return; }
   }
   if(view==="card"&&e.target.closest("#card")) reveal();

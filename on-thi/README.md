@@ -24,3 +24,8 @@ Tài liệu mới: đọc PDF (pdf.js, trang scan → Tesseract OCR), Word (mamm
 
 ## Tổng hợp ngữ pháp (ngu-phap.html)
 Một trang in hết các bài: tab Tổng hợp ngữ pháp (bảng tóm tắt + từng điểm, lấy `grammar` của `data/doc-hn4-15-25.js`) và tab Câu trọng tâm (`data/cau-trong-tam-15-25.js`). Thẻ mở trang nằm ở trang chủ Ôn thi (chỉ bộ hn4-15-25). Câu ví dụ có giọng đọc thu sẵn (xem tools/voice).
+
+## Ôn nhanh mỗi ngày (on-nhanh.html)
+20 thẻ/ngày, lặp lại ngắt quãng (hộp 0–6, ôn lại sau 0/1/2/4/7/15/30 ngày; sai → gặp lại sau 3 thẻ và ngày mai).
+Hai bộ thẻ: câu trọng tâm ngữ pháp (`data/cau-trong-tam-15-25.js`) và từ đồng nghĩa Đọc hiểu (`data/doc-hieu-tu.js`, lấy từ file "Ôn thi Đọc hiểu - 12 bài"). Tỉ lệ thẻ Đọc hiểu tăng trước kỳ thi Đọc hiểu (lịch thi trong `EXAMS`).
+Tiến độ: `ot.srs` (mảng {id,b,d,at,w,n}, gộp theo id khi đồng bộ ☁), `ot.qday` (hàng thẻ hôm nay), `ot.qdone`, `ot.qmode`.
