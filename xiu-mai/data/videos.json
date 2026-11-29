@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-28T22:23:36.406Z",
+ "updated": "2026-11-29T22:27:11.461Z",
  "channels": [
   {
    "key": "supersimple",
@@ -695,6 +695,11 @@
    "title": "Sesame Street",
    "videos": [
     {
+     "id": "z2CnxDIxNGk",
+     "t": "Find the Treasure with the Mecha Builders! 🪎🗺️ | Sesame Street Full Episode",
+     "d": "45:27"
+    },
+    {
      "id": "adeEtKFF18E",
      "t": "All I Want for Christmas is U 🎄🎁  | Sesame Street Songs 🎵",
      "d": "3:14"
@@ -808,11 +813,6 @@
      "id": "aVbmOHHHlC8",
      "t": "Let's Play Sesame Street: Friends and Fun Game with Elmo, Cookie Monster & More! 😃",
      "d": "12:32"
-    },
-    {
-     "id": "boR8mKhXJuI",
-     "t": "Celebrate Halloween on Sesame Street! 🎃| FOUR Sesame Street Full Episodes",
-     "d": "2:10:26"
     }
    ]
   },
@@ -830,6 +830,11 @@
    "id": "UCPlwvN0w4qFSP1FllALB92w",
    "title": "Numberblocks",
    "videos": [
+    {
+     "id": "PgYkGjw-qSE",
+     "t": "'Club Picnic' and More Numberblock Fun! | Learn to Count for Kids Compilation | Numberblocks",
+     "d": "58:15"
+    },
     {
      "id": "ZOiHh80n2EI",
      "t": "Rainy Day Recess Number Fun | 2 Hours - Learn to Count for Kids Compilation | Numberblocks",
@@ -944,11 +949,6 @@
      "id": "tMMhXM7JG0Q",
      "t": "A Double Trouble Day | Halloween Math for Kids Compilation | Numberblocks",
      "d": "1:29:24"
-    },
-    {
-     "id": "5j7csdkFnN0",
-     "t": "The Spooky Sevens! | Halloween Math for Kids Compilation | Numberblocks",
-     "d": "1:11:42"
     }
    ]
   },
