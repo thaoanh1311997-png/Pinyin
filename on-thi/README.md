@@ -27,5 +27,5 @@ Một trang in hết các bài: tab Tổng hợp ngữ pháp (bảng tóm tắt 
 
 ## Ôn nhanh mỗi ngày (on-nhanh.html)
 20 thẻ/ngày, lặp lại ngắt quãng (hộp 0–6, ôn lại sau 0/1/2/4/7/15/30 ngày; sai → gặp lại sau 3 thẻ và ngày mai).
-Hai bộ thẻ: câu trọng tâm ngữ pháp (`data/cau-trong-tam-15-25.js`) và từ đồng nghĩa Đọc hiểu (`data/doc-hieu-tu.js`, lấy từ file "Ôn thi Đọc hiểu - 12 bài"). Tỉ lệ thẻ Đọc hiểu tăng trước kỳ thi Đọc hiểu (lịch thi trong `EXAMS`).
+Hai môn tách riêng (tab 📘 Giáo trình · 📖 Đọc hiểu, mỗi môn hàng thẻ + tiến độ riêng: ot.qday.gt / ot.qday.dh, ot.srs / ot.srs.dh): câu trọng tâm ngữ pháp (`data/cau-trong-tam-15-25.js`) và từ đồng nghĩa Đọc hiểu (`data/doc-hieu-tu.js`, lấy từ file "Ôn thi Đọc hiểu - 12 bài"). Tỉ lệ thẻ Đọc hiểu tăng trước kỳ thi Đọc hiểu (lịch thi trong `EXAMS`).
 Tiến độ: `ot.srs` (mảng {id,b,d,at,w,n}, gộp theo id khi đồng bộ ☁), `ot.qday` (hàng thẻ hôm nay), `ot.qdone`, `ot.qmode`.

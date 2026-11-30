@@ -127,6 +127,10 @@ html[data-theme="dark"] .les.dhl{background:#3D2A18;color:#FFC27A}
 @keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.7}}
 .mascot{width:86px;margin:0 auto}
 .mascot svg{width:100%;height:auto}
+.subj{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:16px;padding:4px;margin:0 0 12px}
+.subj button{border-radius:12px;padding:10px 6px;font-weight:700;font-size:15px;color:var(--muted);line-height:1.2}
+.subj button small{display:block;font-size:11.5px;font-weight:500;margin-top:1px}
+.subj button.on{background:var(--card);color:var(--ink);box-shadow:var(--bm-sh1,0 1px 3px rgba(0,0,0,.08))}
 .books{display:flex;gap:6px;justify-content:center;margin:-4px 0 12px;flex-wrap:wrap}
 .books button{padding:6px 13px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);font-size:13.5px;font-weight:700}
 .books button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -144,6 +148,7 @@ html[data-theme="dark"] .les.dhl{background:#3D2A18;color:#FFC27A}
     <div><h1>⚡ Ôn nhanh</h1><small id="sub">Ngữ pháp 15–25 · Đọc hiểu</small></div>
     <span class="cnt" id="cnt" hidden></span>
   </div>
+  <div class="subj" id="subj"><button data-s="gt">📘 Giáo trình</button><button data-s="dh">📖 Đọc hiểu</button></div>
   <div class="books" id="books"></div>
   <div id="app"></div>
 </div>
@@ -163,18 +168,30 @@ var LS=window.localStorage;
 function get(k,d){try{var v=LS.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
 function put(k,v){try{LS.setItem(k,JSON.stringify(v))}catch(e){}}
 
-/* ---------- chọn sách: Hán ngữ 4 (15–25) hoặc Hán ngữ 1 (1–25), theo lựa chọn chung ot.set ---------- */
+/* ---------- 2 môn tách riêng: 📘 Giáo trình (ngữ pháp, thi trước) · 📖 Đọc hiểu (giáo trình đọc khác, thi 8/12) ----------
+   Mỗi môn có hàng thẻ hôm nay + tiến độ riêng. Mặc định theo môn thi gần nhất; bấm tab để đổi (nhớ trong ngày). */
+function todayKey(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+var SUBJ=(function(){ var o=get("ot.qsubj",null), t=todayKey(); if(o&&o.d===t&&(o.s==="gt"||o.s==="dh")) return o.s;
+  return (t>"2026-12-03"&&t<="2026-12-08")?"dh":"gt"; })();
+var ISDH=SUBJ==="dh";
+(function(){ var sx=$("#subj");
+  sx.querySelectorAll("button").forEach(function(b){ var on=b.dataset.s===SUBJ; b.classList.toggle("on",on);
+    b.innerHTML+= '<small>'+(b.dataset.s==="dh"?'thi 8/12':(get("ot.set",null)==="hn1-1-25"?'Ngữ pháp · từ vựng':'Ngữ pháp · thi 3/12'))+'</small>'; });
+  sx.onclick=function(e){ var b=e.target.closest("button[data-s]"); if(!b||b.dataset.s===SUBJ||view==="card") return; put("ot.qsubj",{d:todayKey(),s:b.dataset.s}); location.reload(); };
+})();
+/* ---------- chọn sách (chỉ cho Giáo trình): Hán ngữ 4 (15–25) hoặc Hán ngữ 1 (1–25), theo lựa chọn chung ot.set ---------- */
 var HN1DOC=(window.ONTHI_DOCS||[]).filter(function(d){return d.id==="hn1-1-25"})[0];
-var HAS1=!!(window.OT_CTT_HN1&&HN1DOC), B1=HAS1&&get("ot.set",null)==="hn1-1-25";
-var SFX=B1?".hn1":"";  // sách 1 lưu tiến độ riêng, không đụng tiến độ sách 4
-(function(){ var bx=$("#books"); if(!HAS1){ bx.remove(); return; }
+var HAS1=!!(window.OT_CTT_HN1&&HN1DOC), B1=!ISDH&&HAS1&&get("ot.set",null)==="hn1-1-25";
+var SFX=ISDH?".dh":B1?".hn1":"";  // mỗi môn/sách lưu tiến độ riêng
+var DAYK="ot.qday"+(ISDH?".dh":B1?".hn1":".gt");
+(function(){ var bx=$("#books"); if(!HAS1||ISDH){ bx.remove(); return; }
   bx.innerHTML='<button data-b="hn4-15-25"'+(B1?'':' class="on"')+'>📘 HN4 · 15–25</button><button data-b="hn1-1-25"'+(B1?' class="on"':'')+'>📘 HN1 · 1–25</button>';
   bx.onclick=function(e){ var b=e.target.closest("button[data-b]"); if(!b||b.classList.contains("on")||view==="card") return; put("ot.set",b.dataset.b); location.reload(); };
 })();
-if(B1) $("#sub").textContent="Ngữ pháp 1–25 · Từ vựng";
+$("#sub").textContent=ISDH?"Đọc hiểu · từ đồng nghĩa, 12 bài":B1?"Ngữ pháp 1–25 · Từ vựng":"Ngữ pháp bài 15–25";
 var GN=B1?"Ngữ pháp 1–25":"Ngữ pháp 15–25", DN=B1?"Từ vựng 25 bài":"Đọc hiểu 12 bài", DI=B1?"🔤":"📖", DL=B1?"Từ vựng":"Đọc hiểu";
 /* ---------- dữ liệu: câu trọng tâm (nguyên văn bài khóa) ---------- */
-var C=B1?window.OT_CTT_HN1:window.OT_CTT, ITEMS=[], BY={};
+var C=ISDH?{lessons:[]}:B1?window.OT_CTT_HN1:window.OT_CTT, ITEMS=[], BY={};
 if(!C){ $("#app").innerHTML='<div class="hero">Chưa tải được dữ liệu, bạn tải lại trang giúp mình nha.</div>'; return; }
 C.lessons.forEach(function(L){
   L.pts.forEach(function(p,pi){
@@ -196,7 +213,7 @@ var NEWORDER=(function(){
   return out;
 })();
 /* ---------- Đọc hiểu: từ đồng nghĩa / gần nghĩa (12 bài) ---------- */
-var DH=window.OT_DH||{items:[],titles:{}}, DITEMS=[], DNEW=[];
+var DH=ISDH&&window.OT_DH||{items:[],titles:{}}, DITEMS=[], DNEW=[];
 if(B1){ // sách 1: thay Đọc hiểu bằng thẻ từ vựng từng bài
   var seenW={}; DH={items:[],titles:{}};
   HN1DOC.lessons.forEach(function(l){ DH.titles[l.n]=[l.zh]; (l.vocab||[]).forEach(function(v){ if(seenW[v[0]]) return; seenW[v[0]]=1;
@@ -212,7 +229,7 @@ DNEW=(function(){ // mỗi bài một từ trước, rồi xoay vòng
 function dkey(d){d=d||new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
 function addDays(k,n){var p=k.split("-");var d=new Date(+p[0],p[1]-1,+p[2]+n);return dkey(d)}
 function diff(a,b){var p=a.split("-"),q=b.split("-");return Math.round((new Date(+q[0],q[1]-1,+q[2])-new Date(+p[0],p[1]-1,+p[2]))/864e5)}
-var EXAMS=B1?[]:[["Ngữ pháp TC1","2026-12-03","zh"],["Nghe","2026-12-07","nghe"],["Đọc hiểu","2026-12-08","zh"],["Dịch TC","2026-12-11","vi"],["Khẩu ngữ","2026-12-26","vi"]];
+var EXAMS=B1?[]:ISDH?[["Đọc hiểu","2026-12-08","zh"]]:[["Ngữ pháp TC1","2026-12-03","zh"],["Nghe","2026-12-07","nghe"],["Dịch TC","2026-12-11","vi"],["Khẩu ngữ","2026-12-26","vi"]];
 function nextExam(t){ if(!EXAMS.length) return null; for(var i=0;i<EXAMS.length;i++) if(diff(t,EXAMS[i][1])>=0) return {name:EXAMS[i][0],d:diff(t,EXAMS[i][1]),m:EXAMS[i][2]}; return null; }
 var MODES={zh:["字","Chữ → nghĩa"],nghe:["🔊","Nghe"],vi:["Việt","Việt → chữ"]};
 
@@ -220,12 +237,16 @@ var MODES={zh:["字","Chữ → nghĩa"],nghe:["🔊","Nghe"],vi:["Việt","Vi�
    ot.srs: [{id, b: hộp 0–6, d: ngày ôn lại, at: lúc sửa, w: số lần sai, n: số lần gặp}] — gộp theo id giữa các máy
    ot.qday: hàng thẻ của hôm nay (để máy khác học tiếp đúng chỗ) */
 var INT=[0,1,2,4,7,15,30], DAILY=20, SRS={};
-function loadSrs(){ SRS={}; (get("ot.srs"+SFX,[])||[]).forEach(function(r){ if(r&&BY[r.id]&&(!SRS[r.id]||(r.at||0)>(SRS[r.id].at||0))) SRS[r.id]=r }); }
-function saveSrs(){ put("ot.srs"+SFX,Object.keys(SRS).map(function(k){return SRS[k]})); }
+var OTHER=[]; // bản ghi không thuộc bộ đang mở: giữ nguyên khi lưu
+function loadSrs(){ SRS={}; OTHER=[];
+  var raw=get("ot.srs"+SFX,null);
+  if(ISDH&&raw==null) raw=(get("ot.srs",[])||[]).filter(function(r){return r&&/^d/.test(r.id)}); // tiến độ Đọc hiểu cũ (lúc còn chung)
+  (raw||[]).forEach(function(r){ if(!r) return; if(!BY[r.id]){ OTHER.push(r); return; } if(!SRS[r.id]||(r.at||0)>(SRS[r.id].at||0)) SRS[r.id]=r }); }
+function saveSrs(){ put("ot.srs"+SFX,Object.keys(SRS).map(function(k){return SRS[k]}).concat(OTHER)); }
 loadSrs();
 
 // tỉ lệ thẻ Đọc hiểu trong 20 thẻ/ngày theo kỳ thi sắp tới (trước 8/12 tăng dần)
-function dhShare(t){ if(B1) return .4; var e=nextExam(t); if(!e) return .3; if(e.name==="Ngữ pháp TC1") return .35; if(e.name==="Nghe"||e.name==="Đọc hiểu") return .6; return .15; }
+function dhShare(t){ if(ISDH) return 1; if(B1) return .4; if(!DITEMS.length) return 0; var e=nextExam(t); if(!e) return .3; if(e.name==="Ngữ pháp TC1") return .35; if(e.name==="Nghe"||e.name==="Đọc hiểu") return .6; return .15; }
 function pickToday(n,t,exclude,pool){
   exclude=exclude||{};
   if(pool==="g"||pool==="d") return shuffle(pickPool(n,t,exclude,pool));
@@ -252,12 +273,12 @@ function pickPool(n,t,exclude,pool,have){
 }
 var DAY=null;
 function loadDay(){
-  var t=dkey(), d=get("ot.qday"+SFX,null);
-  if(!d||d.d!==t||!Array.isArray(d.q)){ var q=pickToday(DAILY,t); d={d:t,q:q,n:q.length,ok:0,seen:[],at:Date.now()}; put("ot.qday"+SFX,d); }
+  var t=dkey(), d=get(DAYK,null);
+  if(!d||d.d!==t||!Array.isArray(d.q)){ var q=pickToday(DAILY,t); d={d:t,q:q,n:q.length,ok:0,seen:[],at:Date.now()}; put(DAYK,d); }
   d.q=d.q.filter(function(id){return BY[id]}); d.seen=d.seen||[];
   DAY=d;
 }
-function saveDay(){ DAY.at=Date.now(); put("ot.qday"+SFX,DAY); }
+function saveDay(){ DAY.at=Date.now(); put(DAYK,DAY); }
 loadDay();
 
 function curMode(){ var t=dkey(), o=get("ot.qmode"+SFX,null); if(o&&o.d===t&&MODES[o.m]) return o.m; var e=nextExam(t); return e?e.m:(B1?"zh":"vi"); }
@@ -294,19 +315,20 @@ function home(){
     (e?'<div class="exam">📅 '+(e.d===0?'Hôm nay thi <b>'+esc(e.name)+'</b>':'Còn <b>'+e.d+' ngày</b> · '+esc(e.name))+'</div>':'')+
     '<div class="ring">'+ringSvg(doneN,total)+'<div class="mid">'+(left?'<b>'+left+'</b><span>thẻ hôm nay</span>':'<b>🎉</b><span>xong hôm nay</span>')+'</div></div>'+
     (left?'<button class="go" id="start">'+(doneN?'▶ Học tiếp':'▶ Bắt đầu')+'</button>':'')+
-    '<div class="plus" id="plus"><button data-p="g">＋10 📘 Ngữ pháp</button><button data-p="d">＋10 '+DI+' '+DL+'</button></div>'+
-    '<div class="mcap">'+(B1?'Kiểu thẻ':'Thẻ ngữ pháp')+'</div><div class="modes" id="modes">'+Object.keys(MODES).map(function(k){return '<button data-m="'+k+'" class="'+(k===m?'on':'')+'"><i class="'+(k==="zh"?'zh':'')+'">'+MODES[k][0]+'</i>'+MODES[k][1]+'</button>'}).join("")+'</div>'+
+    plusHtml()+
+    (ISDH?'':'<div class="mcap">'+(B1?'Kiểu thẻ':'Thẻ ngữ pháp')+'</div><div class="modes" id="modes">'+Object.keys(MODES).map(function(k){return '<button data-m="'+k+'" class="'+(k===m?'on':'')+'"><i class="'+(k==="zh"?'zh':'')+'">'+MODES[k][0]+'</i>'+MODES[k][1]+'</button>'}).join("")+'</div>')+
   '</div>'+
-  '<div class="bars"><h3>Đã thuộc <span class="lg"><i></i>thuộc <i class="s"></i>đã gặp</span></h3>'+bar('📘',GN,G)+bar(DI,DN,D)+'</div>'+
+  '<div class="bars"><h3>Đã thuộc <span class="lg"><i></i>thuộc <i class="s"></i>đã gặp</span></h3>'+(G.a?bar('📘',GN,G):'')+(D.a?bar(DI,DN,D):'')+'</div>'+
   '<div class="stats"><div class="st"><b>'+(G.k+D.k)+'</b><span>thẻ đã thuộc</span></div><div class="st"><b>'+(G.s+D.s)+'</b><span>thẻ đã gặp</span></div><div class="st"><b>🔥'+streak()+'</b><span>ngày liền</span></div></div>'+
   syncLine();
   app.innerHTML=h;
   var s=$("#start"); if(s) s.onclick=function(){ next(); };
   $("#plus").onclick=function(ev){ var b=ev.target.closest("button[data-p]"); if(b) addMore(b.dataset.p); };
-  $("#modes").onclick=function(ev){ var b=ev.target.closest("button[data-m]"); if(!b) return; put("ot.qmode"+SFX,{d:dkey(),m:b.dataset.m}); home(); };
+  if($("#modes")) $("#modes").onclick=function(ev){ var b=ev.target.closest("button[data-m]"); if(!b) return; put("ot.qmode"+SFX,{d:dkey(),m:b.dataset.m}); home(); };
   bindSync();
 }
 // thêm 10 thẻ (ngữ pháp / đọc hiểu) lên đầu hàng hôm nay
+function plusHtml(){ var b=[]; if(ITEMS.length) b.push('<button data-p="g">＋10 '+(DITEMS.length?'📘 Ngữ pháp':'thẻ')+'</button>'); if(DITEMS.length) b.push('<button data-p="d">＋10 '+(ITEMS.length?DI+' '+DL:'thẻ')+'</button>'); return '<div class="plus" id="plus">'+b.join("")+'</div>'; }
 function addMore(pool){
   var ex={}; DAY.seen.concat(DAY.q).forEach(function(id){ex[id]=1});
   var q=pickToday(10,dkey(),ex,pool);
@@ -418,7 +440,7 @@ function finish(){
   var days=get("ot.qdone"+SFX,[])||[], t=dkey(); if(days.indexOf(t)<0){ days.push(t); if(days.length>90) days=days.slice(-90); put("ot.qdone"+SFX,days); }
   var M=window.BM_MASCOT;
   app.innerHTML='<div class="hero done">'+(M?'<div class="mascot">'+M()+'</div>':'<div class="cf2">🎉</div>')+'<h2>Xong rồi!</h2><p>Hôm nay ôn <b>'+DAY.seen.length+'</b> thẻ · 🔥 '+streak()+' ngày liền</p>'+
-    '<button class="go" id="h">Về trang Ôn nhanh</button><div class="plus" id="plus"><button data-p="g">＋10 📘 Ngữ pháp</button><button data-p="d">＋10 '+DI+' '+DL+'</button></div></div>';
+    '<button class="go" id="h">Về trang Ôn nhanh</button>'+plusHtml()+'</div>';
   $("#h").onclick=home;
   $("#plus").onclick=function(ev){ var b=ev.target.closest("button[data-p]"); if(b) addMore(b.dataset.p); };
   confetti();
