@@ -33,7 +33,8 @@ function phLoadAll() { return new Promise(res => { if (!db) return res(); const 
 const ALL = [];
 TOPICS.forEach(t => t.w.forEach(w => ALL.push({ en: w[0], vi: w[1], img: w[2], t: t.k })));
 function findImg(en) { en = en.trim().toLowerCase(); const w = ALL.find(x => x.en.toLowerCase() === en) || ALL.find(x => x.en.toLowerCase() === en.replace(/s$/, '')); return w ? w.img : null; }
-function custom() { return LS.get('lop', []); }
+// danh sách từ ba mẹ nhập; từ đã xoá (lopdel) không hiện lại dù máy khác còn giữ
+function custom() { const D = LS.get('lopdel', {}); return LS.get('lop', []).filter(x => x && x.en && !(D[x.en.toLowerCase()] >= (x.at || 0))); }
 function topicList() {
   const c = custom(); const L = TOPICS.slice();
   if (c.length) L.unshift({ k: 'lop', vi: 'Từ trên lớp', en: 'From class', c: '#FFE9A8', w: c.map(x => [x.en, x.vi, x.img || '', x.ph || '', x.ex || null]) });
@@ -780,7 +781,8 @@ window.BM_SYNC_ON_UI = () => { const b = $('#xmsync'), i = syncInfo(); if (!b ||
 window.addEventListener('bm-sync', async () => {
   try { await phLoadAll(); } catch (e) {}
   if (/^#\/(game|flash|video)\//.test(location.hash) || document.querySelector('input:focus,textarea:focus')) return;
-  route();
+  if (/^#\/bame\/tu-lop/.test(location.hash)) { if (!LOPBUSY) lopList(); return; } // chỉ vẽ lại danh sách, không nhảy trang
+  const y = scrollY; route(); scrollTo(0, y);
 });
 R.bame = () => {
   setTabs('parent', '#/bame');
@@ -870,7 +872,9 @@ R.acts = () => {
 function resizePhoto(file) { return new Promise(res => { const img = new Image(); img.onload = () => { const m = 480, s = Math.min(1, m / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = img.width * s; c.height = img.height * s; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => res(b), 'image/jpeg', .85); URL.revokeObjectURL(img.src); }; img.onerror = () => res(null); img.src = URL.createObjectURL(file); }); }
 // ---- class words: type many words at once → auto meaning, picture, example sentence ----
 const singular = w => w.replace(/ies$/, 'y').replace(/(s|x|z|ch|sh)es$/, '$1').replace(/([^s])s$/, '$1');
-function dictFind(en) { const e = en.toLowerCase(); return ALL.find(x => x.en.toLowerCase() === e) || ALL.find(x => x.en.toLowerCase() === singular(e)); }
+const norm = s => String(s).toLowerCase().replace(/["“”.!?]+/g, '').replace(/^(a|an|the)\s+/, '').replace(/\s+/g, ' ').trim();
+const ALIAS = { plane: 'airplane', aeroplane: 'airplane', bike: 'bicycle', teddy: 'teddy bear', mom: 'mommy', mum: 'mommy', mummy: 'mommy', mother: 'mommy', dad: 'daddy', father: 'daddy', granny: 'grandma', grandmother: 'grandma', grandfather: 'grandpa', television: 'tv', kitty: 'kitten', bunny: 'rabbit', trousers: 'pants', couch: 'sofa', fridge: 'refrigerator', telephone: 'phone', biscuit: 'cookie', fries: 'chips', motorcycle: 'motorbike' };
+function dictFind(en) { let e = norm(en); if (ALIAS[e] && ALL.some(x => x.en.toLowerCase() === ALIAS[e])) e = ALIAS[e]; return ALL.find(x => x.en.toLowerCase() === e) || ALL.find(x => x.en.toLowerCase() === singular(e)) || ALL.find(x => singular(x.en.toLowerCase()) === singular(e)); }
 const VOW = /^[aeiou]/i;
 const A = w => (VOW.test(w) ? 'an ' : 'a ') + w;
 function example(en, vi, t) {
@@ -894,39 +898,99 @@ function example(en, vi, t) {
   if (t === 'people' || t === 'jobs') return [`Where is the ${en}?`, `${Vc} đâu rồi?`];
   return [`Where is the ${en}?`, `${Vc} đâu rồi?`];
 }
-async function gtx(text) {
-  try { const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=' + encodeURIComponent(text)); const d = await r.json(); return (d[0] || []).map(x => x[0]).join('').trim(); } catch (e) { return ''; }
+/* ---- tự tìm nghĩa + hình (miễn phí, không cần khoá) ---- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let netAt = 0; // giãn các lần gọi mạng để Google không chặn vì gọi dồn dập
+async function nfetch(url, ms = 9000) {
+  const w = netAt + 350 - Date.now(); if (w > 0) await sleep(w); netAt = Date.now();
+  const ac = window.AbortController ? new AbortController() : null; const t = ac && setTimeout(() => ac.abort(), ms);
+  try { const r = await fetch(url, ac ? { signal: ac.signal } : {}); if (!r.ok) throw new Error('http ' + r.status); return await r.json(); } finally { if (t) clearTimeout(t); }
 }
-// free CC photos (Openverse): prefer large, near-square, photo results; returns list of thumbnail urls
-async function ovPics(en) {
+const cleanVi = (v, en) => { v = String(v || '').replace(/\s+/g, ' ').replace(/[.。!]+$/, '').trim(); if (!v || v.toLowerCase() === en.toLowerCase() || /MYMEMORY|QUERY LENGTH|INVALID/i.test(v)) return ''; return v.charAt(0).toLowerCase() + v.slice(1); };
+async function gtx(text, bd) { try { return await nfetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t' + (bd ? '&dt=bd' : '') + '&q=' + encodeURIComponent(text)); } catch (e) { return null; } }
+const gtxT = d => d ? (d[0] || []).map(x => x[0]).join('').trim() : '';
+async function mymem(text) { try { const d = await nfetch('https://api.mymemory.translated.net/get?langpair=en|vi&q=' + encodeURIComponent(text)); return d && d.responseStatus == 200 ? (d.responseData || {}).translatedText || '' : ''; } catch (e) { return ''; } }
+// nghĩa + loại từ. Danh từ dịch kèm ngữ cảnh trẻ em cho đúng nghĩa đồ dùng (crayon → bút chì màu, seesaw → bập bênh)
+async function viOf(en) {
+  const k = norm(en), C = LS.get('vic', {}); if (C[k] && C[k].v) return C[k];
+  let d = await gtx(en, 1); if (!d) { await sleep(800); d = await gtx(en, 1); }
+  let v = cleanVi(gtxT(d), en); const ps = d && d[1] ? d[1].map(x => x[0]) : [];
+  const noun = ps.includes('noun') && !ps.includes('verb');
+  if (noun && en.split(' ').length <= 2) { // đồ vật: dịch kèm ngữ cảnh trẻ em cho đúng nghĩa (crayon → bút chì màu)
+    const c = gtxT(await gtx('a ' + en + ' for kids'));
+    const m = c.match(/^(?:một|những|các|cái)?\s*(.+?)\s+(?:cho|dành cho)\s+(?:trẻ em|trẻ con|trẻ nhỏ|các bé|bé|trẻ)$/i);
+    const cv = m && m[1].length < 40 ? cleanVi(m[1], en) : ''; // chỉ nhận khi rõ nghĩa hơn: bút chì → bút chì màu, bàn → bàn học
+    if (cv && (!v || cv.toLowerCase().startsWith(v.toLowerCase()))) v = cv;
+  }
+  if (!v) v = cleanVi(await mymem(en), en);
+  const r = { v, p: noun ? 'noun' : ps[0] || '', n: ps.includes('noun') ? 1 : 0 };
+  if (v) { const C2 = LS.get('vic', {}); C2[k] = r; LS.set('vic', C2); }
+  return r;
+}
+const BADPIC = /nude|naked|nudity|sex|erotic|madonna|crucifix|corpse|dead|blood|wound|war |weapon|gun|rifle|skull|execution|punishment|logo|map of|diagram|chart/i;
+async function wikiPage(host, title, ll) {
   try {
-    const r = await fetch('https://api.openverse.org/v1/images/?page_size=20&mature=false&category=photograph&q=' + encodeURIComponent(en));
-    const d = await r.json();
-    return (d.results || []).filter(x => x.width >= 500 && x.height >= 400 && x.width / x.height < 1.9 && x.height / x.width < 1.6).map(x => 'https://api.openverse.org/v1/images/' + x.id + '/thumb/');
+    const d = await nfetch('https://' + host + '/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages|pageprops' + (ll ? '|langlinks&lllang=en' : '') + '&piprop=thumbnail&pithumbsize=480&titles=' + encodeURIComponent(title.charAt(0).toUpperCase() + title.slice(1)));
+    const pg = Object.values((d.query || {}).pages || {})[0];
+    if (!pg || pg.missing !== undefined || (pg.pageprops && 'disambiguation' in pg.pageprops)) return null;
+    const src = pg.thumbnail && !BADPIC.test(decodeURIComponent(pg.thumbnail.source)) ? pg.thumbnail.source : '';
+    return { src, en: pg.langlinks && pg.langlinks[0] ? pg.langlinks[0]['*'] : '' };
+  } catch (e) { return null; }
+}
+// ảnh thật trên Wikimedia Commons, chỉ lấy ảnh có đúng chữ đó trong tên file
+async function commonsPics(en) {
+  try {
+    const d = await nfetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch=' + encodeURIComponent(en + ' filetype:bitmap') + '&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=480');
+    const re = new RegExp('(^|[^a-z])' + singular(en.toLowerCase()).replace(/[^a-z ]/g, ''), 'i');
+    return Object.values((d.query || {}).pages || {}).sort((a, b) => a.index - b.index).filter(p => {
+      const ii = (p.imageinfo || [])[0]; if (!ii || !/jpeg|png/.test(ii.mime) || ii.width < 400 || ii.height < 300 || ii.width / ii.height > 2 || ii.height / ii.width > 1.8) return false;
+      const t = p.title.replace(/^File:/, '').replace(/[_-]/g, ' '); return re.test(t) && !BADPIC.test(t);
+    }).map(p => p.imageinfo[0].thumburl || p.imageinfo[0].url);
   } catch (e) { return []; }
 }
-async function wikiPic(en) {
+const hasWord = (t, en) => new RegExp('(^|[^a-z])' + singular(en.toLowerCase()).replace(/[^a-z ]/g, ''), 'i').test(String(t).replace(/[_-]/g, ' '));
+// từ nhiều nghĩa (slide, seesaw…): tìm trên Wikidata theo nghĩa tiếng Việt, chỉ nhận khi tên tiếng Anh có đúng chữ đó
+async function wdPic(en, vi) {
   try {
-    const r = await fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages|pageprops&piprop=thumbnail&pithumbsize=480&titles=' + encodeURIComponent(en.charAt(0).toUpperCase() + en.slice(1)));
-    const d = await r.json(); const pg = Object.values((d.query || {}).pages || {})[0];
-    if (!pg || pg.missing !== undefined || (pg.pageprops && 'disambiguation' in pg.pageprops)) return '';
-    return pg.thumbnail ? pg.thumbnail.source : '';
-  } catch (e) { return ''; }
+    const s = await nfetch('https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&origin=*&language=vi&uselang=en&type=item&limit=7&search=' + encodeURIComponent(vi));
+    const ids = (s.search || []).map(x => x.id); if (!ids.length) return '';
+    const e = await nfetch('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=labels|claims&languages=en&ids=' + ids.join('|'));
+    for (const id of ids) {
+      const x = (e.entities || {})[id]; if (!x) continue; const lb = ((x.labels || {}).en || {}).value || '';
+      const f = x.claims && x.claims.P18 && x.claims.P18[0].mainsnak.datavalue ? x.claims.P18[0].mainsnak.datavalue.value : '';
+      if (f && hasWord(lb, en) && !BADPIC.test(lb + ' ' + f)) return 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(f.replace(/ /g, '_')) + '?width=480';
+    }
+  } catch (e) {}
+  return '';
+}
+// thứ tự: bài Wikipedia đúng chữ → Wikidata theo nghĩa tiếng Việt → ảnh Commons có đúng chữ trong tên (chỉ khi là đồ vật)
+async function findPics(en, vi, pos, n) {
+  const L = [], add = u => { if (u && !L.includes(u)) L.push(u); };
+  const w = await wikiPage('en.wikipedia.org', en); if (w) add(w.src);
+  const v = (vi || '').split(/[,;/]/)[0].trim();
+  if (!L.length && v) add(await wdPic(en, v));
+  if (pos === 'noun' || n || !pos) for (const u of await commonsPics(en)) add(u);
+  return { pics: L.slice(0, 8) };
 }
 function splitWords(txt) {
   return txt.split(/[\n,;，、]+/).map(x => x.trim()).filter(Boolean).map(x => {
     const m = x.match(/^(.+?)\s*[-–:=]\s*(.+)$/); // "dog - con chó"
     return m ? { en: m[1].trim(), vi: m[2].trim() } : { en: x, vi: '' };
-  }).filter(x => /[a-z]/i.test(x.en));
+  }).map(x => ({ en: x.en.replace(/["“”.!?]+/g, '').replace(/^(a|an|the)\s+/i, '').replace(/\s+/g, ' ').trim(), vi: x.vi })).filter(x => /[a-z]/i.test(x.en));
 }
-async function makeWord(x) {
-  const en = x.en.replace(/\s+/g, ' ');
-  const d = dictFind(en);
-  const item = { en: d ? d.en : en, vi: x.vi || (d ? d.vi : ''), img: d ? d.img : '' };
-  if (!item.vi) item.vi = (await gtx(en)) || '';
-  if (!item.img) { const L = await ovPics(en); if (L.length) { item.img = L[0]; item.alts = L.slice(0, 8); } else item.img = await wikiPic(singular(en.toLowerCase())) || await wikiPic(en); }
-  if (d) item.ex = example(d.en, item.vi, d.t);
-  else { const s = item.img ? `Where is the ${en}?` : `Can you say "${en}"?`; item.ex = [s, (await gtx(s)) || '']; }
+function exOf(en) { // từ ngoài kho: câu luôn đúng ngữ pháp dù là danh từ, động từ hay lời chào
+  return [`Can you say "${en}"?`, `Con nói “${en}” được không?`];
+}
+async function makeWord(x, old) {
+  const en = x.en.replace(/\s+/g, ' ').trim(); const d = dictFind(en);
+  const item = Object.assign({}, old || {}, { en: d ? d.en : en, vi: x.vi || (old && old.vi) || (d ? d.vi : ''), at: Date.now(), v: 2 });
+  if (d && !item.ph) { item.img = d.img; delete item.alts; }
+  let pos = d ? 'noun' : item.pos || '';
+  let nn = d ? 1 : item.n || 0;
+  if (!d && (!item.vi || !pos)) { const r = await viOf(en); if (!item.vi) item.vi = r.v; pos = pos || r.p; nn = r.n; }
+  if (!d && pos) { item.pos = pos; item.n = nn; }
+  if (!d && (!item.img || /openverse/.test(item.img))) { const P = await findPics(en, item.vi, pos, nn); item.img = P.pics[0] || ''; item.alts = P.pics; }
+  item.ex = d ? example(d.en, item.vi || en, d.t) : exOf(item.en);
   return item;
 }
 R.color = () => {
@@ -937,42 +1001,105 @@ R.color = () => {
   let n = 0; const done = () => { if (++n === 2) run(); };
   for (const f of ['js/cmap.js?v=1', 'js/print.js?v=2']) { const sc = document.createElement('script'); sc.src = f; sc.onload = done; document.head.appendChild(sc); }
 };
+// cập nhật 1 từ theo chữ tiếng Anh (đọc lại danh sách mới nhất, không đè thay đổi khác)
+function patchWord(en, fn) { const L = LS.get('lop', []); const i = L.findIndex(w => w && w.en && w.en.toLowerCase() === en.toLowerCase()); if (i < 0) return null; const r = fn(L[i]); if (r) L[i] = r; L[i].at = Date.now(); LS.set('lop', L); return L[i]; }
+let LOPBUSY = 0, lopFixing = false;
+const lopPic = w => w.ph && PH[w.ph] ? PH[w.ph] : w.img ? IMG(w.img) : IMG('ui/xiumai');
+function lopRow(w) {
+  const swap = !w.ph && !/^[pw]\//.test(w.img || '');
+  return `<div class="it lopit" data-en="${esc(w.en)}"><img src="${lopPic(w)}" alt=""><div class="lw"><b>${esc(w.en)}</b><input class="lvi" value="${esc(w.vi || '')}" placeholder="${w.vi ? '' : lopFixing ? 'đang tìm nghĩa…' : '+ gõ nghĩa'}" aria-label="Nghĩa tiếng Việt" autocomplete="off">${w.ex ? `<button class="lex">💬 ${esc(w.ex[0])}<small>${esc(w.ex[1] || '')}</small></button>` : ''}</div>
+     <div class="lact">${swap ? '<button class="lsw" title="Đổi hình khác">🔄</button>' : ''}<label class="lcam" title="Chụp ảnh thật">📷<input type="file" accept="image/*" hidden></label><button class="x" aria-label="Xóa">🗑️</button></div></div>`;
+}
+function lopList() {
+  const box = $('#lopl'); if (!box) return;
+  const L = custom();
+  box.innerHTML = `<div class="ph">📚 Đã nhập (${L.length} từ)</div>${L.length ? `<a class="btn" style="display:block;margin-bottom:12px;text-decoration:none" href="#/flash/lop">Cho bé học bằng Flashcard ▶</a><a class="btn prt" style="display:block;margin-bottom:12px;text-decoration:none" href="#/bame/in-to-mau">🖍️ In trang tô màu ôn từ</a>` + L.map(lopRow).join('') : '<p class="muted" style="margin:0">Chưa có từ nào. Gõ các từ bé học trên lớp vào ô phía trên nhé.</p>'}`;
+}
+function lopRedrawRow(en) { const w = custom().find(x => x.en.toLowerCase() === en.toLowerCase()); const el = [...app.querySelectorAll('.lopit')].find(e => e.dataset.en.toLowerCase() === en.toLowerCase()); if (!el) return; if (!w) { el.remove(); return; } const t = document.createElement('div'); t.innerHTML = lopRow(w); el.replaceWith(t.firstElementChild); }
+// từ cũ (gõ cả dòng, thiếu nghĩa, hình Openverse sai) → sửa ngầm từng từ, chỉ vẽ lại đúng dòng đó
+async function lopRepair() {
+  if (lopFixing) return; lopFixing = true;
+  try {
+    const L = custom();
+    const multi = L.filter(w => /[,\n;]/.test(w.en));
+    if (multi.length) { // "cat, dog, bird" → tách ra
+      const have = new Set(L.filter(w => !/[,\n;]/.test(w.en)).map(w => w.en.toLowerCase())); const L2 = LS.get('lop', []).filter(w => !/[,\n;]/.test(w.en));
+      for (const m of multi) for (const x of splitWords(m.en)) if (!have.has(x.en.toLowerCase())) { have.add(x.en.toLowerCase()); L2.push({ en: x.en, vi: x.vi, at: Date.now() }); }
+      LS.set('lop', L2); lopList();
+    }
+    for (const w of custom()) {
+      if (w.v === 2 && w.vi && w.ex) continue;
+      if (!$('#lopl')) break;
+      const n = await makeWord({ en: w.en, vi: w.vi }, w);
+      patchWord(w.en, cur => Object.assign(cur, { vi: cur.vi || n.vi, ex: n.ex, v: n.vi ? 2 : 1 }, n.pos ? { pos: n.pos } : {}, cur.ph ? {} : { img: n.img, alts: n.alts }));
+      lopRedrawRow(w.en);
+    }
+  } finally { lopFixing = false; }
+  app.querySelectorAll('.lvi').forEach(i => { if (!i.value) i.placeholder = '+ gõ nghĩa'; });
+}
 R.lop = () => {
   setTabs('parent', '#/bame/tu-lop');
-  let L = custom();
-  // older entries typed as one long line ("cat, dog, bird") → split them now
-  if (L.some(w => /[,\n;]/.test(w.en) || !w.ex)) {
-    const fix = async () => { const out = []; for (const w of L) { if (/[,\n;]/.test(w.en)) { for (const x of splitWords(w.en)) out.push(await makeWord(x)); } else if (!w.ex) { const n = await makeWord({ en: w.en, vi: w.vi }); out.push(Object.assign(n, w.img ? { img: w.img } : {}, w.ph ? { ph: w.ph } : {})); } else out.push(w); } LS.set('lop', out); R.lop(); };
-    fix(); 
-  }
-  let blob = null;
-  const pic = w => w.ph && PH[w.ph] ? PH[w.ph] : w.img ? IMG(w.img) : IMG('ui/xiumai');
   view(bar('Từ vựng con học trên lớp', '#/bame') + `${(syncInfo() || { on: true }).on ? '' : syncRow()}<div class="panel lopin"><div class="ph">✍️ Nhập các từ bé học</div>
    <textarea id="words" rows="4" placeholder="Gõ liền nhiều từ, cách nhau bằng dấu phẩy hoặc xuống dòng.&#10;Ví dụ: cat, dog, bird, monkey, banana" autocapitalize="none" autocomplete="off" spellcheck="false"></textarea>
    <p class="muted lophint">Web tự tách từng từ, tự thêm nghĩa tiếng Việt, hình và câu mẫu. Muốn tự ghi nghĩa thì gõ: <b>dog - con chó</b></p>
    <button class="btn" id="add">✨ Tạo flashcard</button><div id="prog" class="lopprog" hidden></div></div>
-   <div class="panel sec mylist"><div class="ph">📚 Đã nhập (${L.length} từ)</div>${L.length ? `<a class="btn" style="display:block;margin-bottom:12px;text-decoration:none" href="#/flash/lop">Cho bé học bằng Flashcard ▶</a><a class="btn prt" style="display:block;margin-bottom:12px;text-decoration:none" href="#/bame/in-to-mau">🖍️ In trang tô màu ôn từ</a>` + L.map((w, i) => `<div class="it lopit"><img src="${pic(w)}" alt=""><div class="lw"><b>${esc(w.en)}</b> <span class="muted">${esc(w.vi)}</span>${w.ex ? `<button class="lex" data-i="${i}">💬 ${esc(w.ex[0])}<small>${esc(w.ex[1] || '')}</small></button>` : ''}</div>
-     <div class="lact">${!w.ph && !/^[pw]\//.test(w.img || '') ? `<button class="lsw" data-i="${i}" title="Đổi hình khác">🔄</button>` : ''}<label class="lcam" title="Chụp ảnh thật">📷<input type="file" accept="image/*" data-i="${i}" hidden></label><button class="x" data-i="${i}" aria-label="Xóa">🗑️</button></div></div>`).join('') : '<p class="muted" style="margin:0">Chưa có từ nào. Gõ các từ bé học trên lớp vào ô phía trên nhé.</p>'}</div>`);
-  bindSync();
+   <div class="panel sec mylist" id="lopl"></div>`);
+  bindSync(); lopList();
+  const ta = $('#words'); ta.value = LS.get('lopdraft', ''); ta.oninput = () => LS.set('lopdraft', ta.value);
   $('#add').onclick = async () => {
-    const xs = splitWords($('#words').value); if (!xs.length) { toast('Gõ từ tiếng Anh vào ô trước nha'); return; }
-    const have = new Set(custom().map(w => w.en.toLowerCase()));
-    const todo = xs.filter(x => !have.has(x.en.toLowerCase()) && !(have.add(x.en.toLowerCase()) && false));
-    const btn = $('#add'), pr = $('#prog'); btn.disabled = true; pr.hidden = false;
-    const L2 = custom(); let k = 0;
-    for (const x of todo) { pr.textContent = `Xíu Mại đang làm thẻ ${++k}/${todo.length}: ${x.en}…`; L2.push(await makeWord(x)); LS.set('lop', L2); }
-    toast(todo.length ? `Đã thêm ${todo.length} từ 🎉` : 'Các từ này đã có rồi'); R.lop();
+    const xs = splitWords(ta.value); if (!xs.length) { toast('Gõ từ tiếng Anh vào ô trước nha'); return; }
+    const have = new Set(custom().map(w => w.en.toLowerCase())); const todo = [];
+    for (const x of xs) { const d = dictFind(x.en); const k = (d ? d.en : x.en).toLowerCase(); if (!have.has(k)) { have.add(k); todo.push(x); } }
+    if (!todo.length) { toast('Các từ này đã có rồi'); return; }
+    const btn = $('#add'), pr = $('#prog'); btn.disabled = true; pr.hidden = false; LOPBUSY++;
+    try {
+      let k = 0;
+      for (const x of todo) {
+        pr.textContent = `Xíu Mại đang làm thẻ ${++k}/${todo.length}: ${x.en}…`;
+        const w = await makeWord(x);
+        const D = LS.get('lopdel', {}); if (D[w.en.toLowerCase()]) { delete D[w.en.toLowerCase()]; LS.set('lopdel', D); }
+        const L = LS.get('lop', []).filter(o => o.en.toLowerCase() !== w.en.toLowerCase()); L.push(w); LS.set('lop', L);
+        if (!$('#lopl')) continue;
+        lopList();
+      }
+      ta.value = ''; LS.set('lopdraft', '');
+      toast(`Đã thêm ${todo.length} từ 🎉`);
+    } finally { LOPBUSY--; btn.disabled = false; pr.hidden = true; }
   };
-  app.querySelectorAll('.lsw').forEach(b => b.onclick = async () => {
-    const L2 = custom(); const w = L2[+b.dataset.i]; if (!w) return;
-    if (!w.alts || w.alts.length < 2) { b.textContent = '⏳'; w.alts = await ovPics(w.en); }
-    if (!w.alts.length) { toast('Chưa tìm được hình khác, ba mẹ bấm 📷 chụp ảnh nhé'); R.lop(); return; }
-    const k = (w.alts.indexOf(w.img) + 1) % w.alts.length; w.img = w.alts[k]; LS.set('lop', L2); R.lop();
-  });
-  app.querySelectorAll('.lex').forEach(b => b.onclick = () => { const w = custom()[+b.dataset.i]; if (w && w.ex) say(w.ex[0]); });
-  app.querySelectorAll('.lopit img').forEach((im, i) => im.onclick = () => { const w = custom()[i]; if (w) say(w.en); });
-  app.querySelectorAll('.lcam input').forEach(inp => inp.onchange = async e => { const f = e.target.files[0]; if (!f) return; const b2 = await resizePhoto(f); if (!b2) return; const id = 'p' + Date.now(); await phPut(id, b2); PH[id] = URL.createObjectURL(b2); const L2 = custom(); const w = L2[+inp.dataset.i]; if (w) { if (w.ph) phDel(w.ph); w.ph = id; } LS.set('lop', L2); R.lop(); });
-  app.querySelectorAll('.x').forEach(b => b.onclick = () => { const L2 = custom(); const [w] = L2.splice(+b.dataset.i, 1); if (w && w.ph) phDel(w.ph); LS.set('lop', L2); R.lop(); });
+  const box = $('#lopl');
+  const rowOf = el => { const r = el.closest('.lopit'); return r && r.dataset.en; };
+  box.onclick = async e => {
+    const t = e.target; const en = rowOf(t); if (!en) return;
+    if (t.closest('.lex')) { const w = custom().find(x => x.en === en); if (w && w.ex) say(w.ex[0]); }
+    else if (t.tagName === 'IMG') say(en);
+    else if (t.closest('.x')) {
+      const L = LS.get('lop', []); const w = L.find(x => x.en === en); if (w && w.ph) phDel(w.ph);
+      const D = LS.get('lopdel', {}); D[en.toLowerCase()] = Date.now(); LS.set('lopdel', D);
+      LS.set('lop', L.filter(x => x.en !== en)); lopList();
+    } else if (t.closest('.lsw')) {
+      const b = t.closest('.lsw'); if (b.dataset.busy) return; b.dataset.busy = 1; b.textContent = '⏳';
+      let w = custom().find(x => x.en === en); if (!w) return;
+      let alts = (w.alts || []).filter(u => !/openverse/.test(u));
+      if (alts.length < 2) { alts = (await findPics(en, w.vi, w.pos, w.n)).pics; if (w.img && !alts.includes(w.img) && !/openverse/.test(w.img)) alts.unshift(w.img); }
+      if (!alts.length) { toast('Chưa tìm được hình khác, ba mẹ bấm 📷 chụp ảnh nhé'); lopRedrawRow(en); return; }
+      patchWord(en, cur => { cur.alts = alts; cur.img = alts[(alts.indexOf(cur.img) + 1) % alts.length]; return cur; });
+      lopRedrawRow(en);
+    }
+  };
+  box.onchange = async e => {
+    const t = e.target; const en = rowOf(t); if (!en) return;
+    if (t.classList.contains('lvi')) {
+      const vi = t.value.trim();
+      patchWord(en, cur => { cur.vi = vi; const d = dictFind(cur.en); cur.ex = d ? example(d.en, vi || cur.en, d.t) : exOf(cur.en); return cur; });
+      lopRedrawRow(en); toast('Đã lưu nghĩa ✓');
+    } else if (t.type === 'file') {
+      const f = t.files[0]; if (!f) return; const b2 = await resizePhoto(f); if (!b2) return;
+      const id = 'p' + Date.now(); await phPut(id, b2); PH[id] = URL.createObjectURL(b2);
+      patchWord(en, cur => { if (cur.ph) phDel(cur.ph); cur.ph = id; return cur; }); lopRedrawRow(en);
+    }
+  };
+  box.onkeydown = e => { if (e.key === 'Enter' && e.target.classList.contains('lvi')) e.target.blur(); };
+  lopRepair();
 };
 R.journal = () => {
   setTabs('parent', '');

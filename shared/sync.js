@@ -29,7 +29,7 @@
   };
   // khoá chỉ dùng trên từng máy, không đồng bộ
   function skipKey(k) {
-    return !k || k.indexOf('bm.sync.') === 0 || k.indexOf('sb-') === 0 || k.indexOf('kt.') === 0 || k.indexOf('kt-') === 0 || k === 'bm.fx' || k === 'bm.sach.zoom' || k === 'bb.srv' || k === 'bm.today' || k.indexOf('bm.fab.') === 0;
+    return !k || k.indexOf('bm.sync.') === 0 || k.indexOf('sb-') === 0 || k.indexOf('kt.') === 0 || k.indexOf('kt-') === 0 || k === 'bm.fx' || k === 'bm.sach.zoom' || k === 'bb.srv' || k === 'bm.today' || k.indexOf('bm.fab.') === 0 || k === 'xm.vic' || k === 'xm.lopdraft';
   }
 
   /* ================= lưu trạng thái đồng bộ ================= */
@@ -309,17 +309,28 @@
   var changedHere = false;
   function isIdArr(a) { return Array.isArray(a) && a.length && a.every(function (x) { return x && typeof x === 'object' && x.id != null; }); }
   function isEnArr(a) { return Array.isArray(a) && a.length && a.every(function (x) { return x && typeof x === 'object' && x.id == null && typeof x.en === 'string'; }); }
-  function mergeVal(local, remote) { // hai máy cùng sửa một danh sách (vd. danh sách bài học) → gộp theo id
+  function mergeVal(local, remote, key, localNewer) { // hai máy cùng sửa một danh sách (vd. danh sách bài học) → gộp theo id
     try {
       var a = JSON.parse(local), b = JSON.parse(remote);
+      if (key === 'xm.lopdel' && a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) { // từ đã xoá: giữ mốc xoá mới nhất
+        var o = {}; [b, a].forEach(function (x) { Object.keys(x).forEach(function (w) { if (!(o[w] >= x[w])) o[w] = x[w]; }); });
+        return JSON.stringify(o);
+      }
       if (Array.isArray(a) && Array.isArray(b) && a.concat(b).every(function (x) { return typeof x === 'string'; })) {
         var u = b.slice(); a.forEach(function (x) { if (u.indexOf(x) < 0) u.push(x); });
         return JSON.stringify(u);
       }
       if (Array.isArray(a) && Array.isArray(b) && (!a.length || !b.length)) return JSON.stringify(a.length ? a : b);
-      if (isEnArr(a) && isEnArr(b)) { // danh sách từ (Xíu Mại): gộp theo chữ tiếng Anh, không mất từ của máy nào
+      if (isEnArr(a) && isEnArr(b)) { // danh sách từ (Xíu Mại): gộp theo chữ tiếng Anh, không mất từ của máy nào;
+        // cùng 1 từ ở hai máy → giữ bản sửa sau cùng (nghĩa, hình vừa đổi không bị bản cũ trên mây đè lại)
         var seen = {}, out2 = [];
-        b.concat(a).forEach(function (x) { var k = String(x.en).trim().toLowerCase(); if (seen[k] == null) { seen[k] = out2.length; out2.push(x); } else if (x.ph && !out2[seen[k]].ph) out2[seen[k]] = x; });
+        a.forEach(function (x) { var k = String(x.en).trim().toLowerCase(); if (seen[k] == null) { seen[k] = out2.length; out2.push(x); } });
+        b.forEach(function (x) {
+          var k = String(x.en).trim().toLowerCase(), j = seen[k];
+          if (j == null) { seen[k] = out2.length; out2.push(x); return; }
+          var y = out2[j], xa = x.at || 0, ya = y.at || 0;
+          if (xa > ya || (xa === ya && !localNewer && !(y.ph && !x.ph))) out2[j] = x;
+        });
         return JSON.stringify(out2);
       }
       if (isIdArr(a) && isIdArr(b)) {
@@ -357,7 +368,7 @@
           if (skipKey(r.k)) return;
           var lt = times[r.k] || 0;
           if (dirtyKV[r.k]) { // máy này cũng đang sửa khoá này
-            var cur = rawGet.call(LS, r.k), m = (cur != null && r.v != null) ? mergeVal(cur, r.v) : null;
+            var cur = rawGet.call(LS, r.k), m = (cur != null && r.v != null) ? mergeVal(cur, r.v, r.k, lt >= r.t) : null;
             if (m != null) { if (m !== cur) { rawSet.call(LS, r.k, m); changedHere = true; } times[r.k] = Math.max(lt, r.t) + 1; return; }
             if (lt >= r.t) return;
             delete dirtyKV[r.k];
