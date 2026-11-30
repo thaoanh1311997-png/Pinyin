@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-29T22:27:11.461Z",
+ "updated": "2026-11-30T22:44:55.510Z",
  "channels": [
   {
    "key": "supersimple",
@@ -423,6 +423,11 @@
    "title": "Dream English Kids",
    "videos": [
     {
+     "id": "kzq3LfEGATM",
+     "t": "CHRISTMAS Clap Song | C-H-R-I-S-T-M-A-S | Learn English Kids",
+     "d": "1:42"
+    },
+    {
      "id": "d9fzjan-rLc",
      "t": "Color What Do You See? Songs | 20 Minutes | Dream English Kids",
      "d": "21:03"
@@ -536,11 +541,6 @@
      "id": "ztNDhYpQi5o",
      "t": "Learn the Letter F | ABC Phonics Song for Kids",
      "d": "1:59"
-    },
-    {
-     "id": "Q3pjiKEEDnU",
-     "t": "Monkeys and Apes Long Play | What Do You See? Song and More | Dream English Kids",
-     "d": "11:57"
     }
    ]
   },
