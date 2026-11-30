@@ -911,8 +911,13 @@ async function gtx(text, bd) { try { return await nfetch('https://translate.goog
 const gtxT = d => d ? (d[0] || []).map(x => x[0]).join('').trim() : '';
 async function mymem(text) { try { const d = await nfetch('https://api.mymemory.translated.net/get?langpair=en|vi&q=' + encodeURIComponent(text)); return d && d.responseStatus == 200 ? (d.responseData || {}).translatedText || '' : ''; } catch (e) { return ''; } }
 // nghĩa + loại từ. Danh từ dịch kèm ngữ cảnh trẻ em cho đúng nghĩa đồ dùng (crayon → bút chì màu, seesaw → bập bênh)
+// từ hay gặp ở lớp mà máy dịch hay sai (seesaw → "chơi đu", marker → "điểm đánh dấu")
+const VIX = { seesaw: 'bập bênh', marker: 'bút lông', 'marker pen': 'bút lông', highlighter: 'bút dạ quang', sharpener: 'gọt bút chì', 'pencil sharpener': 'gọt bút chì', 'glue stick': 'keo dán', glue: 'keo dán', tape: 'băng dính', 'sticky tape': 'băng dính', desk: 'bàn học', classroom: 'lớp học', swing: 'xích đu', notebook: 'quyển vở', board: 'cái bảng', whiteboard: 'bảng trắng', chalk: 'viên phấn', 'pencil case': 'hộp bút', schoolbag: 'cặp sách', 'school bag': 'cặp sách', playground: 'sân chơi', sandbox: 'hố cát', hello: 'xin chào', hi: 'chào', goodbye: 'tạm biệt', bye: 'tạm biệt', 'thank you': 'cảm ơn', thanks: 'cảm ơn', sorry: 'xin lỗi', please: 'làm ơn', yes: 'vâng / có', no: 'không', clap: 'vỗ tay', 'good morning': 'chào buổi sáng', 'good night': 'chúc ngủ ngon', 'see you': 'hẹn gặp lại', stapler: 'cái dập ghim', 'paper clip': 'kẹp giấy', 'colored pencil': 'bút chì màu', 'coloured pencil': 'bút chì màu', 'felt pen': 'bút lông màu', paintbrush: 'cọ vẽ', 'play dough': 'đất nặn', playdough: 'đất nặn', clay: 'đất nặn', sticker: 'hình dán', 'lunch box': 'hộp cơm', 'water bottle': 'bình nước', locker: 'tủ đồ', 'jump rope': 'dây nhảy', slide: 'cầu trượt' };
+const NOUNX = /^(seesaw|marker|marker pen|highlighter|sharpener|pencil sharpener|glue stick|glue|tape|sticky tape|desk|classroom|swing|notebook|board|whiteboard|chalk|pencil case|schoolbag|school bag|playground|sandbox|stapler|paper clip|colou?red pencil|felt pen|paintbrush|play dough|playdough|clay|sticker|lunch box|water bottle|locker|jump rope|slide)$/;
 async function viOf(en) {
-  const k = norm(en), C = LS.get('vic', {}); if (C[k] && C[k].v) return C[k];
+  const k = norm(en), C = LS.get('vic', {});
+  if (VIX[k]) return { v: VIX[k], p: NOUNX.test(k) ? 'noun' : 'other', n: NOUNX.test(k) ? 1 : 0 };
+  if (C[k] && C[k].v) return C[k];
   let d = await gtx(en, 1); if (!d) { await sleep(800); d = await gtx(en, 1); }
   let v = cleanVi(gtxT(d), en); const ps = d && d[1] ? d[1].map(x => x[0]) : [];
   const noun = ps.includes('noun') && !ps.includes('verb');
