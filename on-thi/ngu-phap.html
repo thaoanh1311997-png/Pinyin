@@ -95,6 +95,18 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .rv .rl{font-size:15px;margin:2px 0 2px 4px}
 .rv .rl b{color:#1F4E79;margin-right:4px}
 .rv-t{margin-top:34px}
+.books{display:flex;gap:6px;overflow-x:auto;padding:14px 0 0;scrollbar-width:none}
+.books::-webkit-scrollbar{display:none}
+.book{padding:7px 14px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);font-size:14px;font-weight:700;white-space:nowrap;flex:none}
+.book.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+html[data-theme="dark"] .sum tr.alt td{background:rgba(255,255,255,.05)}
+html[data-theme="dark"] .sum td{border-bottom-color:rgba(255,255,255,.1)}
+html[data-theme="dark"] .intro{background:rgba(47,111,208,.15)}
+html[data-theme="dark"] .how{background:rgba(246,223,181,.1);border-color:rgba(246,223,181,.25);color:var(--ink)}
+html[data-theme="dark"] .fbox div,html[data-theme="dark"] .cf{color:#e9b873}
+html[data-theme="dark"] .vtabs{background:rgba(255,255,255,.07)}
+html[data-theme="dark"] .vtab{color:var(--muted)}
+html[data-theme="dark"] .vtab.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
 
@@ -159,14 +171,15 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 <script src="../shared/voice.js?v=1"></script>
 <div class="bar"><div class="in">
   <a class="back" href="./" aria-label="Về trang Ôn thi">←</a>
-  <div><div class="t">Tổng hợp ngữ pháp</div><div class="s">Hán ngữ quyển 4 · Bài 15–25</div></div>
+  <div><div class="t">Tổng hợp ngữ pháp</div><div class="s" id="barSub">Hán ngữ quyển 4 · Bài 15–25</div></div>
   <button class="printbtn" id="printBtn">🖨 In tất cả</button>
 </div></div>
 
 <div class="wrap">
+  <div class="books noprint" id="books"></div>
   <div class="vtabs" id="vtabs">
     <button class="vtab" data-v="th">📘 Tổng hợp ngữ pháp<small>công thức · giải thích · lưu ý</small></button>
-    <button class="vtab" data-v="ct">⭐ Câu trọng tâm<small>204 câu bài khóa · pinyin · nghĩa</small></button>
+    <button class="vtab" data-v="ct">⭐ Câu trọng tâm<small id="ctCount">204 câu bài khóa · pinyin · nghĩa</small></button>
   </div>
   <nav class="jump" id="jump"></nav>
   <div class="tools" id="tools"></div>
@@ -177,6 +190,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 <script>window.ONTHI_DOCS=window.ONTHI_DOCS||[];</script>
 <script src="data/doc-hn4-15-25.js?v=2"></script>
 <script src="data/cau-trong-tam-15-25.js?v=2"></script>
+<script src="data/doc-hn1-1-25.js?v=3"></script>
+<script src="data/cau-trong-tam-1-25.js?v=3"></script>
 <script>
 (function(){
 "use strict";
@@ -189,7 +204,21 @@ var SUM=[["15","Động từ + 着 (trạng thái kéo dài)","Động từ + �
 var INTRO={22:"Bổ ngữ xu hướng ngoài nghĩa chỉ hướng còn có nghĩa mở rộng. Bài 22 học 4 cái: 起来 · 出来 · 下去 · 下来",
            23:"Đại từ nghi vấn (什么、谁、哪儿、怎么…) ngoài để hỏi còn có 3 cách dùng: bất cứ · hô ứng · phiếm chỉ"};
 
-var DOC=(window.ONTHI_DOCS||[]).filter(function(d){return d.id==="hn4-15-25"})[0];
+function getDoc(id){ return (window.ONTHI_DOCS||[]).filter(function(d){return d.id===id})[0]; }
+function deriveSum(doc){ var o=[]; (doc&&doc.lessons||[]).forEach(function(l){ (l.grammar||[]).forEach(function(g,i){ o.push([i?"":String(l.n), g.title, (g.f||[]).slice(0,2).join(" · ")]); }); }); return o; }
+var BOOKS=[
+  {id:"hn4-15-25", chip:"HN4 · 15–25", bar:"Hán ngữ quyển 4 · Bài 15–25", range:"15 – 25", sub:"Giáo trình Hán ngữ 汉语教程 (第3版) · 第二册 下 (bài 15–25) · Ôn thi Ngữ pháp TC1", ct:window.OT_CTT, sum:SUM, intro:INTRO},
+  {id:"hn1-1-25", chip:"HN1 · 1–25", bar:"Hán ngữ quyển 1 · Bài 1–25", range:"1 – 25", sub:"Giáo trình Hán ngữ 汉语教程 (第3版) · 第一册 上 + 下 (bài 1–25)", ct:window.OT_CTT_HN1, sum:null, intro:{}}
+].filter(function(b){ return getDoc(b.id); });
+function otSet(v){ try{ if(v===undefined){ var x=localStorage.getItem("ot.set"); return x?JSON.parse(x):null; } localStorage.setItem("ot.set",JSON.stringify(v)); }catch(e){ return null; } }
+var BK=BOOKS.filter(function(b){return b.id===otSet()})[0]||BOOKS[0];
+var DOC=BK&&getDoc(BK.id);
+function useBook(b){ BK=b; DOC=getDoc(b.id); SUM=b.sum||deriveSum(DOC); INTRO=b.intro||{}; CT=b.ct;
+  $("#barSub").textContent=b.bar;
+  var n=0; (CT&&CT.lessons||[]).forEach(function(l){ l.pts.forEach(function(p){ n+=p.ex.length; }); });
+  $("#ctCount").textContent=n+" câu bài khóa · pinyin · nghĩa";
+  $("#books").innerHTML=BOOKS.length>1?BOOKS.map(function(x){return '<button class="book'+(x===b?' on':'')+'" data-b="'+x.id+'">📘 '+esc(x.chip)+'</button>'}).join(""):"";
+}
 if(!DOC){ $("#out").innerHTML='<div class="paper"><p>Chưa tải được dữ liệu, bạn tải lại trang giúp mình nha.</p></div>'; return; }
 var SAY=[];
 function sayBtn(z){ SAY.push(z); return '<button class="say" type="button" data-say="'+(SAY.length-1)+'" aria-label="Nghe">🔊</button>'; }
@@ -204,7 +233,7 @@ function point(g,no){
 function ls(k,v){try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){return null}}
 function htmlTH(){
   var DDD=null, h='<div class="paper">';
-  h+='<div class="doc-title"><h1>TỔNG HỢP NGỮ PHÁP BÀI 15 – 25</h1><p>Giáo trình Hán ngữ 汉语教程 (第3版) · 第二册 下 (bài 15–25) · Ôn thi Ngữ pháp TC1</p></div>';
+  h+='<div class="doc-title"><h1>TỔNG HỢP NGỮ PHÁP BÀI '+BK.range+'</h1><p>'+esc(BK.sub)+'</p></div>';
   h+='<div class="sec-t" id="tomtat">BẢNG TÓM TẮT NHANH</div><table class="sum"><thead><tr><th>Bài</th><th>Điểm ngữ pháp</th><th>Cấu trúc chính</th></tr></thead><tbody>';
   var alt=true; SUM.forEach(function(r){ if(r[0]) alt=!alt; h+='<tr class="'+(r[0]?'first':'')+(alt?' alt':'')+'"><td class="b">'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td class="zh">'+esc(r[2])+'</td></tr>'; });
   h+='</tbody></table>';
@@ -220,12 +249,12 @@ function htmlTH(){
   if(DDD){ J.push('<a href="#dedide">的 · 地 · 得</a>'); h+='<div class="les-h" id="dedide"><div class="n">PHÂN BIỆT NHANH: <span class="zh">的 · 地 · 得</span></div></div>'+point({title:"",f:DDD.f,note:DDD.note,ex:DDD.ex,warn:DDD.warn},0).replace('<div class="gp-h"></div>',''); }
   return {h:h+'</div>', j:J.join("")};
 }
-var CT=window.OT_CTT, COVER=false;
+var CT=window.OT_CTT, COVER=false; useBook(BK);
 function htmlCT(){
   if(!CT) return {h:'<div class="paper"><p>Chưa tải được phần câu trọng tâm, bạn tải lại trang giúp mình nha.</p></div>',j:''};
   var h='<div class="paper'+(COVER?' cover':'')+'">', J=[];
-  h+='<div class="doc-title"><h1>CÂU TRỌNG TÂM NGỮ PHÁP · BÀI 15 – 25</h1><p>'+esc(CT.intro[1]||'')+'</p></div>';
-  h+='<div class="how"><p>'+esc(CT.intro[2]||'').replace("Cuối file","Cuối trang")+'</p><p>'+esc(CT.intro[3]||'').replace('★','<span class="star">★</span>')+'</p></div>';
+  h+='<div class="doc-title"><h1>CÂU TRỌNG TÂM NGỮ PHÁP · BÀI '+BK.range+'</h1><p>'+esc(CT.intro[1]||'')+'</p></div>';
+  h+='<div class="how"><p>'+esc(CT.intro[2]||'').replace("Cuối file","Cuối trang")+'</p>'+(CT.intro[3]?'<p>'+esc(CT.intro[3]).replace('★','<span class="star">★</span>')+'</p>':'')+'</div>';
   CT.lessons.forEach(function(l){
     J.push('<a href="#c'+l.n+'">Bài '+l.n+(l.star?' ★':'')+'</a>');
     h+='<div class="les-h" id="c'+l.n+'"><div class="n">BÀI '+l.n+(l.star?' <span class="star">★</span>':'')+'&nbsp; <span class="zh">'+esc(l.zh)+'</span></div><div class="v">'+esc(l.vi)+'</div></div>';
@@ -253,6 +282,7 @@ function draw(){
   document.title=VIEW==="ct"?"Câu trọng tâm ngữ pháp":"Tổng hợp ngữ pháp";
 }
 $("#vtabs").addEventListener("click",function(e){ var b=e.target.closest(".vtab"); if(!b||b.dataset.v===VIEW) return; VIEW=b.dataset.v; ls("np.view",VIEW); draw(); window.scrollTo(0,0); });
+$("#books").addEventListener("click",function(e){ var b=e.target.closest(".book"); if(!b) return; var x=BOOKS.filter(function(y){return y.id===b.dataset.b})[0]; if(!x||x===BK) return; otSet(x.id); useBook(x); draw(); window.scrollTo(0,0); });
 $("#tools").addEventListener("click",function(e){ if(!e.target.closest("#coverBtn")) return; COVER=!COVER; draw(); });
 var playing=null;
 draw();

@@ -127,6 +127,9 @@ html[data-theme="dark"] .les.dhl{background:#3D2A18;color:#FFC27A}
 @keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.7}}
 .mascot{width:86px;margin:0 auto}
 .mascot svg{width:100%;height:auto}
+.books{display:flex;gap:6px;justify-content:center;margin:-4px 0 12px;flex-wrap:wrap}
+.books button{padding:6px 13px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);font-size:13.5px;font-weight:700}
+.books button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .sync{margin-top:14px;text-align:center;font-size:12.5px;color:var(--muted)}
 .sync button{color:var(--pri);font-weight:600;text-decoration:underline}
 @media (min-width:700px){ .cz{font-size:28px} .card{min-height:360px} }
@@ -138,15 +141,19 @@ html[data-theme="dark"] .les.dhl{background:#3D2A18;color:#FFC27A}
 <div class="wrap">
   <div class="top">
     <a class="back" href="./" aria-label="Về trang Ôn thi">←</a>
-    <div><h1>⚡ Ôn nhanh</h1><small>Ngữ pháp 15–25 · Đọc hiểu</small></div>
+    <div><h1>⚡ Ôn nhanh</h1><small id="sub">Ngữ pháp 15–25 · Đọc hiểu</small></div>
     <span class="cnt" id="cnt" hidden></span>
   </div>
+  <div class="books" id="books"></div>
   <div id="app"></div>
 </div>
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2643F"/><stop offset="1" stop-color="#FFB38F"/></linearGradient></defs></svg>
 
 <script src="data/cau-trong-tam-15-25.js?v=2"></script>
 <script src="data/doc-hieu-tu.js?v=1"></script>
+<script>window.ONTHI_DOCS=window.ONTHI_DOCS||[];</script>
+<script src="data/cau-trong-tam-1-25.js?v=3"></script>
+<script src="data/doc-hn1-1-25.js?v=3"></script>
 <script>
 (function(){
 "use strict";
@@ -156,8 +163,18 @@ var LS=window.localStorage;
 function get(k,d){try{var v=LS.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
 function put(k,v){try{LS.setItem(k,JSON.stringify(v))}catch(e){}}
 
-/* ---------- dữ liệu: 204 câu trọng tâm (nguyên văn bài khóa) ---------- */
-var C=window.OT_CTT, ITEMS=[], BY={};
+/* ---------- chọn sách: Hán ngữ 4 (15–25) hoặc Hán ngữ 1 (1–25), theo lựa chọn chung ot.set ---------- */
+var HN1DOC=(window.ONTHI_DOCS||[]).filter(function(d){return d.id==="hn1-1-25"})[0];
+var HAS1=!!(window.OT_CTT_HN1&&HN1DOC), B1=HAS1&&get("ot.set",null)==="hn1-1-25";
+var SFX=B1?".hn1":"";  // sách 1 lưu tiến độ riêng, không đụng tiến độ sách 4
+(function(){ var bx=$("#books"); if(!HAS1){ bx.remove(); return; }
+  bx.innerHTML='<button data-b="hn4-15-25"'+(B1?'':' class="on"')+'>📘 HN4 · 15–25</button><button data-b="hn1-1-25"'+(B1?' class="on"':'')+'>📘 HN1 · 1–25</button>';
+  bx.onclick=function(e){ var b=e.target.closest("button[data-b]"); if(!b||b.classList.contains("on")||view==="card") return; put("ot.set",b.dataset.b); location.reload(); };
+})();
+if(B1) $("#sub").textContent="Ngữ pháp 1–25 · Từ vựng";
+var GN=B1?"Ngữ pháp 1–25":"Ngữ pháp 15–25", DN=B1?"Từ vựng 25 bài":"Đọc hiểu 12 bài", DI=B1?"🔤":"📖", DL=B1?"Từ vựng":"Đọc hiểu";
+/* ---------- dữ liệu: câu trọng tâm (nguyên văn bài khóa) ---------- */
+var C=B1?window.OT_CTT_HN1:window.OT_CTT, ITEMS=[], BY={};
 if(!C){ $("#app").innerHTML='<div class="hero">Chưa tải được dữ liệu, bạn tải lại trang giúp mình nha.</div>'; return; }
 C.lessons.forEach(function(L){
   L.pts.forEach(function(p,pi){
@@ -180,6 +197,11 @@ var NEWORDER=(function(){
 })();
 /* ---------- Đọc hiểu: từ đồng nghĩa / gần nghĩa (12 bài) ---------- */
 var DH=window.OT_DH||{items:[],titles:{}}, DITEMS=[], DNEW=[];
+if(B1){ // sách 1: thay Đọc hiểu bằng thẻ từ vựng từng bài
+  var seenW={}; DH={items:[],titles:{}};
+  HN1DOC.lessons.forEach(function(l){ DH.titles[l.n]=[l.zh]; (l.vocab||[]).forEach(function(v){ if(seenW[v[0]]) return; seenW[v[0]]=1;
+    DH.items.push({id:"v"+l.n+"."+v[0],k:"v",les:l.n,w:v[0],py:v[1],kd:v[2],vi:v[3]}); }); });
+}
 DH.items.forEach(function(it){ it.dh=1; DITEMS.push(it); BY[it.id]=it; });
 DNEW=(function(){ // mỗi bài một từ trước, rồi xoay vòng
   var g={},keys=[]; DITEMS.forEach(function(it){ if(!g[it.les]){g[it.les]=[];keys.push(it.les)} g[it.les].push(it.id) });
@@ -190,20 +212,20 @@ DNEW=(function(){ // mỗi bài một từ trước, rồi xoay vòng
 function dkey(d){d=d||new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
 function addDays(k,n){var p=k.split("-");var d=new Date(+p[0],p[1]-1,+p[2]+n);return dkey(d)}
 function diff(a,b){var p=a.split("-"),q=b.split("-");return Math.round((new Date(+q[0],q[1]-1,+q[2])-new Date(+p[0],p[1]-1,+p[2]))/864e5)}
-var EXAMS=[["Ngữ pháp TC1","2026-12-03","zh"],["Nghe","2026-12-07","nghe"],["Đọc hiểu","2026-12-08","zh"],["Dịch TC","2026-12-11","vi"],["Khẩu ngữ","2026-12-26","vi"]];
-function nextExam(t){ for(var i=0;i<EXAMS.length;i++) if(diff(t,EXAMS[i][1])>=0) return {name:EXAMS[i][0],d:diff(t,EXAMS[i][1]),m:EXAMS[i][2]}; return null; }
+var EXAMS=B1?[]:[["Ngữ pháp TC1","2026-12-03","zh"],["Nghe","2026-12-07","nghe"],["Đọc hiểu","2026-12-08","zh"],["Dịch TC","2026-12-11","vi"],["Khẩu ngữ","2026-12-26","vi"]];
+function nextExam(t){ if(!EXAMS.length) return null; for(var i=0;i<EXAMS.length;i++) if(diff(t,EXAMS[i][1])>=0) return {name:EXAMS[i][0],d:diff(t,EXAMS[i][1]),m:EXAMS[i][2]}; return null; }
 var MODES={zh:["字","Chữ → nghĩa"],nghe:["🔊","Nghe"],vi:["Việt","Việt → chữ"]};
 
 /* ---------- lặp lại ngắt quãng (đồng bộ ☁ qua localStorage) ----------
    ot.srs: [{id, b: hộp 0–6, d: ngày ôn lại, at: lúc sửa, w: số lần sai, n: số lần gặp}] — gộp theo id giữa các máy
    ot.qday: hàng thẻ của hôm nay (để máy khác học tiếp đúng chỗ) */
 var INT=[0,1,2,4,7,15,30], DAILY=20, SRS={};
-function loadSrs(){ SRS={}; (get("ot.srs",[])||[]).forEach(function(r){ if(r&&BY[r.id]&&(!SRS[r.id]||(r.at||0)>(SRS[r.id].at||0))) SRS[r.id]=r }); }
-function saveSrs(){ put("ot.srs",Object.keys(SRS).map(function(k){return SRS[k]})); }
+function loadSrs(){ SRS={}; (get("ot.srs"+SFX,[])||[]).forEach(function(r){ if(r&&BY[r.id]&&(!SRS[r.id]||(r.at||0)>(SRS[r.id].at||0))) SRS[r.id]=r }); }
+function saveSrs(){ put("ot.srs"+SFX,Object.keys(SRS).map(function(k){return SRS[k]})); }
 loadSrs();
 
 // tỉ lệ thẻ Đọc hiểu trong 20 thẻ/ngày theo kỳ thi sắp tới (trước 8/12 tăng dần)
-function dhShare(t){ var e=nextExam(t); if(!e) return .3; if(e.name==="Ngữ pháp TC1") return .35; if(e.name==="Nghe"||e.name==="Đọc hiểu") return .6; return .15; }
+function dhShare(t){ if(B1) return .4; var e=nextExam(t); if(!e) return .3; if(e.name==="Ngữ pháp TC1") return .35; if(e.name==="Nghe"||e.name==="Đọc hiểu") return .6; return .15; }
 function pickToday(n,t,exclude,pool){
   exclude=exclude||{};
   if(pool==="g"||pool==="d") return shuffle(pickPool(n,t,exclude,pool));
@@ -230,15 +252,15 @@ function pickPool(n,t,exclude,pool,have){
 }
 var DAY=null;
 function loadDay(){
-  var t=dkey(), d=get("ot.qday",null);
-  if(!d||d.d!==t||!Array.isArray(d.q)){ var q=pickToday(DAILY,t); d={d:t,q:q,n:q.length,ok:0,seen:[],at:Date.now()}; put("ot.qday",d); }
+  var t=dkey(), d=get("ot.qday"+SFX,null);
+  if(!d||d.d!==t||!Array.isArray(d.q)){ var q=pickToday(DAILY,t); d={d:t,q:q,n:q.length,ok:0,seen:[],at:Date.now()}; put("ot.qday"+SFX,d); }
   d.q=d.q.filter(function(id){return BY[id]}); d.seen=d.seen||[];
   DAY=d;
 }
-function saveDay(){ DAY.at=Date.now(); put("ot.qday",DAY); }
+function saveDay(){ DAY.at=Date.now(); put("ot.qday"+SFX,DAY); }
 loadDay();
 
-function curMode(){ var t=dkey(), o=get("ot.qmode",null); if(o&&o.d===t&&MODES[o.m]) return o.m; var e=nextExam(t); return e?e.m:"vi"; }
+function curMode(){ var t=dkey(), o=get("ot.qmode"+SFX,null); if(o&&o.d===t&&MODES[o.m]) return o.m; var e=nextExam(t); return e?e.m:(B1?"zh":"vi"); }
 
 /* ---------- giọng đọc ---------- */
 var speakingBtn=null;
@@ -257,7 +279,7 @@ var app=$("#app"), view="home", cur=null, open=false, busy=false;
 window.BM_BUSY=function(){ return view==="card" };
 
 function learned(){ var n=0; for(var k in SRS) if(SRS[k].b>=3) n++; return n; }
-function streak(){ var days=get("ot.qdone",[])||[], set={}; days.forEach(function(k){set[k]=1}); var t=dkey(),s=0; if(!set[t]) t=addDays(t,-1); while(set[t]){s++;t=addDays(t,-1)} return s; }
+function streak(){ var days=get("ot.qdone"+SFX,[])||[], set={}; days.forEach(function(k){set[k]=1}); var t=dkey(),s=0; if(!set[t]) t=addDays(t,-1); while(set[t]){s++;t=addDays(t,-1)} return s; }
 function ringSvg(done,total){
   var r=62,c=2*Math.PI*r,p=total?done/total:0;
   return '<svg viewBox="0 0 150 150"><circle class="bgc" cx="75" cy="75" r="'+r+'"/><circle class="fg" cx="75" cy="75" r="'+r+'" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+(c*(1-p)).toFixed(1)+'"/></svg>';
@@ -272,16 +294,16 @@ function home(){
     (e?'<div class="exam">📅 '+(e.d===0?'Hôm nay thi <b>'+esc(e.name)+'</b>':'Còn <b>'+e.d+' ngày</b> · '+esc(e.name))+'</div>':'')+
     '<div class="ring">'+ringSvg(doneN,total)+'<div class="mid">'+(left?'<b>'+left+'</b><span>thẻ hôm nay</span>':'<b>🎉</b><span>xong hôm nay</span>')+'</div></div>'+
     (left?'<button class="go" id="start">'+(doneN?'▶ Học tiếp':'▶ Bắt đầu')+'</button>':'')+
-    '<div class="plus" id="plus"><button data-p="g">＋10 📘 Ngữ pháp</button><button data-p="d">＋10 📖 Đọc hiểu</button></div>'+
-    '<div class="mcap">Thẻ ngữ pháp</div><div class="modes" id="modes">'+Object.keys(MODES).map(function(k){return '<button data-m="'+k+'" class="'+(k===m?'on':'')+'"><i class="'+(k==="zh"?'zh':'')+'">'+MODES[k][0]+'</i>'+MODES[k][1]+'</button>'}).join("")+'</div>'+
+    '<div class="plus" id="plus"><button data-p="g">＋10 📘 Ngữ pháp</button><button data-p="d">＋10 '+DI+' '+DL+'</button></div>'+
+    '<div class="mcap">'+(B1?'Kiểu thẻ':'Thẻ ngữ pháp')+'</div><div class="modes" id="modes">'+Object.keys(MODES).map(function(k){return '<button data-m="'+k+'" class="'+(k===m?'on':'')+'"><i class="'+(k==="zh"?'zh':'')+'">'+MODES[k][0]+'</i>'+MODES[k][1]+'</button>'}).join("")+'</div>'+
   '</div>'+
-  '<div class="bars"><h3>Đã thuộc <span class="lg"><i></i>thuộc <i class="s"></i>đã gặp</span></h3>'+bar('📘','Ngữ pháp 15–25',G)+bar('📖','Đọc hiểu 12 bài',D)+'</div>'+
+  '<div class="bars"><h3>Đã thuộc <span class="lg"><i></i>thuộc <i class="s"></i>đã gặp</span></h3>'+bar('📘',GN,G)+bar(DI,DN,D)+'</div>'+
   '<div class="stats"><div class="st"><b>'+(G.k+D.k)+'</b><span>thẻ đã thuộc</span></div><div class="st"><b>'+(G.s+D.s)+'</b><span>thẻ đã gặp</span></div><div class="st"><b>🔥'+streak()+'</b><span>ngày liền</span></div></div>'+
   syncLine();
   app.innerHTML=h;
   var s=$("#start"); if(s) s.onclick=function(){ next(); };
   $("#plus").onclick=function(ev){ var b=ev.target.closest("button[data-p]"); if(b) addMore(b.dataset.p); };
-  $("#modes").onclick=function(ev){ var b=ev.target.closest("button[data-m]"); if(!b) return; put("ot.qmode",{d:dkey(),m:b.dataset.m}); home(); };
+  $("#modes").onclick=function(ev){ var b=ev.target.closest("button[data-m]"); if(!b) return; put("ot.qmode"+SFX,{d:dkey(),m:b.dataset.m}); home(); };
   bindSync();
 }
 // thêm 10 thẻ (ngữ pháp / đọc hiểu) lên đầu hàng hôm nay
@@ -339,7 +361,16 @@ function afterRender(pb){ requestAnimationFrame(function(){ var b=app.querySelec
 function hlw(s,w){ var i=s.indexOf(w); return i<0?esc(s):esc(s.slice(0,i))+'<span class="r">'+esc(w)+'</span>'+esc(s.slice(i+w.length)); }
 function renderDh(it,badge,doneN){
   var pb=DAY.n?Math.round(doneN/DAY.n*100):0, T=(DH.titles||{})[it.les]||[], front, back;
-  if(it.k==="w"){
+  if(it.k==="v"){
+    var m=curMode(), kd=it.kd?'<div class="cp" style="font-size:13px;margin-top:2px">'+esc(it.kd)+'</div>':'';
+    var wz='<div class="dw zh">'+esc(it.w)+'</div>';
+    if(m==="vi"){ front='<div class="cv">'+esc(it.vi)+'</div><div class="hintf">Từ này tiếng Trung là gì?</div>';
+      back='<div class="row"><div style="flex:1"><div class="da zh" style="font-size:30px">'+esc(it.w)+'</div><div class="cp">'+esc(it.py)+'</div>'+kd+'</div><button class="say" data-act="say" aria-label="Nghe">🔊</button></div>'; }
+    else if(m==="nghe"){ front='<button class="big-say" data-act="say" aria-label="Nghe từ">🔊</button><div class="hintf">Nghe rồi đoán từ</div>';
+      back='<div class="da zh" style="font-size:30px">'+esc(it.w)+'</div><div class="cp">'+esc(it.py)+'</div><div class="cvi">'+esc(it.vi)+'</div>'+kd; }
+    else { front=wz+'<div class="hintf">Đọc và nghĩa là gì?</div>';
+      back='<div class="row"><div style="flex:1"><div class="cp" style="font-size:19px">'+esc(it.py)+'</div><div class="cvi">'+esc(it.vi)+'</div>'+kd+'</div><button class="say" data-act="say" aria-label="Nghe">🔊</button></div>'; }
+  }else if(it.k==="w"){
     front='<div class="dw zh">'+esc(it.w)+'</div><div class="ds zh">'+hlw(it.s,it.w)+'</div><div class="hintf">Nghĩa là gì?</div>';
     back='<div class="row"><div style="flex:1"><div class="da zh"'+(it.a.length>16?' style="font-size:17.5px"':'')+'>≈ '+esc(it.a)+'</div><div class="cp">'+esc(it.w)+' · '+esc(it.py)+'</div><div class="cvi">'+esc(it.vi)+'</div></div><button class="say" data-act="say" aria-label="Nghe">🔊</button></div>'+
       ((it.x||[]).length?'<div class="dx zh">'+it.x.map(function(x){return '<span>'+esc(x)+'</span>'}).join("")+'</div>':'')+
@@ -350,13 +381,14 @@ function renderDh(it,badge,doneN){
       (it.n?'<div class="cf">💡 '+esc(it.n)+'</div>':'');
   }
   app.innerHTML='<div class="pbar"><i style="width:'+pb+'%"></i></div>'+
-    '<div class="card" id="card"><div class="tag"><span class="les dhl">📖 Đọc hiểu · Bài '+it.les+'</span>'+badge+(T[0]?'<span class="zh">'+esc(T[0])+'</span>':'')+'</div>'+
+    '<div class="card" id="card"><div class="tag"><span class="les dhl">'+DI+' '+DL+' · Bài '+it.les+'</span>'+badge+(T[0]?'<span class="zh">'+esc(T[0])+'</span>':'')+'</div>'+
     '<div class="face">'+front+'</div>'+
     '<div id="back"'+(open?'':' hidden')+'><div class="back-s">'+back+'</div></div>'+
     '<div class="tap" id="tap"'+(open?' hidden':'')+'><span>👆</span> Chạm để xem đáp án</div></div>'+ansHtml();
   afterRender(pb);
+  if(it.k==="v"&&curMode()==="nghe") setTimeout(function(){ if(view==="card"&&cur===it&&!open) say(it.w,app.querySelector(".big-say")); },250);
 }
-function sayText(it){ return it.dh?(it.k==="w"?it.w:it.q):it.zh; }
+function sayText(it){ return it.dh?(it.k==="w"||it.k==="v"?it.w:it.q):it.zh; }
 function reveal(){
   if(open) return; open=true;
   $("#back").hidden=false; $("#tap").hidden=true;
@@ -383,10 +415,10 @@ function answer(ok){
 }
 function finish(){
   view="done"; stopSay(); $("#cnt").hidden=true;
-  var days=get("ot.qdone",[])||[], t=dkey(); if(days.indexOf(t)<0){ days.push(t); if(days.length>90) days=days.slice(-90); put("ot.qdone",days); }
+  var days=get("ot.qdone"+SFX,[])||[], t=dkey(); if(days.indexOf(t)<0){ days.push(t); if(days.length>90) days=days.slice(-90); put("ot.qdone"+SFX,days); }
   var M=window.BM_MASCOT;
   app.innerHTML='<div class="hero done">'+(M?'<div class="mascot">'+M()+'</div>':'<div class="cf2">🎉</div>')+'<h2>Xong rồi!</h2><p>Hôm nay ôn <b>'+DAY.seen.length+'</b> thẻ · 🔥 '+streak()+' ngày liền</p>'+
-    '<button class="go" id="h">Về trang Ôn nhanh</button><div class="plus" id="plus"><button data-p="g">＋10 📘 Ngữ pháp</button><button data-p="d">＋10 📖 Đọc hiểu</button></div></div>';
+    '<button class="go" id="h">Về trang Ôn nhanh</button><div class="plus" id="plus"><button data-p="g">＋10 📘 Ngữ pháp</button><button data-p="d">＋10 '+DI+' '+DL+'</button></div></div>';
   $("#h").onclick=home;
   $("#plus").onclick=function(ev){ var b=ev.target.closest("button[data-p]"); if(b) addMore(b.dataset.p); };
   confetti();

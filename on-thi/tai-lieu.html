@@ -270,7 +270,7 @@ table.bi col.num{width:28px}
 
 <script>window.ONTHI_DOCS=window.ONTHI_DOCS||[];</script>
 <!--DATA-->
-<script src="data/docs.js?v=2"></script>
+<script src="data/docs.js?v=3"></script>
 <script>
 (function(){
 "use strict";
@@ -302,7 +302,9 @@ function loadDocs(){
     saved.forEach(function(d){ if(d.lessons){ d.lessons.forEach(fixLes); d.lessons.sort(function(a,b){return a.n-b.n}); } });
     saved.sort(function(a,b){return (b.created||0)-(a.created||0)});
     DOCS=window.ONTHI_DOCS.concat(saved);
-    var id=ls("tl.doc"); cur=DOCS.filter(function(d){return d.id===id})[0]||DOCS[0]||null;
+    var id=ls("tl.doc"), sid=otSet(), c0=DOCS.filter(function(d){return d.id===id})[0];
+    if((!c0||c0.builtin)&&sid) c0=DOCS.filter(function(d){return d.builtin&&d.id===sid})[0]||c0;
+    cur=c0||DOCS[0]||null;
     drawDocs(); if(cur) openDoc(cur); else showUpload();
   });
 }
@@ -311,8 +313,9 @@ function drawDocs(){
 }
 $("#docs").onclick=function(e){ var t=e.target.closest("button"); if(!t) return; if(t.dataset.add!=null){ showUpload(); return; } if(t.dataset.pk!=null){ askPack(); return; } var d=DOCS.filter(function(x){return x.id===t.dataset.doc})[0]; if(d) openDoc(d); };
 
+function otSet(v){ try{ if(v===undefined){ var x=localStorage.getItem("ot.set"); return x?JSON.parse(x):null; } localStorage.setItem("ot.set",JSON.stringify(v)); }catch(e){ return null; } }
 function openDoc(d){
-  cur=d; ls("tl.doc",d.id); $("#upView").classList.add("hidden"); $("#viewer").classList.remove("hidden"); $("#printBtn").classList.remove("hidden");
+  cur=d; ls("tl.doc",d.id); if(d.builtin) otSet(d.id); $("#upView").classList.add("hidden"); $("#viewer").classList.remove("hidden"); $("#printBtn").classList.remove("hidden");
   var saved=ls("tl.sel."+d.id); sel=saved?JSON.parse(saved):d.lessons.map(function(l){return l.n});
   sel=sel.filter(function(n){return d.lessons.some(function(l){return l.n===n})}); if(!sel.length) sel=d.lessons.map(function(l){return l.n});
   $("#barSub").textContent=d.name;
