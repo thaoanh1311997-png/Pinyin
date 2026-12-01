@@ -184,6 +184,7 @@ textarea.ans.para{min-height:150px}
 .doc-card h2{font-size:19px;margin:0}.doc-card .meta{font-size:13px;color:var(--muted)}.doc-card .dc-t{flex:1;min-width:0}
 .doc-card .dc-go{font-size:30px;color:#e0912a;font-weight:700}
 .qn-card{background:linear-gradient(120deg,#fff0e8,#fff 60%);border-left-color:#f2643f}.qn-card .ico{background:#ffe0d2}.qn-card .dc-go{color:#f2643f}
+.kn-card{background:linear-gradient(120deg,#e8f8f0,#fff 60%);border-left-color:#1e9e6a}.kn-card .ico{background:#d3f1e2}.kn-card .dc-go{color:#1e9e6a}
 .np-card{background:linear-gradient(120deg,#eef4ff,#fff 60%);border-left-color:#2f6fd0}.np-card .ico{background:#dbe7fb}.np-card .dc-go{color:#2f6fd0}
 .row2 .btn{padding:13px 8px;font-size:15px}
 .exp{margin-top:12px;padding:12px 12px 10px;border-radius:12px;background:var(--warn-soft);font-size:15px;line-height:1.6}
@@ -318,6 +319,7 @@ function renderHome(){
   });
   var XT={"hn4-15-25":["câu trọng tâm 15–25","Tất cả các bài 15–25 trên một trang"],"hn1-1-25":["câu trọng tâm + từ vựng 1–25","Tất cả các bài 1–25 trên một trang"]}[curSet.id];
   if(XT) html+='<a class="card doc-card qn-card" href="on-nhanh.html"><div class="ico">⚡</div><div class="dc-t"><h2>Ôn nhanh mỗi ngày</h2><div class="meta">20 thẻ · '+XT[0]+' · sai nhiều gặp nhiều</div></div><span class="dc-go">›</span></a>';
+  html+='<a class="card doc-card kn-card" href="khau-ngu.html"><div class="ico">🗣️</div><div class="dc-t"><h2>Khẩu ngữ</h2><div class="meta">👭 Giao tiếp 2 bạn · 🎤 Đoạn văn · bài mẫu + sửa bài</div></div><span class="dc-go">›</span></a>';
   html+='<a class="card doc-card" href="tai-lieu.html"><div class="ico">📚</div><div class="dc-t"><h2>Tài liệu ôn</h2><div class="meta">Song ngữ Trung–Việt · Luyện dịch · Ngữ pháp từng bài · In ra giấy</div></div><span class="dc-go">›</span></a>';
   if(XT) html+='<a class="card doc-card np-card" href="ngu-phap.html"><div class="ico">📘</div><div class="dc-t"><h2>Tổng hợp ngữ pháp</h2><div class="meta">'+XT[1]+' · bảng tóm tắt · bấm In là in hết</div></div><span class="dc-go">›</span></a>';
   html+='<div class="row2">'+((curSet.cards||[]).length?'<button class="btn btn-line" id="openBook">📖 Sổ ngữ pháp</button>':'')+'<button class="btn btn-ghost" id="newStruct">＋ Tự tạo cấu trúc đề</button></div>';
