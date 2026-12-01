@@ -105,7 +105,7 @@ for (const f of ['hsk', 'life', 'talk', 'world', 'radicals']) {
 // ---- Ôn thi: câu trọng tâm ngữ pháp (có pinyin chuẩn trong dữ liệu)
 { const sb = { window: {} }; sb.window.window = sb.window; vm.createContext(sb);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/cau-trong-tam-15-25.js'), 'utf8'), sb);
-  sb.window.OT_CTT.lessons.forEach(l => l.pts.forEach(p => p.ex.forEach(e => add(e.s.map(x => x[0]).join(''), 'n', e.py, 'onthi-ctt')))); }
+  sb.window.OT_CTT.lessons.forEach(l => { l.pts.forEach(p => p.ex.forEach(e => add(e.s.map(x => x[0]).join(''), 'n', e.py, 'onthi-ctt'))); (l.fix || []).forEach(x => add(x.r, 'n', x.py, 'onthi-ctt')); }); }
 { const sb = { window: {} }; sb.window.window = sb.window; vm.createContext(sb);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/cau-trong-tam-1-25.js'), 'utf8'), sb);
   sb.window.OT_CTT_HN1.lessons.forEach(l => l.pts.forEach(p => p.ex.forEach(e => add(e.s.map(x => x[0]).join(''), 'n', e.py, 'onthi-ctt1')))); }

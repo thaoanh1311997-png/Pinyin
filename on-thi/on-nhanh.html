@@ -154,7 +154,7 @@ html[data-theme="dark"] .les.dhl{background:#3D2A18;color:#FFC27A}
 </div>
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2643F"/><stop offset="1" stop-color="#FFB38F"/></linearGradient></defs></svg>
 
-<script src="data/cau-trong-tam-15-25.js?v=2"></script>
+<script src="data/cau-trong-tam-15-25.js?v=3"></script>
 <script src="data/doc-hieu-tu.js?v=1"></script>
 <script>window.ONTHI_DOCS=window.ONTHI_DOCS||[];</script>
 <script src="data/cau-trong-tam-1-25.js?v=3"></script>
@@ -197,7 +197,7 @@ C.lessons.forEach(function(L){
   L.pts.forEach(function(p,pi){
     var title=String(p.h).replace(/^[①-⑳]\s*/,"");
     p.ex.forEach(function(e,ei){
-      var it={id:"c"+L.n+"."+pi+"."+(e.no||ei+1),les:L.n,star:L.star,pt:L.n+"."+pi,pi:pi,ei:ei,phu:e.phu,
+      var it={id:e.id||("c"+L.n+"."+pi+"."+(e.no||ei+1)),les:L.n,star:L.star,pt:L.n+"."+pi,pi:pi,ei:ei,phu:e.phu,src:e.src||(e.phu?'P':''),rk:({P:1,N:1,B:2})[e.src||(e.phu?'P':'')]||0,
         s:e.s,zh:e.s.map(function(x){return x[0]}).join(""),py:e.py,vi:e.vi,title:title,f:(p.f||[])[0]||""};
       ITEMS.push(it); BY[it.id]=it;
     });
@@ -207,7 +207,7 @@ C.lessons.forEach(function(L){
 var NEWORDER=(function(){
   var g={},keys=[];
   ITEMS.forEach(function(it){ if(!g[it.pt]){g[it.pt]=[];keys.push(it.pt)} g[it.pt].push(it) });
-  keys.forEach(function(k){ g[k].sort(function(a,b){return (a.phu?1:0)-(b.phu?1:0)||a.ei-b.ei}) });
+  keys.forEach(function(k){ g[k].sort(function(a,b){return a.rk-b.rk||a.ei-b.ei}) });
   var out=[],r=0,more=true;
   while(more){ more=false; keys.forEach(function(k){ if(g[k][r]){out.push(g[k][r].id);more=true} }); r++; }
   return out;
@@ -368,7 +368,7 @@ function render(){
   }
   var pb=DAY.n?Math.round(doneN/DAY.n*100):0;
   app.innerHTML='<div class="pbar"><i style="width:'+pb+'%"></i></div>'+
-    '<div class="card" id="card"><div class="tag"><span class="les">Bài '+it.les+'</span>'+badge+(it.phu?'<span>· bài phụ</span>':'')+'</div>'+
+    '<div class="card" id="card"><div class="tag"><span class="les">Bài '+it.les+'</span>'+badge+(({P:'<span>· bài phụ</span>',N:'<span>· ví dụ ngữ pháp</span>',B:'<span>· bài tập</span>'})[it.src]||'')+'</div>'+
     '<div class="face">'+front+'</div>'+
     '<div id="back"'+(open?'':' hidden')+'><div class="back-s">'+back+'<div class="cf">📌 <b>'+esc(it.title)+'</b>'+(it.f?'<div class="zh" style="margin-top:2px">'+esc(it.f)+'</div>':'')+'</div></div></div>'+
     '<div class="tap" id="tap"'+(open?' hidden':'')+'><span>👆</span> Chạm để xem đáp án</div></div>'+
