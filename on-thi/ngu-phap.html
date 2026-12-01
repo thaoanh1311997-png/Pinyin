@@ -80,6 +80,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .how p{margin:2px 0}
 .star{color:#e0912a}
 .cp-h{color:var(--blue);font-weight:700;font-size:16.5px;margin:18px 0 6px;line-height:1.4}
+.src-h{font-size:12.5px;color:var(--muted);font-weight:700;letter-spacing:.06em;margin:14px 0 4px;padding-bottom:3px;border-bottom:1px dashed var(--line,#e5d9c8)}
 .cf{background:var(--cream);border:1px solid var(--cream-line);border-radius:12px;padding:7px 12px;margin-bottom:8px;color:var(--brown);font-weight:700;font-size:15px}
 .cs{margin:8px 0 12px;position:relative;padding-left:32px}
 .cs .no{position:absolute;left:0;top:0;color:#1F4E79;font-weight:700;font-size:14px;padding-top:4px}
@@ -166,6 +167,7 @@ html[data-theme="dark"] .vtab.on{background:var(--card);color:var(--ink);box-sha
   .fx-how{font-size:8.5pt;margin:0 0 2pt}
   .rv .rls{columns:2;column-gap:14pt}
   .cp-h{font-size:11pt;margin:7pt 0 3pt;break-after:avoid}
+  .src-h{font-size:8pt;margin:5pt 0 2pt;break-after:avoid}
   .cf{font-size:10pt;padding:2pt 8pt;margin-bottom:3pt;break-after:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .how{font-size:9.5pt;padding:3pt 8pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .phu{font-size:7.5pt;padding:0 4pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -201,7 +203,7 @@ html[data-theme="dark"] .vtab.on{background:var(--card);color:var(--ink);box-sha
 
 <script>window.ONTHI_DOCS=window.ONTHI_DOCS||[];</script>
 <script src="data/doc-hn4-15-25.js?v=2"></script>
-<script src="data/cau-trong-tam-15-25.js?v=3"></script>
+<script src="data/cau-trong-tam-15-25.js?v=4"></script>
 <script src="data/doc-hn1-1-25.js?v=3"></script>
 <script src="data/cau-trong-tam-1-25.js?v=3"></script>
 <script>
@@ -264,6 +266,18 @@ function htmlTH(){
 var CT=window.OT_CTT, COVER=false; useBook(BK);
 var BADGE={P:['phụ',''],N:['NP',' np'],B:['BT',' bt']};
 function badge(e){ var b=BADGE[e.src||(e.phu?'P':'')]; return b?'<span class="phu'+b[1]+'">'+b[0]+'</span>':''; }
+/* Câu trọng tâm: xếp theo từng bài, câu đi theo đúng bài khóa (一)(二)… rồi bài khóa phụ, theo thứ tự trong bài; sau đó ví dụ ngữ pháp, bài tập. Đánh số liền trong bài */
+function groupsCT(l){
+  var G=[], tx=l.tx||[], no=0, seen={};
+  tx.forEach(function(t){ G.push({t:t.t, ex:[]}); });
+  var gm={t:'Bài khóa', ex:[]}, gp={t:'Bài khóa phụ', ex:[]}, gn={t:'Ví dụ phần ngữ pháp', ex:[]}, gb={t:'Câu trong bài tập', ex:[]};
+  l.pts.forEach(function(p){ p.ex.forEach(function(e){ var k=e.src||(e.phu?'P':'M');
+    var g=(e.t!=null&&G[e.t])?G[e.t]:k==='N'?gn:k==='B'?gb:k==='P'?gp:gm; g.ex.push(e); }); });
+  G.forEach(function(g){ g.ex.sort(function(x,y){return x.tp-y.tp}); });
+  if(!tx.length) G=[gm,gp]; else { G.push(gm); G.push(gp); }
+  G.push(gn); G.push(gb);
+  return G.map(function(g){ var ex=[]; g.ex.forEach(function(e){ var z=e.s.map(function(y){return y[0]}).join(""); if(seen[z]) return; seen[z]=1; ex.push({no:++no, e:e}); }); return {t:g.t, ex:ex}; }).filter(function(g){return g.ex.length});
+}
 function htmlCT(){
   if(!CT) return {h:'<div class="paper"><p>Chưa tải được phần câu trọng tâm, bạn tải lại trang giúp mình nha.</p></div>',j:''};
   var h='<div class="paper'+(COVER?' cover':'')+'">', J=[];
@@ -272,11 +286,11 @@ function htmlCT(){
   CT.lessons.forEach(function(l){
     J.push('<a href="#c'+l.n+'">Bài '+l.n+(l.star?' ★':'')+'</a>');
     h+='<div class="les-h" id="c'+l.n+'"><div class="n">BÀI '+l.n+(l.star?' <span class="star">★</span>':'')+'&nbsp; <span class="zh">'+esc(l.zh)+'</span></div><div class="v">'+esc(l.vi)+'</div></div>';
-    l.pts.forEach(function(p){
-      h+='<div class="cp-h">'+esc(p.h)+'</div>';
-      if(p.f.length) h+='<div class="cf zh">'+p.f.map(esc).join('<br>')+'</div>';
-      p.ex.forEach(function(e){ var z=e.s.map(function(x){return x[0]}).join("");
-        h+='<div class="cs"><div class="no">'+e.no+'.</div><div><div class="z zh">'+e.s.map(function(x){return x[1]?'<span class="r">'+esc(x[0])+'</span>':esc(x[0])}).join("")+badge(e)+sayBtn(z)+'</div><div class="p">'+esc(e.py)+'</div><div class="v">'+esc(e.vi)+'</div></div></div>'; });
+    var G=groupsCT(l), multi=G.length>1;
+    G.forEach(function(g){
+      if(multi) h+='<div class="cp-h src-h">'+g.t+'</div>';
+      g.ex.forEach(function(x){ var e=x.e, z=e.s.map(function(y){return y[0]}).join("");
+        h+='<div class="cs"><div class="no">'+x.no+'.</div><div><div class="z zh">'+e.s.map(function(y){return y[1]?'<span class="r">'+esc(y[0])+'</span>':esc(y[0])}).join("")+sayBtn(z)+'</div><div class="p">'+esc(e.py)+'</div><div class="v">'+esc(e.vi)+'</div></div></div>'; });
     });
     if(l.fix&&l.fix.length){
       h+='<div class="cp-h fx-h">✏️ Sửa câu sai · Bài '+l.n+'</div><div class="fx-how">Tự sửa câu có dấu ✗ trước, xong mới xem câu ✓.</div>';
@@ -287,7 +301,7 @@ function htmlCT(){
   });
   J.push('<a class="sum-l" href="#rv">Tự dịch ngược</a>');
   h+='<div class="rv"><div class="les-h rv-t" id="rv"><div class="n">TỰ DỊCH NGƯỢC (Việt → Trung)</div><div class="v">Viết chữ Hán ra vở, xong dò lại theo số câu ở phần trên.</div></div>';
-  CT.lessons.forEach(function(l){ h+='<h3>BÀI '+l.n+'</h3>'; l.pts.forEach(function(p){ h+='<div class="rp">'+esc(p.h)+'</div><div class="rls">'+p.ex.map(function(e){return '<div class="rl"><b>'+e.no+'.</b>'+esc(e.vi.replace(/\s*\(=.*?\)\s*$/,""))+'</div>'}).join("")+'</div>'; }); });
+  CT.lessons.forEach(function(l){ h+='<h3>BÀI '+l.n+'</h3>'; h+='<div class="rls">'+groupsCT(l).map(function(g){return g.ex.map(function(x){return '<div class="rl"><b>'+x.no+'.</b>'+esc(x.e.vi.replace(/\s*\(=.*?\)\s*$/,""))+'</div>'}).join("")}).join("")+'</div>'; });
   h+='</div>';
   return {h:h+'</div>', j:J.join("")};
 }
