@@ -374,7 +374,7 @@ function route(){
   if(h.indexOf("x/")===0){ var it=findItem(decodeURIComponent(h.slice(2))); if(it){ if(it.m!==tab) setTab(it.m); return it.k==="sua"?viewSua(it):viewMau(it); } }
   home();
 }
-function head(t,s){ $("#ttl").textContent=t; $("#sub").textContent=s; document.title=t.replace(/^\S+\s/,"")+" · Khẩu ngữ"; }
+function head(t,s){ $("#ttl").textContent=t; $("#sub").textContent=s; var n=t.replace(/^\S+\s/,""); document.title=n==="Khẩu ngữ"?n:n+" · Khẩu ngữ"; }
 
 /* ================= trang chính ================= */
 function home(){
