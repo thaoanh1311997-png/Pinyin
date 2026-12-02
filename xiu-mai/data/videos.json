@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-01T23:20:26.270Z",
+ "updated": "2026-12-02T23:29:06.295Z",
  "channels": [
   {
    "key": "supersimple",
@@ -695,6 +695,11 @@
    "title": "Sesame Street",
    "videos": [
     {
+     "id": "60uahYsxiUU",
+     "t": "12 Days of Christmas with Elmo, The Grinch, & Oscar 💚 🎄 | Sesame Street Songs",
+     "d": "2:39"
+    },
+    {
      "id": "z2CnxDIxNGk",
      "t": "Find the Treasure with the Mecha Builders! 🪎🗺️ | Sesame Street Full Episode",
      "d": "45:27"
@@ -808,11 +813,6 @@
      "id": "HjFCSAFm4r4",
      "t": "Elmo Makes a Bat House with Cookie Monster and The Count! 🦇 | Sesame Street & LEGO Little Ones",
      "d": "3:09"
-    },
-    {
-     "id": "aVbmOHHHlC8",
-     "t": "Let's Play Sesame Street: Friends and Fun Game with Elmo, Cookie Monster & More! 😃",
-     "d": "12:32"
     }
    ]
   },
@@ -1103,6 +1103,11 @@
    "title": "Pocoyo English - Official Channel",
    "videos": [
     {
+     "id": "21EouCVt-Lg",
+     "t": "🔍 DETECTIVE PATO Is on the Case! Can Pocoyo Solve the Mystery? | Pocoyo English | Cartoons for Kids",
+     "d": "1:30:39"
+    },
+    {
      "id": "NMU4rZK9l_g",
      "t": "👑 Pocoyo Went from NOOB to KING of Grow a Garden! | Pocoyo English | Cartoons for Kids",
      "d": "3:31"
@@ -1216,11 +1221,6 @@
      "id": "aM4Hhdz-5Rw",
      "t": "CRASH 💥 Pocoyo's TOY BLOCK Disaster! | Let's Play  | Season 5 | POCOYO ENGLISH | Cartoons for Kids",
      "d": "1:00:56"
-    },
-    {
-     "id": "b1lGkuE0WbI",
-     "t": "SPLASH 💦 DANCE at the BEACH with Pocoyo | The Clubhouse Song! | POCOYO ENGLISH | Cartoons for Kids",
-     "d": "2:09"
     }
    ]
   },
