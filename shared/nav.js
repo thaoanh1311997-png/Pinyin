@@ -281,7 +281,8 @@
 /* ---------- tự cập nhật bản mới (nhất là khi mở từ biểu tượng ngoài màn hình chính) ---------- */
 (function () {
   if (!window.fetch || location.protocol.indexOf('http') !== 0) return;
-  var key = 'bm.ver:' + location.pathname, last = 0, touched = false, shown = false;
+  var key = 'bm.vh:' + location.pathname, last = 0, touched = false, shown = false;
+  try { localStorage.removeItem('bm.ver:' + location.pathname); } catch (e) {}
   ['pointerdown', 'keydown', 'input'].forEach(function (t) { document.addEventListener(t, function () { touched = true; }, { capture: true, passive: true }); });
   function offer() {
     if (shown || !document.body) return; shown = true;
@@ -296,16 +297,24 @@
     document.body.appendChild(b);
     setTimeout(function () { if (b.parentNode) b.remove(); shown = false; }, 12000);
   }
+  // So nội dung trang (không so ETag): mỗi lần web build lại (tin Trà Sữa mỗi 3 giờ…) ETag của MỌI trang đều đổi
+  // dù trang không đổi gì, nên trước đây cứ báo "bản mới" hoài. Giờ chỉ báo khi chính trang này thật sự khác,
+  // và nhớ vài bản đã gặp để máy chủ trả lẫn bản cũ/mới lúc vừa đăng cũng không báo đi báo lại.
+  function hash(t) { var h = 5381, i = t.length; while (i) h = (h * 33) ^ t.charCodeAt(--i); return (h >>> 0).toString(36) + '.' + t.length.toString(36); }
   function check() {
     var now = Date.now(); if (now - last < 60000) return; last = now;
-    fetch(location.pathname, { cache: 'reload' }).then(function (r) {
-      var v = r.headers.get('etag') || r.headers.get('last-modified'); if (!r.ok || !v) return;
-      var old = null; try { old = localStorage.getItem(key); localStorage.setItem(key, v); } catch (e) { return; }
-      if (old && old !== v) {
-        // chỉ tự tải lại khi chưa đụng vào trang; đang làm bài / đang gõ thì hỏi trước, không bao giờ làm mất bài
-        var busy = false; try { busy = !!(window.BM_BUSY && window.BM_BUSY()); } catch (e) {}
-        if (!touched && !busy) location.reload(); else offer();
-      }
+    fetch(location.pathname, { cache: 'reload' }).then(function (r) { return r.ok ? r.text() : null; }).then(function (t) {
+      if (!t) return;
+      var v = hash(t), seen = [];
+      try { seen = JSON.parse(localStorage.getItem(key) || '[]'); if (!Array.isArray(seen)) seen = []; } catch (e) { seen = []; }
+      if (seen.indexOf(v) >= 0) return;
+      var first = !seen.length;
+      seen.push(v); if (seen.length > 6) seen = seen.slice(-6);
+      try { localStorage.setItem(key, JSON.stringify(seen)); } catch (e) { return; }
+      if (first) return;
+      // chỉ tự tải lại khi chưa đụng vào trang; đang làm bài / đang gõ thì hỏi trước, không bao giờ làm mất bài
+      var busy = false; try { busy = !!(window.BM_BUSY && window.BM_BUSY()); } catch (e) {}
+      if (!touched && !busy) location.reload(); else offer();
     }).catch(function () {});
   }
   check();

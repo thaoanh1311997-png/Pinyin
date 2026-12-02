@@ -29,7 +29,7 @@
   };
   // khoá chỉ dùng trên từng máy, không đồng bộ
   function skipKey(k) {
-    return !k || k.indexOf('bm.sync.') === 0 || k.indexOf('sb-') === 0 || k.indexOf('kt.') === 0 || k.indexOf('kt-') === 0 || k === 'bm.fx' || k === 'bm.sach.zoom' || k === 'bb.srv' || k === 'bm.today' || k.indexOf('bm.fab.') === 0 || k === 'xm.vic' || k === 'xm.lopdraft';
+    return !k || k.indexOf('bm.sync.') === 0 || k.indexOf('sb-') === 0 || k.indexOf('kt.') === 0 || k.indexOf('kt-') === 0 || k === 'bm.fx' || k.indexOf('bm.vh:') === 0 || k.indexOf('bm.ver:') === 0 || k === 'bm.sach.zoom' || k === 'bb.srv' || k === 'bm.today' || k.indexOf('bm.fab.') === 0 || k === 'xm.vic' || k === 'xm.lopdraft';
   }
 
   /* ================= lưu trạng thái đồng bộ ================= */
