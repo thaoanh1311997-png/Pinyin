@@ -235,6 +235,10 @@ mark{background:#ffd3cc;color:#b42318;border-radius:3px;padding:0 1px}
 .filter{display:flex;gap:6px;margin-top:12px}
 .filter button{flex:1;padding:8px;border-radius:10px;border:1.5px solid var(--line);font-weight:600;font-size:14px;background:#fff}
 .filter button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.redo-btn{width:100%;margin-top:10px;padding:13px;border-radius:14px;border:0;font-weight:800;font-size:17px;background:linear-gradient(120deg,#f2643f,#f2a33a);color:#fff;box-shadow:0 4px 14px rgba(242,100,63,.3);cursor:pointer}
+.redo-ok{margin-top:10px;text-align:center;font-weight:800;color:var(--good,#2a9d5c);font-size:16px}
+button.doc-card{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.wr-card{background:linear-gradient(120deg,#ffeaea,#fff 60%);border-left-color:#e5484d}.wr-card .ico{background:#ffd9d9}.wr-card .dc-go{color:#e5484d}
 details summary{cursor:pointer;font-weight:600}
 @media (max-width:420px){
   .opts{grid-template-columns:1fr 1fr}
@@ -308,6 +312,8 @@ function renderHome(){
     (nxt?'<div class="st"><b>'+nxt.d+' ngày</b>tới '+esc(nxt.s.name)+'</div>':'')+
     '<div class="st"><b>'+allH.length+'</b>đề đã làm</div>'+
     (best!=null?'<div class="st"><b>'+fmt(Math.round(best*10)/10)+'</b>điểm cao nhất</div>':'')+'</div></div>';
+  var wN=wrongOpen().length;
+  if(wN) html+='<button class="card doc-card wr-card" data-redoall="1"><div class="ico">🔁</div><div class="dc-t"><h2>Làm lại câu sai</h2><div class="meta">'+wN+' câu · làm tới khi đúng hết</div></div><span class="dc-go">›</span></button>';
   structures().forEach(function(st,i){
     var d=daysTo(st.date), total=sum(st.sections.map(function(s){return s.n*s.pts}));
     html+='<div class="card exam-card '+esc(st.color||(st.custom?"blue":""))+'"><div class="top"><div class="ico">'+esc(st.icon||"📝")+'</div><div><h2>'+esc(st.name)+'</h2><div class="meta">'+
@@ -341,6 +347,7 @@ function renderHome(){
     else if(t.id==="newStruct"){openEditor(null);}
     else if(t.id==="openBook"){openBook();}
     else if(t.dataset.review){reviewDone(+t.dataset.review);}
+    else if(t.dataset.redoall){ var w=wrongOpen(); if(w.length) startRedo(w.map(function(x){return {type:x.type,it:x.it,pts:x.pts}})); }
   };
   window.scrollTo(0,0);
 }
@@ -358,19 +365,51 @@ function pick(type,n){
 }
 
 /* ---------- EXAM ---------- */
+function makeQ(type,it,pts){
+  var q={type:type,it:it,pts:pts,user:null,grade:null};
+  if(type==="mcq"){ q.order=shuffle([0,1,2,3].slice(0,it.o.length)); }
+  if(type==="sx"){ var p; var k=0; do{p=shuffle(it.p.map(function(x,i){return i}));k++}while(k<6&&p.join()===it.p.map(function(x,i){return i}).join()); q.order=p; q.user=[]; }
+  return q;
+}
 function startExam(st){
   exam={st:st,start:Date.now(),done:false,secs:[]};
   st.sections.forEach(function(s){
-    var items=pick(s.type,s.n).map(function(it){
-      var q={type:s.type,it:it,pts:s.pts,user:null,grade:null};
-      if(s.type==="mcq"){ var order=shuffle([0,1,2,3].slice(0,it.o.length)); q.order=order; }
-      if(s.type==="sx"){ var p; var k=0; do{p=shuffle(it.p.map(function(x,i){return i}));k++}while(k<6&&p.join()===it.p.map(function(x,i){return i}).join()); q.order=p; q.user=[]; }
-      return q;
-    });
-    exam.secs.push({s:s,items:items});
+    exam.secs.push({s:s,items:pick(s.type,s.n).map(function(it){ return makeQ(s.type,it,s.pts); })});
   });
   renderExam(); saveCur(true);
 }
+/* ---------- LÀM LẠI CÂU SAI: danh sách câu sai lưu ở ot.wrong.<bộ> (đồng bộ ☁ gộp theo id), làm tới khi đúng hết ---------- */
+function qid(type,it){ var t=type+"|"+JSON.stringify(it), h=5381; for(var i=0;i<t.length;i++){ h=((h<<5)+h+t.charCodeAt(i))|0; } return type+"_"+(h>>>0).toString(36)+"_"+t.length; }
+function wrongList(setId){ return store("wrong."+(setId||curSet.id))||[]; }
+function wrongOpen(){ return wrongList().filter(function(x){return !x.ok&&x.it&&TYPES[x.type]}).sort(function(a,b){return a.at-b.at}); }
+function wrongApply(setId,qs,at){ /* qs: các câu đã chấm; câu đúng → gạch khỏi danh sách, câu sai/gần đúng → thêm vào */
+  var list=wrongList(setId), pos={}, ch=false;
+  list.forEach(function(x,i){pos[x.id]=i});
+  qs.forEach(function(q){
+    if(q.grade==null) return;
+    var id=qid(q.type,q.it), j=pos[id], ok=q.grade===1;
+    if(j==null){ if(ok) return; pos[id]=list.length; list.push({id:id,at:at,type:q.type,it:q.it,pts:q.pts}); ch=true; return; }
+    var e=list[j]; if((e.at||0)>at) return;
+    if(!!e.ok===ok && e.at===at) return;
+    list[j]=ok?{id:id,at:at,ok:true}:{id:id,at:at,type:q.type,it:q.it,pts:q.pts}; ch=true;
+  });
+  if(ch) store("wrong."+setId,list);
+}
+function examQs(){ var a=[]; exam.secs.forEach(function(s){a=a.concat(s.items)}); return a; }
+function wrongImport(){ /* các bài đã làm trước khi có nút này cũng được tính */
+  var ids=(store("doneIds")||[]).slice().sort(function(a,b){return a-b});
+  ids.forEach(function(id){ var sn=null; try{ sn=JSON.parse(localStorage.getItem("ot.done."+id)); }catch(e){}
+    if(!sn||!sn.secs||!sn.set) return; var qs=[]; sn.secs.forEach(function(s){qs=qs.concat(s.items)}); wrongApply(sn.set,qs,sn.start||id); });
+}
+function startRedo(items){
+  var groups={}; items.forEach(function(x){ (groups[x.type]=groups[x.type]||[]).push(x); });
+  var secs=[];
+  Object.keys(TYPES).forEach(function(t){ var g=groups[t]; if(!g) return;
+    var pts=g[0].pts||1; secs.push({s:{type:t,n:g.length,pts:pts},items:shuffle(g).map(function(x){return makeQ(t,x.it,x.pts||pts)})}); });
+  exam={st:{name:"🔁 Làm lại câu sai",redo:true,sections:secs.map(function(x){return x.s})},start:Date.now(),done:false,secs:secs};
+  renderExam(); saveCur(true);
+}
+function examWrong(){ return examQs().filter(function(q){return q.grade!=null&&q.grade<1}); }
 /* ---------- BÀI ĐANG LÀM: tự lưu từng câu, tải lại trang / web cập nhật vẫn làm tiếp được ---------- */
 var curT=0;
 function saveCur(now){
@@ -477,6 +516,7 @@ function bindExam(){
     else if(t.dataset.f){ exam.onlyWrong=t.dataset.f==="wrong"; $("#paper").classList.toggle("only-wrong",exam.onlyWrong); renderScore(); }
     else if(t.dataset.act==="submit"){ submit(); }
     else if(t.dataset.act==="again"){ startExam(exam.st); }
+    else if(t.dataset.act==="redo"){ var w=examWrong(); if(w.length) startRedo(w.map(function(q){return {type:q.type,it:q.it,pts:q.pts}})); }
     else if(t.dataset.act==="home"){ renderHome(); }
     else if(t.dataset.act==="top"){ window.scrollTo({top:0,behavior:"smooth"}); }
   };
@@ -504,7 +544,7 @@ function progress(){
 function renderFoot(){
   var f=$("#footIn");
   if(!exam.done) f.innerHTML='<span class="hint small" id="doneCount"></span><button class="btn btn-pri" data-act="submit">Nộp bài & chấm</button>';
-  else f.innerHTML='<button class="btn btn-line" data-act="home">🏠 Trang đầu</button><button class="btn btn-pri" data-act="again">🎲 Đề mới</button>';
+  else f.innerHTML='<button class="btn btn-line" data-act="home">🏠 Trang đầu</button>'+(exam.st.redo?'':'<button class="btn btn-pri" data-act="again">🎲 Đề mới</button>');
   progress();
 }
 
@@ -593,6 +633,8 @@ function markQ(qe,q){
   qe.classList.add(q.grade===1?"is-ok":q.grade===0?"is-bad":"is-half");
   var st=qe.querySelector(".gstate"); if(st) st.textContent=gradeLabel(q);
 }
+function redoHTML(){ var n=examWrong().length;
+  return n?'<button class="redo-btn" data-act="redo">🔁 Làm lại '+n+' câu sai</button>':(exam.st.redo?'<div class="redo-ok">🎉 Đúng hết rồi!</div>':''); }
 function renderScore(save){
   var got=0,total=0,pend=0,rows=[];
   exam.secs.forEach(function(sec,si){
@@ -605,8 +647,10 @@ function renderScore(save){
   var m=Math.floor(exam.took/60), pct=Math.round(got/total*100);
   var msg=pend?"Chấm nốt phần tự luận nha ✍️":pct>=85?"Đỉnh quá! 🎉":pct>=65?"Khá lắm, cố thêm chút nữa 💪":pct>=45?"Ổn rồi, xem lại câu sai nha 📖":"Xem kỹ các câu sai bên dưới, đề sau sẽ tốt hơn 🌱";
   $("#scoreBox").innerHTML='<div class="card"><div class="score"><div class="ring" style="--p:'+pct+'"><div>'+fmt(Math.round(got*100)/100)+'<small>/ '+fmt(total)+'</small></div></div><div><h2 style="font-size:22px">'+msg+'</h2><div class="hint">Làm trong '+m+' phút '+(exam.took%60)+' giây</div>'+
-    (pend?'<div class="pending small" style="margin-top:4px">Còn '+pend+' câu tự luận: đọc đáp án rồi bấm Đúng / Gần đúng / Sai để tính điểm.</div>':'')+'</div></div><div class="brk" style="margin-top:12px">'+rows.join("")+'</div><div class="filter"><button data-f="all" class="'+(exam.onlyWrong?'':'on')+'">Xem tất cả</button><button data-f="wrong" class="'+(exam.onlyWrong?'on':'')+'">Chỉ xem câu sai</button></div></div>';
+    (pend?'<div class="pending small" style="margin-top:4px">Còn '+pend+' câu tự luận: đọc đáp án rồi bấm Đúng / Gần đúng / Sai để tính điểm.</div>':'')+'</div></div><div class="brk" style="margin-top:12px">'+rows.join("")+'</div><div class="filter"><button data-f="all" class="'+(exam.onlyWrong?'':'on')+'">Xem tất cả</button><button data-f="wrong" class="'+(exam.onlyWrong?'on':'')+'">Chỉ xem câu sai</button></div>'+redoHTML()+'</div>';
   if(save===false) return;
+  wrongApply(curSet.id,examQs(),exam.st.redo?Date.now():exam.start);
+  if(exam.st.redo) return;
   saveDone();
   var hist=store("hist")||[]; var d=new Date(exam.start);
   var rec={id:exam.start,set:curSet.id,name:exam.st.name,score:Math.round(got*100)/100,total:total,when:d.getDate()+"/"+(d.getMonth()+1)+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
@@ -801,7 +845,8 @@ window.__ot={exam:function(){return exam}};
 window.addEventListener("pagehide",function(){ saveCur(true); });
 document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="hidden") saveCur(true); });
 window.BM_BUSY=function(){ return !!(exam&&!exam.done&&!exam.review); };
-function boot(){ pickSet(); renderHome(); try{ resumeCur(); }catch(e){}
+function boot(){ pickSet(); try{ wrongImport(); }catch(e){} renderHome(); try{ resumeCur(); }catch(e){}
+  window.addEventListener("bm-sync",function(){ var n0=wrongOpen().length; try{ wrongImport(); }catch(e){} var y=window.scrollY; if(!$("#home").classList.contains("hidden") && wrongOpen().length!==n0){ renderHome(); window.scrollTo(0,y); } });
   $("#sheet").addEventListener("click",function(e){ if(e.target.closest("[data-close]")) closeSheet(); var c=e.target.closest("[data-card]"); if(c) openCard(c.dataset.card); });
   document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeSheet(); });
 }
