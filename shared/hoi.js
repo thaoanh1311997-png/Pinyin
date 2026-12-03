@@ -136,6 +136,28 @@
     '#bm-hoi .key a{color:var(--h-acc);font-weight:900}' +
     '#bm-hoi .key button{border:0;border-radius:999px;background:var(--h-acc);color:#fff;font-weight:900;padding:8px 16px;cursor:pointer}' +
     '' +
+    '#bm-hoi .hlb i{position:fixed;z-index:2147480998;pointer-events:none;border-radius:6px;background:rgba(240,138,36,.22);box-shadow:inset 0 -2px 0 rgba(240,138,36,.85)}' +
+    '#bm-hoi .pk{position:fixed;z-index:2147480999;display:none;background:var(--h-card);border-radius:18px;padding:12px 12px 8px 14px;box-shadow:0 14px 40px -10px rgba(80,35,5,.45),0 0 0 1px var(--h-line);max-height:min(60vh,420px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}' +
+    '#bm-hoi .pk.on{display:block;animation:bmPk .18s ease-out}#bm-hoi .pk.up.on{animation-name:bmPkU}' +
+    '@keyframes bmPk{from{opacity:0;transform:translateY(-6px)}}@keyframes bmPkU{from{opacity:0;transform:translateY(6px)}}' +
+    '#bm-hoi .pkh{display:flex;align-items:center;gap:10px}' +
+    '#bm-hoi .pkw{font-size:30px;font-weight:600;line-height:1.1;flex:none;max-width:60%;word-break:break-all}' +
+    '#bm-hoi .pki{flex:1;min-width:0}' +
+    '#bm-hoi .pkp{font-family:Inter,system-ui,sans-serif;font-weight:800;color:#D2551F;font-size:16px}#bm-hoi.dark .pkp{color:#FFA36B}' +
+    '#bm-hoi .pkv{font-size:12.5px;color:var(--h-mut);font-weight:700;margin-top:1px}#bm-hoi .pkv b{color:var(--h-ink);font-weight:800}' +
+    '#bm-hoi .pkv .lv{margin-left:6px}' +
+    '#bm-hoi .pkm{font-size:15px;margin:8px 0 2px;line-height:1.45}' +
+    '#bm-hoi .pkr{display:flex;gap:8px;align-items:baseline;font-size:14.5px;line-height:1.45;padding:7px 0 1px;border-top:1px dashed var(--h-line);margin-top:7px}#bm-hoi .pkr+.pkr{margin-top:0}' +
+    '#bm-hoi .pkr .pkp{flex:none;font-size:15px}' +
+    '#bm-hoi .pkc{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}' +
+    '#bm-hoi .pkch{border:0;border-radius:12px;background:var(--h-soft);padding:4px 10px;cursor:pointer;display:inline-flex;align-items:baseline;gap:5px}' +
+    '#bm-hoi .pkch b{font-size:19px;font-weight:600}#bm-hoi .pkch span{font-size:12.5px;font-weight:700;color:var(--h-mut)}' +
+    '#bm-hoi .pkf{display:flex;justify-content:flex-end;margin-top:4px}' +
+    '#bm-hoi .pkx{border:0;background:none;color:var(--h-acc);font-weight:900;font-size:13.5px;padding:6px 2px;cursor:pointer}' +
+    '#bm-hoi .selchip{position:fixed;z-index:2147480999;display:none;border:0;border-radius:999px;padding:9px 16px;font-weight:900;font-size:14.5px;color:#fff;background:linear-gradient(135deg,var(--h-acc),#F5A443);box-shadow:0 6px 18px -6px rgba(200,90,10,.8);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;white-space:nowrap}' +
+    '#bm-hoi .selchip.on{display:block;animation:bmPk .18s ease-out}' +
+    '#bm-hoi .tapt{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:47;transform:translate(-50%,8px);background:#3B2414;color:#fff;font-weight:800;font-size:13.5px;padding:9px 14px;border-radius:14px;white-space:nowrap;box-shadow:0 8px 20px -8px rgba(0,0,0,.45);opacity:0;transition:.3s;pointer-events:none}' +
+    '#bm-hoi .tapt.on{opacity:1;transform:translate(-50%,0)}' +
     '@media (prefers-reduced-motion:reduce){#bm-hoi *{animation:none!important;transition:none!important}}';
   // khung nằm trong Shadow DOM để CSS của từng trang không lọt vào (và ngược lại)
   var host = document.createElement('div'); host.id = 'bm-hoi-host';
@@ -287,8 +309,10 @@
     try { var s = String(window.getSelection() || '').trim(); if (s && HAN.test(s) && s.length <= 30) return s.replace(/\s+/g, ''); } catch (e) {}
     return '';
   }
-  function open(t) {
-    var sel = selText();
+  var lastSel = null;   // chữ Hán vừa bôi đen (điện thoại: chạm nút góc là bỏ chọn mất, nên nhớ lại 20 giây)
+  function open(t, q) {
+    var sel = q || selText() || (lastSel && Date.now() - lastSel.at < 20000 ? lastSel.t : '');
+    lastSel = null;
     if (sel) { t = 'tra'; qIn.value = sel; }
     if (t) tab = t;
     root.classList.add('open'); pn.classList.toggle('l', pos.s === 'l');
@@ -304,7 +328,7 @@
     try { var ae = (shadow.activeElement) || (own(document.activeElement) && document.activeElement); if (ae && ae.blur) ae.blur(); } catch (e) {}
     curB = -1; place();
   }
-  window.BM_HOI = { open: open, close: close, lookup: function (w) { qIn.value = w || ''; open('tra'); }, ask: function (q) { open('hoi'); if (q) send(q); } };
+  window.BM_HOI = { open: open, close: close, lookup: function (w) { if (w) open('tra', w); else { qIn.value = ''; open('tra'); } }, ask: function (q) { open('hoi'); if (q) send(q); } };
   $('.x').onclick = close; bk.onclick = close;
   bk.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
   function setTab(t) {
@@ -889,6 +913,229 @@
       chat.push({ r: 'a', t: msg, err: 1 }); saveChat(); renderChat(); scrollChat(true);
     });
   }
+
+
+  /* ======================= chạm chữ Hán → pinyin + nghĩa (trang khai báo window.BM_TAPZH = 'selector') ======================= */
+  /* + điện thoại / iPad: bôi đen chữ Hán → hiện nút "🔍 Tra" ngay dưới chỗ chọn (đưa chữ vào ô tra từ) */
+  var pk = document.createElement('div'); pk.className = 'pk'; pk.setAttribute('role', 'dialog'); pk.setAttribute('aria-label', 'Nghĩa của từ');
+  var hlBox = document.createElement('div'); hlBox.className = 'hlb';
+  var chip = document.createElement('button'); chip.type = 'button'; chip.className = 'selchip'; chip.innerHTML = '🔍 Tra từ';
+  root.appendChild(hlBox); root.appendChild(pk); root.appendChild(chip);
+  var TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
+  var pkCur = null;   // {zone, text, a, b, w}
+  function zoneSel() { var s = window.BM_TAPZH; return typeof s === 'string' && s ? s : ''; }
+  // các node chữ trong vùng (bỏ qua nút bấm 🔊…)
+  function zoneNodes(zone) {
+    var out = [], pos = 0, tw = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = tw.nextNode())) {
+      var skip = false; for (var a = n.parentNode; a && a !== zone; a = a.parentNode) if (/^(BUTTON|A|INPUT|TEXTAREA|SELECT|RT|RP|SCRIPT|STYLE)$/.test(a.nodeName)) { skip = true; break; }
+      if (skip) continue;
+      out.push({ n: n, s: pos }); pos += n.data.length;
+    }
+    return out;
+  }
+  function caretAt(x, y) {
+    try {
+      if (document.caretPositionFromPoint) { var p = document.caretPositionFromPoint(x, y); if (p && p.offsetNode) return { n: p.offsetNode, o: p.offset }; }
+      if (document.caretRangeFromPoint) { var r = document.caretRangeFromPoint(x, y); if (r) return { n: r.startContainer, o: r.startOffset }; }
+    } catch (e) {}
+    return null;
+  }
+  function charRect(n, i) { var r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1); return r.getBoundingClientRect(); }
+  // chữ Hán nằm đúng dưới ngón tay (caret rơi vào giữa 2 chữ nên thử cả 2 bên)
+  function hitChar(x, y) {
+    var c = caretAt(x, y); if (!c || !c.n || c.n.nodeType !== 3) return null;
+    var best = null, bd = 1e9;
+    for (var k = c.o - 1; k <= c.o; k++) {
+      if (k < 0 || k >= c.n.data.length || !HAN.test(c.n.data[k])) continue;
+      var r = charRect(c.n, k), dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0, dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0, d = dx + dy;
+      if (d < bd) { bd = d; best = { n: c.n, o: k }; }
+    }
+    return best && bd <= 8 ? best : null;
+  }
+  function inDict(w) { var e = IDX.get(w); return !!(e && (e.raw || e.v)); }
+  // tách từ cả cụm chữ Hán: ít đoạn nhất, ưu tiên từ có trong HSK
+  function segRun(t) {
+    var n = t.length, best = [0], from = [0];
+    for (var i = 1; i <= n; i++) {
+      best[i] = 1e9;
+      for (var L = 1; L <= Math.min(6, i); L++) {
+        var w = t.slice(i - L, i);
+        if (L > 1 && !inDict(w)) continue;
+        if (w === '的话' && i < n && t[i] !== '就') continue;   // "说的话" ≠ 的话 (nếu)
+        var e = IDX.get(w), c = best[i - L] + 10 - (L > 1 && e && e.v ? 2 : 0);
+        if (c < best[i]) { best[i] = c; from[i] = i - L; }
+      }
+    }
+    var cuts = []; for (var j = n; j > 0; j = from[j]) cuts.unshift([from[j], j]);
+    return cuts;
+  }
+  function wordAround(text, i) {
+    var a = i, b = i + 1;
+    while (a > 0 && HAN.test(text[a - 1])) a--;
+    while (b < text.length && HAN.test(text[b])) b++;
+    var cuts = segRun(text.slice(a, b));
+    for (var k = 0; k < cuts.length; k++) if (a + cuts[k][0] <= i && i < a + cuts[k][1]) return [a + cuts[k][0], a + cuts[k][1]];
+    return [i, i + 1];
+  }
+  function rangeOf(nodes, a, b) {
+    var r = document.createRange(), sa = false;
+    for (var k = 0; k < nodes.length; k++) {
+      var x = nodes[k], end = x.s + x.n.data.length;
+      if (!sa && a < end) { r.setStart(x.n, a - x.s); sa = true; }
+      if (sa && b <= end) { r.setEnd(x.n, b - x.s); return r; }
+    }
+    return null;
+  }
+  function drawHl() {
+    hlBox.innerHTML = '';
+    if (!pkCur) return;
+    var r = rangeOf(zoneNodes(pkCur.zone), pkCur.a, pkCur.b); if (!r) return;
+    Array.prototype.forEach.call(r.getClientRects(), function (q) {
+      var d = document.createElement('i'); d.style.cssText = 'left:' + (q.left - 2) + 'px;top:' + (q.top - 1) + 'px;width:' + (q.width + 4) + 'px;height:' + (q.height + 2) + 'px'; hlBox.appendChild(d);
+    });
+  }
+  function anchorRect() {
+    var ii = hlBox.children, L = 1e9, T = 1e9, R = -1e9, B = -1e9;
+    for (var k = 0; k < ii.length; k++) { var q = ii[k].getBoundingClientRect(); L = Math.min(L, q.left); T = Math.min(T, q.top); R = Math.max(R, q.right); B = Math.max(B, q.bottom); }
+    return ii.length ? { left: L, top: T, right: R, bottom: B } : null;
+  }
+  function placePk() {
+    var a = anchorRect(); if (!a) return;
+    var W = document.documentElement.clientWidth || innerWidth, H = vh(), w = Math.min(340, W - 20);
+    pk.style.width = w + 'px';
+    var h = pk.offsetHeight, x = Math.max(10, Math.min(W - w - 10, (a.left + a.right) / 2 - w / 2));
+    var below = H - a.bottom - 10, above = a.top - 10, y;
+    if (below >= h || below >= above) { y = a.bottom + 8; pk.classList.remove('up'); } else { y = a.top - 8 - h; pk.classList.add('up'); }
+    y = Math.max(8, Math.min(H - h - 8, y));
+    pk.style.left = x + 'px'; pk.style.top = y + 'px';
+  }
+  function cleanM(m) { return String(m || '').replace(/\[[^\]]*\]/g, '').replace(/\s+([;,)])/g, '$1').replace(/\s{2,}/g, ' ').trim(); }
+  function pyN(p) { return String(p || '').toLowerCase().replace(/[^a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]/g, ''); }
+  // pinyin theo ngữ cảnh (pinyin-pro) chỉ để xếp cách đọc đúng lên đầu; vẫn hiện đủ các cách đọc chính
+  function ctxPy(cur) {
+    var P = window.pinyinPro; if (!P) return '';
+    try { var arr = P.pinyin(cur.text, { type: 'array', toneType: 'symbol' }); return pyN(arr.slice(cur.a, cur.b).join('')); } catch (e) { return ''; }
+  }
+  function readsFor(w, cur) {
+    var e = IDX.get(w); if (!e || !(e.raw || e.v)) return [];
+    var rs = reads(e).filter(function (r) { return r.m; });
+    var main = rs.filter(function (r) { return !/^(biến thể|dùng trong|thành phần trong chữ)/i.test(cleanM(r.m)); });
+    if (main.length) rs = main;
+    // gộp các dòng cùng pinyin
+    var seen = {}, out = [];
+    rs.forEach(function (r) { var k = r.p.toLowerCase(); if (seen[k]) { seen[k].m += '; ' + r.m; return; } seen[k] = { p: r.p, hv: r.hv, m: r.m }; out.push(seen[k]); });
+    var cp = cur ? ctxPy(cur) : '';
+    if (cp && out.length > 1) out.sort(function (x, y) { return (pyN(y.p) === cp) - (pyN(x.p) === cp); });
+    return out.slice(0, 4);
+  }
+  function shortM(m) { var s = cleanM(m).split(/;\s*/).filter(Boolean); return s.slice(0, 4).join('; '); }
+  function renderPk() {
+    var c = pkCur; if (!c) return;
+    var w = c.w, rs = dictOK ? readsFor(w, c) : [], e = IDX.get(w), lv = e && e.lv, h = '';
+    var hv = (rs[0] && rs[0].hv) || '';
+    h += '<div class="pkh"><div class="pkw zh">' + esc(w) + '</div><div class="pki">' +
+      (rs.length === 1 ? '<div class="pkp">' + esc(rs[0].p) + '</div>' : '') +
+      '<div class="pkv">' + (hv ? 'Hán Việt: <b>' + esc(hv) + '</b>' : '') + (lv ? '<span class="lv">HSK ' + lv + '</span>' : '') + '</div></div>' +
+      '<button class="sp pks" type="button" aria-label="Nghe">🔊</button></div>';
+    if (!dictOK) h += '<div class="pkm"><span class="wait"><i></i><i></i><i></i></span> <span class="st">Đang tải từ điển…</span></div>';
+    else if (!rs.length) h += '<div class="pkm st">Chưa có từ này trong từ điển.</div>';
+    else if (rs.length === 1) h += '<div class="pkm">' + esc(shortM(rs[0].m)) + '</div>';
+    else h += rs.map(function (r) { return '<div class="pkr"><b class="pkp">' + esc(r.p) + '</b><span>' + esc(shortM(r.m)) + '</span></div>'; }).join('');
+    if (w.length > 1 && dictOK) {
+      h += '<div class="pkc">' + Array.prototype.map.call(w, function (ch) {
+        var r = readsFor(ch, null)[0]; return '<button type="button" class="pkch" data-c="' + esc(ch) + '"><b class="zh">' + esc(ch) + '</b>' + (r ? '<span>' + esc(r.p) + '</span>' : '') + '</button>';
+      }).join('') + '</div>';
+    }
+    h += '<div class="pkf"><button type="button" class="pkx">Xem đầy đủ ›</button></div>';
+    pk.innerHTML = h;
+    pk.classList.add('on'); placePk();
+    $('.pks', pk).onclick = function () { var r0 = rs[0]; if (w.length === 1 && r0) sayChar(w, r0.p, this); else sayText(w, this); };
+    $('.pkx', pk).onclick = function () { var t = c.w; closePk(); open('tra', t); };
+    $$('.pkch', pk).forEach(function (b) { b.onclick = function () { c.w = b.dataset.c; c.sub = 1; renderPk(); }; });
+  }
+  function closePk() { if (!pkCur) return; pkCur = null; pk.classList.remove('on', 'up'); hlBox.innerHTML = ''; stopSay(); }
+  function showPk(zone, nodes, text, i) {
+    var ab = dictOK ? wordAround(text, i) : [i, i + 1];
+    pkCur = { zone: zone, text: text, i: i, a: ab[0], b: ab[1], w: text.slice(ab[0], ab[1]), y: scrollY };
+    drawHl(); renderPk();
+    if (!window.pinyinPro && typeof ensurePy === 'function') ensurePy().then(function () { if (pkCur && dictOK) renderPk(); });
+    if (!dictOK) { var my = pkCur; loadData().then(function () { if (pkCur !== my) return; var ab2 = wordAround(text, i); my.a = ab2[0]; my.b = ab2[1]; my.w = text.slice(ab2[0], ab2[1]); drawHl(); renderPk(); }); }
+  }
+  document.addEventListener('click', function (e) {
+    var sel = zoneSel(); if (!sel || e.defaultPrevented || root.classList.contains('open')) return;
+    var t = e.target; if (!t || !t.closest || own(t)) return;
+    if (t.closest('button,a,input,textarea,select,label,[contenteditable="true"]')) return;
+    var zone; try { zone = t.closest(sel); } catch (er) { return; }
+    if (!zone) return;
+    try { var s = window.getSelection(); if (s && !s.isCollapsed && String(s).trim()) return; } catch (er) {}
+    var hc = hitChar(e.clientX, e.clientY); if (!hc || !zone.contains(hc.n)) { closePk(); return; }
+    var nodes = zoneNodes(zone), text = '', idx = -1;
+    nodes.forEach(function (x) { if (x.n === hc.n) idx = x.s + hc.o; text += x.n.data; });
+    if (idx < 0) return;
+    if (pkCur && pkCur.zone === zone && idx >= pkCur.a && idx < pkCur.b && !pkCur.sub) { closePk(); return; }
+    showPk(zone, nodes, text, idx);
+  });
+  // chạm ra ngoài / cuộn trang / đổi cỡ → đóng
+  document.addEventListener('pointerdown', function (e) {
+    if (!pkCur || own(e.target)) return;
+    var sel = zoneSel(), z = null; try { z = sel && e.target.closest && e.target.closest(sel); } catch (er) {}
+    if (!z) closePk();
+  }, true);
+  addEventListener('scroll', function () { if (pkCur && Math.abs(scrollY - pkCur.y) > 30) closePk(); else if (pkCur) { drawHl(); placePk(); } }, { passive: true });
+  addEventListener('resize', function () { closePk(); });
+  addEventListener('keydown', function (e) { if (e.key === 'Escape') closePk(); });
+  // gợi ý nhỏ 2 lần đầu khi trang có chữ chạm được
+  (function () {
+    var tries = 0, tm = setInterval(function () {
+      if (++tries > 20) { clearInterval(tm); return; }
+      var sel = zoneSel(), z = null; if (!sel) return; try { z = document.querySelector(sel); } catch (e) { clearInterval(tm); return; }
+      if (!z) return; clearInterval(tm);
+      var n = lg('bm.tap.seen', 0); if (n >= 2) return; ls('bm.tap.seen', n + 1);
+      var t = document.createElement('div'); t.className = 'tapt'; t.textContent = '👆 Chạm vào chữ Hán để xem pinyin + nghĩa';
+      root.appendChild(t); setTimeout(function () { t.classList.add('on'); }, 30);
+      setTimeout(function () { t.classList.remove('on'); setTimeout(function () { t.remove(); }, 400); }, 4200);
+    }, 1500);
+  })();
+
+  /* ----- bôi đen trên điện thoại / iPad: nút "Tra từ" + nhớ chữ vừa chọn cho nút góc ----- */
+  var chipT = 0, chipText = '', chipDown = 0;
+  function selInfo() {
+    try {
+      var s = window.getSelection(); if (!s || s.isCollapsed || !s.rangeCount || !s.anchorNode) return null;
+      var an = s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentNode;
+      if (own(an) || (an && an.closest && an.closest('input,textarea,[contenteditable="true"]'))) return null;
+      var t = selText(); if (!t) return null;
+      var r = s.getRangeAt(0).getBoundingClientRect(); if (!r || (!r.width && !r.height)) return null;
+      return { t: t, r: r };
+    } catch (e) { return null; }
+  }
+  function placeChip(r) {
+    var W = document.documentElement.clientWidth || innerWidth, H = vh(), cw = chip.offsetWidth || 96, ch = chip.offsetHeight || 38;
+    var x = Math.max(10, Math.min(W - cw - 10, (r.left + r.right) / 2 - cw / 2));
+    chip.style.visibility = r.bottom < 0 || r.top > H ? 'hidden' : '';   // chỗ chọn đã cuộn khuất
+    var y = r.bottom + 30;                       // dưới tay cầm bôi đen
+    if (y + ch > H - 10) y = Math.max(10, r.top - ch - 58);  // sát đáy thì đặt trên (né menu Copy của máy)
+    chip.style.left = x + 'px'; chip.style.top = y + 'px';
+  }
+  function hideChip() { chip.classList.remove('on'); }
+  document.addEventListener('selectionchange', function () {
+    var info = selInfo();
+    if (info) { lastSel = { t: info.t, at: Date.now() }; }
+    if (!TOUCH) return;
+    clearTimeout(chipT);
+    if (!info) { if (!chipDown) chipT = setTimeout(hideChip, 200); return; }
+    chipT = setTimeout(function () {
+      var i2 = selInfo(); if (!i2 || root.classList.contains('open')) { hideChip(); return; }
+      chipText = i2.t; closePk(); chip.classList.add('on'); placeChip(i2.r);
+    }, 380);
+  });
+  addEventListener('scroll', function () { if (!chip.classList.contains('on')) return; var i = selInfo(); if (i) placeChip(i.r); else hideChip(); }, { passive: true });
+  function chipGo(e) { if (e) { e.preventDefault(); e.stopPropagation(); } var t = chipText; chipDown = 0; hideChip(); if (!t) return; lastSel = null; try { window.getSelection().removeAllRanges(); } catch (er) {} open('tra', t); }
+  chip.addEventListener('pointerdown', function (e) { chipDown = 1; e.preventDefault(); });
+  chip.addEventListener('touchstart', function (e) { chipDown = 1; }, { passive: true });
+  chip.addEventListener('click', chipGo);
+  chip.addEventListener('pointercancel', function () { chipDown = 0; });
 
   /* ======================= khởi động ======================= */
   qIn.value = sg('bm.tra.q', '');
