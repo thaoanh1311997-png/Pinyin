@@ -250,7 +250,7 @@ textarea:focus,.inp:focus{border-color:var(--acc2);box-shadow:0 0 0 4px var(--ac
   html,body{background:#fff!important;padding:0!important;margin:0!important}
   body>*:not(#printArea){display:none!important}
   #printArea{display:block!important}
-  .ppg{position:relative;width:100%;height:100vh;break-after:page;page-break-after:always;overflow:hidden}
+  .ppg{position:relative;width:100%;height:calc(100vh - 2px);break-after:page;page-break-after:always;overflow:hidden}
   .ppg:last-child{break-after:auto;page-break-after:auto}
   .ppg svg,.ppg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 }

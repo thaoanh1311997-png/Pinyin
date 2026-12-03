@@ -80,7 +80,21 @@ input,textarea,select{font:inherit;color:inherit}
   .vt .vgh{display:block}.vt .vgh td{display:block}
 }
 .vnote{background:#fff4d6;border-radius:12px;padding:8px 12px;font-size:14px;margin:4px 0 10px}
-@media print{.say,.vtabs{display:none}}
+@media print{.say,.vtabs{display:none}
+  /* bảng từ in 2 cột, mỗi từ 2 dòng gọn */
+  .vt{display:block;columns:2;column-gap:14pt;margin:3pt 0 6pt}
+  .vt tbody{display:block}
+  .vt tr{display:grid!important;grid-template-columns:15pt auto 1fr;column-gap:5pt;align-items:baseline;padding:2pt 0!important;border-bottom:.5pt solid #e6dccf;break-inside:avoid}
+  .vt td{display:block;border:0!important;padding:0!important}
+  .vt td.vn{grid-row:1/3;font-size:8pt;padding-top:2pt!important}
+  .vt .vz{font-size:13pt;white-space:nowrap}
+  .vt td:nth-child(3) div{display:inline}
+  .vt .vp{font-size:9.5pt}.vt .vk{font-size:8pt;margin-left:5pt}
+  .vt .vm{grid-column:2/4;font-size:10pt;line-height:1.3}
+  .vt .vgh{display:block!important;column-span:none;border:0;padding:5pt 0 1pt!important;break-after:avoid}
+  .vt .vgh td{display:block;padding:0!important;font-size:10pt;border-bottom:1pt solid #d8cbbb!important}
+  .vnote{font-size:9.5pt;padding:3pt 8pt;margin:2pt 0 4pt}
+}
 .lesbar{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px}
 .lchip{padding:6px 12px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);font-size:14px;font-weight:600;white-space:nowrap;flex:none}
 .lchip.on{background:var(--pri);border-color:var(--pri);color:#fff}
@@ -212,7 +226,10 @@ table.bi col.num{width:28px}
   .doc-title h1{font-size:18pt}
   .les-h{break-after:avoid;margin-top:14pt}
   .txt-h{break-after:avoid;margin:10pt 0 4pt}
-  table.bi tr,.gp,.gex,.fbox{break-inside:avoid}
+  table.bi tr,.gex,.fbox,.warn{break-inside:avoid}
+  .gp-h,.gp-l{break-after:avoid}
+  table.bi.long tr,table.bi tr.lr{break-inside:auto}
+  table.bi.long td{orphans:3;widows:3}
   table.bi td{padding:3pt 5pt;font-size:10.5pt;line-height:1.45}
   table.bi td.c-zh{font-size:12pt}
   table.bi tr:nth-child(even) td{background:#fbf6f0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -260,7 +277,20 @@ html[data-theme="dark"] .eopt.no{background:#3E1E1C;border-color:#7A3530}
 html[data-theme="dark"] .notes{background:var(--cream);border-color:var(--cream-line)}
 html[data-theme="dark"] .nt-h{color:#F2C98E}
 html[data-theme="dark"] .enote,html[data-theme="dark"] .eans{color:#8FD3C8}
-@media print{.exq{break-inside:avoid;padding:4pt 0}.eopt{padding:2pt 6pt;font-size:10.5pt}.eopts{grid-template-columns:1fr 1fr}.exq .q{font-size:11.5pt}.notes{break-inside:avoid}}
+@media print{
+  /* in gọn: đáp án xếp liền dòng, không khung → đỡ tốn giấy */
+  .exq{break-inside:avoid;padding:2.5pt 0;border-bottom:0}
+  .exq .q{font-size:11pt;line-height:1.4}
+  .eopts{display:flex;flex-wrap:wrap;gap:0 14pt;margin-top:1pt}
+  .eopt{border:0!important;background:none!important;padding:0;font-size:10.5pt;line-height:1.4;opacity:1!important;min-width:22%}
+  .eopt i{width:auto;height:auto;margin:0;font-size:9.5pt}
+  .eopt.tf{padding:0;font-size:10pt}
+  .exq.done .eopt.key,.show-all .eopt.key{text-decoration:underline;font-weight:700}
+  .ex-h{margin:7pt 0 2pt;break-after:avoid}
+  .ex-h .zh{font-size:11.5pt}.ex-h .v{font-size:9.5pt}
+  .enote,.eans{font-size:9.5pt;padding:1pt 6pt;margin-top:1pt}
+  .notes{break-inside:avoid;padding:4pt 8pt;margin:5pt 0 3pt;font-size:10pt}
+}
 @media (max-width:560px){
   table.bi.long,table.bi.long tbody,table.bi.long tr,table.bi.long td{display:block;width:auto}
   table.bi.long colgroup,table.bi.long td.c-num{display:none}
@@ -423,10 +453,10 @@ function render(){ INKMODE=ls("tl.mode")==="ink";
   var sub=esc(cur.name)+(rangeText()&&sel.length<cur.lessons.length?' · '+rangeText():'');
   if(tab==="bi"){
     h+='<div class="doc-title"><h1>DỊCH BÀI KHÓA</h1><p>'+sub+' · Trung – Việt</p></div>';
-    L.forEach(function(l){ h+=lesHead(l); (l.texts||[]).forEach(function(t){ h+=txtHead(t)+'<table class="bi'+(cur.kind==="dh"?' long':'')+'"><colgroup><col class="num"><col><col></colgroup><tbody>'+t.pairs.map(function(p,i){return '<tr><td class="c-num">'+(i+1)+'</td><td class="c-zh zh">'+esc(p[0])+'</td><td class="c-vi">'+esc(p[1])+'</td></tr>'}).join("")+'</tbody></table>'; }); if((l.notes||[]).length) h+=notesHTML(l); if(!(l.texts||[]).length) h+='<p class="hint">Bài này chưa có phần bài khóa.</p>'; });
+    L.forEach(function(l){ h+=lesHead(l); (l.texts||[]).forEach(function(t){ h+=txtHead(t)+'<table class="bi'+(cur.kind==="dh"?' long':'')+'"><colgroup><col class="num"><col><col></colgroup><tbody>'+t.pairs.map(function(p,i){return '<tr'+(String(p[0]).length>60?' class="lr"':'')+'><td class="c-num">'+(i+1)+'</td><td class="c-zh zh">'+esc(p[0])+'</td><td class="c-vi">'+esc(p[1])+'</td></tr>'}).join("")+'</tbody></table>'; }); if((l.notes||[]).length) h+=notesHTML(l); if(!(l.texts||[]).length) h+='<p class="hint">Bài này chưa có phần bài khóa.</p>'; });
   } else if(tab==="lt"){
     h+='<div class="doc-title"><h1>LUYỆN DỊCH VIỆT → TRUNG</h1><p>'+sub+' · đọc tiếng Việt, tự viết chữ Hán vào cột bên phải</p></div>';
-    L.forEach(function(l){ h+=lesHead(l); (l.texts||[]).forEach(function(t,ti){ h+=txtHead(t)+'<table class="bi'+(cur.kind==="dh"?' long':'')+'"><colgroup><col class="num"><col><col></colgroup><tbody>'+t.pairs.map(function(p,i){ var k="tl.w."+cur.id+"."+l.n+"."+ti+"."+i, v=ls(k)||""; return '<tr><td class="c-num">'+(i+1)+'</td><td class="c-vi">'+esc(p[1])+'</td><td class="c-write">'+(INKMODE?'<div class="pad'+(FINGER?' finger':'')+'" data-k="'+esc(k)+'"><span class="ph">✍️ Viết chữ Hán vào đây</span><canvas></canvas><div class="padtools"><button type="button" data-undo title="Xoá nét vừa viết">↶</button><button type="button" data-clr title="Xoá hết">✕</button></div></div>':'<textarea data-k="'+esc(k)+'" lang="zh" placeholder="写中文…">'+esc(v)+'</textarea>')+'<button class="peek noprint" data-peek>Xem đáp án</button><div class="ans zh hide">'+esc(p[0])+'</div></td></tr>'}).join("")+'</tbody></table>'; }); });
+    L.forEach(function(l){ h+=lesHead(l); (l.texts||[]).forEach(function(t,ti){ h+=txtHead(t)+'<table class="bi'+(cur.kind==="dh"?' long':'')+'"><colgroup><col class="num"><col><col></colgroup><tbody>'+t.pairs.map(function(p,i){ var k="tl.w."+cur.id+"."+l.n+"."+ti+"."+i, v=ls(k)||""; return '<tr'+(String(p[1]).length>140?' class="lr"':'')+'><td class="c-num">'+(i+1)+'</td><td class="c-vi">'+esc(p[1])+'</td><td class="c-write">'+(INKMODE?'<div class="pad'+(FINGER?' finger':'')+'" data-k="'+esc(k)+'"><span class="ph">✍️ Viết chữ Hán vào đây</span><canvas></canvas><div class="padtools"><button type="button" data-undo title="Xoá nét vừa viết">↶</button><button type="button" data-clr title="Xoá hết">✕</button></div></div>':'<textarea data-k="'+esc(k)+'" lang="zh" placeholder="写中文…">'+esc(v)+'</textarea>')+'<button class="peek noprint" data-peek>Xem đáp án</button><div class="ans zh hide">'+esc(p[0])+'</div></td></tr>'}).join("")+'</tbody></table>'; }); });
   } else if(tab==="tv"){ o.innerHTML=h+vocabHTML(L,sub)+'</div>'; vocabAfter(); return;
   } else if(tab==="bt"){ o.innerHTML=h+exHTML(L,sub)+'</div>'; exScores(); return;
   } else {
