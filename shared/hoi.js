@@ -923,7 +923,16 @@
   root.appendChild(hlBox); root.appendChild(pk); root.appendChild(chip);
   var TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
   var pkCur = null;   // {zone, text, a, b, w}
-  function zoneSel() { var s = window.BM_TAPZH; return typeof s === 'string' && s ? s : ''; }
+  var zoneCss = null;
+  function zoneSel() {
+    var s = window.BM_TAPZH; s = typeof s === 'string' && s ? s : '';
+    // vùng chạm: bỏ chạm-đúp-phóng-to của iPhone (chạm 2 lần vào cùng chữ để đóng không bị zoom)
+    if (s && (!zoneCss || zoneCss.__s !== s)) {
+      if (!zoneCss) { zoneCss = document.createElement('style'); document.head.appendChild(zoneCss); }
+      zoneCss.__s = s; zoneCss.textContent = s.split(',').map(function (x) { return x.trim() + '{touch-action:manipulation;-webkit-tap-highlight-color:transparent}'; }).join('');
+    }
+    return s;
+  }
   // các node chữ trong vùng (bỏ qua nút bấm 🔊…)
   function zoneNodes(zone) {
     var out = [], pos = 0, tw = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT, null), n;
@@ -1032,17 +1041,17 @@
   function shortM(m) { var s = cleanM(m).split(/;\s*/).filter(Boolean); return s.slice(0, 4).join('; '); }
   function renderPk() {
     var c = pkCur; if (!c) return;
-    var w = c.w, rs = dictOK ? readsFor(w, c) : [], e = IDX.get(w), lv = e && e.lv, h = '';
+    var ld = c.wait || (!dictOK && !c.fail), w = c.w, rs = ld ? [] : readsFor(w, c), e = IDX.get(w), lv = e && e.lv, h = '';
     var hv = (rs[0] && rs[0].hv) || '';
     h += '<div class="pkh"><div class="pkw zh">' + esc(w) + '</div><div class="pki">' +
       (rs.length === 1 ? '<div class="pkp">' + esc(rs[0].p) + '</div>' : '') +
       '<div class="pkv">' + (hv ? 'Hán Việt: <b>' + esc(hv) + '</b>' : '') + (lv ? '<span class="lv">HSK ' + lv + '</span>' : '') + '</div></div>' +
       '<button class="sp pks" type="button" aria-label="Nghe">🔊</button></div>';
-    if (!dictOK) h += '<div class="pkm"><span class="wait"><i></i><i></i><i></i></span> <span class="st">Đang tải từ điển…</span></div>';
-    else if (!rs.length) h += '<div class="pkm st">Chưa có từ này trong từ điển.</div>';
+    if (ld) h += '<div class="pkm"><span class="wait"><i></i><i></i><i></i></span> <span class="st">Đang tải từ điển…</span></div>';
+    else if (!rs.length) h += '<div class="pkm st">' + (dictOK ? 'Chưa có từ này trong từ điển.' : 'Chưa tải được từ điển, kiểm tra mạng rồi chạm lại nha.') + '</div>';
     else if (rs.length === 1) h += '<div class="pkm">' + esc(shortM(rs[0].m)) + '</div>';
     else h += rs.map(function (r) { return '<div class="pkr"><b class="pkp">' + esc(r.p) + '</b><span>' + esc(shortM(r.m)) + '</span></div>'; }).join('');
-    if (w.length > 1 && dictOK) {
+    if (w.length > 1 && !ld) {
       h += '<div class="pkc">' + Array.prototype.map.call(w, function (ch) {
         var r = readsFor(ch, null)[0]; return '<button type="button" class="pkch" data-c="' + esc(ch) + '"><b class="zh">' + esc(ch) + '</b>' + (r ? '<span>' + esc(r.p) + '</span>' : '') + '</button>';
       }).join('') + '</div>';
@@ -1055,12 +1064,19 @@
     $$('.pkch', pk).forEach(function (b) { b.onclick = function () { c.w = b.dataset.c; c.sub = 1; renderPk(); }; });
   }
   function closePk() { if (!pkCur) return; pkCur = null; pk.classList.remove('on', 'up'); hlBox.innerHTML = ''; stopSay(); }
+  var pkReady = false;
   function showPk(zone, nodes, text, i) {
-    var ab = dictOK ? wordAround(text, i) : [i, i + 1];
-    pkCur = { zone: zone, text: text, i: i, a: ab[0], b: ab[1], w: text.slice(ab[0], ab[1]), y: scrollY };
+    var ok = pkReady && dictOK, ab = ok ? wordAround(text, i) : [i, i + 1];
+    pkCur = { zone: zone, text: text, i: i, a: ab[0], b: ab[1], w: text.slice(ab[0], ab[1]), y: scrollY, wait: !ok };
     drawHl(); renderPk();
-    if (!window.pinyinPro && typeof ensurePy === 'function') ensurePy().then(function () { if (pkCur && dictOK) renderPk(); });
-    if (!dictOK) { var my = pkCur; loadData().then(function () { if (pkCur !== my) return; var ab2 = wordAround(text, i); my.a = ab2[0]; my.b = ab2[1]; my.w = text.slice(ab2[0], ab2[1]); drawHl(); renderPk(); }); }
+    if (ok) return;
+    // lần đầu: chờ từ điển + pinyin theo ngữ cảnh (tối đa ~2 giây cho pinyin) rồi mới hiện, khỏi nhảy thứ tự
+    var my = pkCur, py = ensurePy().catch(function () {});
+    Promise.all([loadData(), Promise.race([py, new Promise(function (r) { setTimeout(r, 2000); })])]).then(function () {
+      if (!dictOK) { if (pkCur === my) { my.wait = false; my.fail = 1; renderPk(); } return; }
+      pkReady = true; if (pkCur !== my) return;
+      var ab2 = wordAround(text, i); my.a = ab2[0]; my.b = ab2[1]; my.w = text.slice(ab2[0], ab2[1]); my.wait = false; drawHl(); renderPk();
+    });
   }
   document.addEventListener('click', function (e) {
     var sel = zoneSel(); if (!sel || e.defaultPrevented || root.classList.contains('open')) return;

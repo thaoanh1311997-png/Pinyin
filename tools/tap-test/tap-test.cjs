@@ -16,7 +16,7 @@ const charXY = (p, sel, idx, ch) => p.evaluate(([sel, idx, ch]) => {
 const pkState = p => p.evaluate(() => { const r = document.getElementById('bm-hoi-host').shadowRoot; const pk = r.querySelector('.pk'); const on = pk.classList.contains('on'); const b = pk.getBoundingClientRect();
   return { on, w: on ? (r.querySelector('.pkw') || {}).textContent : '', txt: on ? pk.innerText.replace(/\s+/g, ' ') : '', hl: r.querySelectorAll('.hlb i').length, inView: b.left >= 0 && b.right <= innerWidth + 1 && b.top >= 0 && b.bottom <= innerHeight + 1 }; });
 const waitPk = async (p, fn, ms = 15000) => { const t = Date.now(); let s; while (Date.now() - t < ms) { s = await pkState(p); if (fn(s)) return s; await p.waitForTimeout(150); } return s; };
-async function tap(p, x, y, touch) { if (touch) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); }
+async function tap(p, x, y, touch) { await p.waitForTimeout(450); if (touch) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); }
 (async () => {
   const b = await pw[ENGINE].launch();
   for (const dev of DEVS) {
