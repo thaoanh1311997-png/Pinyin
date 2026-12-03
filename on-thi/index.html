@@ -236,6 +236,7 @@ mark{background:#ffd3cc;color:#b42318;border-radius:3px;padding:0 1px}
 .filter button{flex:1;padding:8px;border-radius:10px;border:1.5px solid var(--line);font-weight:600;font-size:14px;background:#fff}
 .filter button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .redo-btn{width:100%;margin-top:10px;padding:13px;border-radius:14px;border:0;font-weight:800;font-size:17px;background:linear-gradient(120deg,#f2643f,#f2a33a);color:#fff;box-shadow:0 4px 14px rgba(242,100,63,.3);cursor:pointer}
+.retake-btn{width:100%;margin-top:8px;padding:11px;border-radius:14px;border:1.5px solid var(--line);background:transparent;color:inherit;font-weight:700;font-size:16px;cursor:pointer}
 .redo-ok{margin-top:10px;text-align:center;font-weight:800;color:var(--good,#2a9d5c);font-size:16px}
 button.doc-card{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .wr-card{background:linear-gradient(120deg,#ffeaea,#fff 60%);border-left-color:#e5484d}.wr-card .ico{background:#ffd9d9}.wr-card .dc-go{color:#e5484d}
@@ -516,6 +517,7 @@ function bindExam(){
     else if(t.dataset.f){ exam.onlyWrong=t.dataset.f==="wrong"; $("#paper").classList.toggle("only-wrong",exam.onlyWrong); renderScore(); }
     else if(t.dataset.act==="submit"){ submit(); }
     else if(t.dataset.act==="again"){ startExam(exam.st); }
+    else if(t.dataset.act==="retake"){ retake(); }
     else if(t.dataset.act==="redo"){ var w=examWrong(); if(w.length) startRedo(w.map(function(q){return {type:q.type,it:q.it,pts:q.pts}})); }
     else if(t.dataset.act==="home"){ renderHome(); }
     else if(t.dataset.act==="top"){ window.scrollTo({top:0,behavior:"smooth"}); }
@@ -634,7 +636,11 @@ function markQ(qe,q){
   var st=qe.querySelector(".gstate"); if(st) st.textContent=gradeLabel(q);
 }
 function redoHTML(){ var n=examWrong().length;
-  return n?'<button class="redo-btn" data-act="redo">🔁 Làm lại '+n+' câu sai</button>':(exam.st.redo?'<div class="redo-ok">🎉 Đúng hết rồi!</div>':''); }
+  return (n?'<button class="redo-btn" data-act="redo">🔁 Làm lại '+n+' câu sai</button>':(exam.st.redo?'<div class="redo-ok">🎉 Đúng hết rồi!</div>':''))+
+    (exam.st.redo?'':'<button class="retake-btn" data-act="retake">↺ Làm lại cả đề này</button>'); }
+function retake(){ /* cùng bộ câu, đảo lại thứ tự đáp án, làm lại từ đầu */
+  var secs=exam.secs.map(function(sec){ return {s:sec.s,items:sec.items.map(function(q){ return makeQ(q.type,q.it,q.pts); })}; });
+  exam={st:exam.st,start:Date.now(),done:false,secs:secs}; renderExam(); saveCur(true); }
 function renderScore(save){
   var got=0,total=0,pend=0,rows=[];
   exam.secs.forEach(function(sec,si){
