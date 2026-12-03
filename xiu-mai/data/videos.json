@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-02T23:29:06.295Z",
+ "updated": "2026-12-03T23:20:46.516Z",
  "channels": [
   {
    "key": "supersimple",
@@ -831,6 +831,11 @@
    "title": "Numberblocks",
    "videos": [
     {
+     "id": "ez-7TIoReq8",
+     "t": "The Great Numberblocks Advent Calendar! | Learn to Count for Kids | Number Cartoon | Numberblocks",
+     "d": "1:08:42"
+    },
+    {
      "id": "PgYkGjw-qSE",
      "t": "'Club Picnic' and More Numberblock Fun! | Learn to Count for Kids Compilation | Numberblocks",
      "d": "58:15"
@@ -944,11 +949,6 @@
      "id": "T-C1wF41baU",
      "t": "Halloween Holiday Homework Help | Halloween Math for Kids Compilation | Numberblocks",
      "d": "1:20:51"
-    },
-    {
-     "id": "tMMhXM7JG0Q",
-     "t": "A Double Trouble Day | Halloween Math for Kids Compilation | Numberblocks",
-     "d": "1:29:24"
     }
    ]
   },
