@@ -33,7 +33,7 @@ def split_py(p):  # 'zhang3' → ('zh','ang3') theo kiểu pypinyin (INITIALS + 
 
 orig = zh_frontend.ZHFrontend._get_initials_finals
 # Sửa tay: chỗ cả hai bộ chuyển pinyin tự động đều có thể đọc sai (đã soát từng câu trên web)
-FIX = [('七天假', 2, 'jia4'), ('一天假', 2, 'jia4'), ('只需要', 0, 'zhi3'), ('只花', 0, 'zhi3'), ('只背', 0, 'zhi3'), ('不少年', 1, 'shao3'), ('干完', 0, 'gan4'), ('相同', 0, 'xiang1'), ('听着', 1, 'zhe5'), ('种庄稼', 0, 'zhong4'), ('完整的觉', 3, 'jiao4'), ('一定都', 2, 'dou1'), ('很多重要', 2, 'zhong4'), ('词汇量', 2, 'liang4'), ('还给', 0, 'huan2'), ('天得让', 1, 'dei3'), ('路得小心', 1, 'dei3'), ('们得提前', 1, 'dei3'), ('都得提前', 1, 'dei3'), ('也得搬', 1, 'dei3'), ('受得了', 1, 'de5'), ('午有空', 2, 'kong4'), ('发通知了', 3, 'le5'),
+FIX = [('过一会儿', 0, 'guo4'), ('找着', 1, 'zhao2'), ('查着', 1, 'zhao2'), ('落在办公', 0, 'la4'), ('上结的', 1, 'jie1'), ('系安全带', 0, 'ji4'), ('安全带系上', 3, 'ji4'), ('七天假', 2, 'jia4'), ('一天假', 2, 'jia4'), ('只需要', 0, 'zhi3'), ('只花', 0, 'zhi3'), ('只背', 0, 'zhi3'), ('不少年', 1, 'shao3'), ('干完', 0, 'gan4'), ('相同', 0, 'xiang1'), ('听着', 1, 'zhe5'), ('种庄稼', 0, 'zhong4'), ('完整的觉', 3, 'jiao4'), ('一定都', 2, 'dou1'), ('很多重要', 2, 'zhong4'), ('词汇量', 2, 'liang4'), ('还给', 0, 'huan2'), ('天得让', 1, 'dei3'), ('路得小心', 1, 'dei3'), ('们得提前', 1, 'dei3'), ('都得提前', 1, 'dei3'), ('也得搬', 1, 'dei3'), ('受得了', 1, 'de5'), ('午有空', 2, 'kong4'), ('发通知了', 3, 'le5'),
        ('人参加', 1, 'can1'), ('着急', 0, 'zhao2'), ('生长', 1, 'zhang3'), ('能长一', 1, 'zhang3'), ('长成了', 0, 'zhang3'),
        ('看中文', 1, 'zhong1'), ('看中国', 1, 'zhong1'), ('多少年', 1, 'shao3'), ('出口量', 2, 'liang4'), ('适量', 1, 'liang4'),
        ('有空吗', 1, 'kong4'), ('一有空', 2, 'kong4'), ('有空常', 1, 'kong4'), ('有空的', 1, 'kong4'), ('有空时', 1, 'kong4'), ('有空儿', 1, 'kong4'), ('倒了一杯', 0, 'dao4'), ('倒水', 0, 'dao4'), ('倒空', 0, 'dao4'), ('倒进', 0, 'dao4'), ('提供', 1, 'gong1'),
@@ -108,6 +108,17 @@ def patched(self, word):
             STAT['tone'] += 1; fin[i] = pick[1]
     return ini, fin
 zh_frontend.ZHFrontend._get_initials_finals = patched
+# bảng FIX là tuyệt đối: giữ thanh đã sửa cả sau bước biến điệu của misaki (vd 找着 zháo, 过一会儿 guò)
+_omt = zh_frontend.ToneSandhi.modified_tone
+def _mt(self, word, pos, finals):
+    st = CTX['pos'] - len(word)
+    out = _omt(self, word, pos, finals)
+    F = CTX['fix']
+    if F and CTX['k'][st:st + len(word)] == word:
+        for i in range(len(word)):
+            if (st + i) in F and i < len(out): out[i] = re.sub(r'\d$', F[st + i][-1], out[i])
+    return out
+zh_frontend.ToneSandhi.modified_tone = _mt
 
 def phonemes(text, ref, gv=None):
     CTX.update(k=text, ref=ref, gv=gv, pos=0, fix=fixes(text))

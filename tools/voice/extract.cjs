@@ -97,8 +97,9 @@ for (const f of ['hsk', 'life', 'talk', 'world', 'radicals']) {
 { const sb = { window: {} }; sb.window.window = sb.window; vm.createContext(sb);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/doc-hn4-15-25.js'), 'utf8'), sb);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/doc-hn1-1-25.js'), 'utf8'), sb);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/doc-nghe-q2.js'), 'utf8'), sb);
   sb.window.ONTHI_DOCS.forEach(d => d.lessons.forEach(l => {
-    (l.vocab || []).forEach(v => add(v[0], 'n', v[1], 'onthi'));
+    (l.vocab || []).forEach(v => add(v[0], 'n', String(v[1]).split(' / ')[0], 'onthi'));
     (l.grammar || []).forEach(g => (g.ex || []).forEach(e => add(e[0], 'n', null, 'onthi-grammar'))); // trang Tổng hợp ngữ pháp
   })); }
 

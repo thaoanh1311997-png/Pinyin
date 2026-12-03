@@ -69,6 +69,16 @@ input,textarea,select{font:inherit;color:inherit}
 .qopt.ok{border-color:#3aa76d;background:#e6f7ee}
 .qopt.no{border-color:#e0524a;background:#fde8e6}
 .qscore{font-weight:700;color:#c4502f}
+.vt .vgh td{padding:14px 6px 6px;font-weight:700;font-size:14px;color:var(--ink);border-bottom:2px solid var(--line)}
+@media (max-width:560px){
+  .vt tr:not(.vgh){display:grid;grid-template-columns:26px 1fr;column-gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .vt tr:not(.vgh) td{border:0;padding:1px 0}
+  .vt tr:not(.vgh) td.vn{grid-row:1/4;padding-top:8px}
+  .vt .vz{white-space:normal}
+  .vt tr:not(.vgh) td:nth-child(3) div{display:inline}
+  .vt tr:not(.vgh) td:nth-child(3) .vk{margin-left:8px}
+  .vt .vgh{display:block}.vt .vgh td{display:block}
+}
 .vnote{background:#fff4d6;border-radius:12px;padding:8px 12px;font-size:14px;margin:4px 0 10px}
 @media print{.say,.vtabs{display:none}}
 .lesbar{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px}
@@ -315,7 +325,7 @@ html[data-theme="dark"] .enote,html[data-theme="dark"] .eans{color:#8FD3C8}
 
 <script>window.ONTHI_DOCS=window.ONTHI_DOCS||[];</script>
 <!--DATA-->
-<script src="data/docs.js?v=4"></script>
+<script src="data/docs.js?v=5"></script>
 <script>
 (function(){
 "use strict";
@@ -368,10 +378,10 @@ function openDoc(d){
   drawDocs(); drawTabs(); render(); window.scrollTo(0,0);
   var on=document.querySelector("#docs .chip.on"); if(on){ var bx=$("#docs"); bx.scrollLeft=Math.max(0,on.offsetLeft-bx.offsetLeft-12); }
 }
-function hasTab(t){ if(t==="np") return cur.lessons.some(function(l){return (l.grammar||[]).length}); if(t==="bt") return cur.lessons.some(function(l){return (l.ex||[]).length}); return true; }
+function hasTab(t){ if(cur.builtin&&(t==="bi"||t==="lt")) return cur.lessons.some(function(l){return (l.texts||[]).length}); if(t==="tv"&&cur.builtin) return cur.lessons.some(function(l){return (l.vocab||[]).length}); if(t==="np") return cur.lessons.some(function(l){return (l.grammar||[]).length}); if(t==="bt") return cur.lessons.some(function(l){return (l.ex||[]).length}); return true; }
 function drawTabs(){
-  if(!hasTab(tab)) tab="bi";
-  document.querySelectorAll(".tab").forEach(function(b){b.classList.toggle("on",b.dataset.tab===tab); b.classList.toggle("hidden",!hasTab(b.dataset.tab))});
+  if(!hasTab(tab)) tab=["bi","tv","np","bt","lt"].filter(hasTab)[0]||"bi";
+  document.querySelectorAll(".tab").forEach(function(b){b.classList.toggle("on",b.dataset.tab===tab); b.classList.toggle("hidden",!hasTab(b.dataset.tab))}); var tbs=document.querySelector(".tabs"); if(tbs) tbs.classList.toggle("hidden",["bi","lt","np","tv","bt"].filter(hasTab).length<2);
   var all=sel.length===cur.lessons.length;
   $("#lesbar").innerHTML='<button class="lchip'+(all?' on':'')+'" data-l="all">Tất cả</button>'+cur.lessons.map(function(l){return '<button class="lchip'+(!all&&sel.indexOf(l.n)>=0?' on':'')+'" data-l="'+l.n+'">'+lesLabel(l)+'</button>'}).join("");
   var t='';
@@ -480,6 +490,7 @@ $("#out").addEventListener("click",function(e){ if(tab!=="bt") return;
 /* ---------- từ vựng: bảng từ · thẻ lật · trắc nghiệm, có đọc to ---------- */
 var VK={"名":"danh từ","动":"động từ","形":"tính từ","副":"phó từ","连":"liên từ","介":"giới từ","量":"lượng từ","助":"trợ từ","代":"đại từ","数":"số từ","专名":"tên riêng"};
 function vkind(k){ return String(k||"").split("、").map(function(x){return VK[x]||x}).join(", "); }
+var VG={s:"📗 Từ mới trong sách (生词)",b:"🎧 Từ hay gặp trong bài nghe",c:"🧩 Cụm ngữ pháp của bài"};
 var VM=ls("tl.vmode")||"list", VS={i:0,show:false,order:null,q:null,score:0,done:0,key:""};
 function vocabList(L){ var out=[]; L.forEach(function(l){ (l.vocab||[]).forEach(function(v){ out.push({z:v[0],p:v[1],k:v[2],m:v[3],n:l.n}); }); }); return out; }
 function say(t){ try{ if(!window.BMVoice||!BMVoice.available()) { toast("Máy này chưa đọc được tiếng Trung"); return; } BMVoice.speak(String(t).replace(/……/g,""),{rate:0.8}); }catch(e){} }
@@ -491,7 +502,7 @@ function vocabHTML(L,sub){
   var key=cur.id+"|"+sel.join(","); if(VS.key!==key){ VS={i:0,show:false,order:null,q:null,score:0,done:0,key:key}; }
   if(VM==="list"){
     L.forEach(function(l){ if(!(l.vocab||[]).length) return; h+=lesHead(l); if(l.vnote) h+='<div class="vnote">⚠ '+esc(l.vnote)+'</div>';
-      h+='<table class="vt"><tbody>'+l.vocab.map(function(v,i){ return '<tr><td class="vn">'+(i+1)+'</td><td class="vz zh">'+esc(v[0])+'<button class="say" data-say="'+esc(v[0])+'" aria-label="Nghe">🔊</button></td><td><div class="vp">'+esc(v[1])+'</div><div class="vk">'+esc(vkind(v[2]))+'</div></td><td class="vm">'+esc(v[3])+'</td></tr>'; }).join("")+'</tbody></table>'; });
+      var vg=null, vi=0; h+='<table class="vt"><tbody>'+l.vocab.map(function(v,i){ var gh=''; if(v[4]&&v[4]!==vg){ vg=v[4]; vi=0; gh='<tr class="vgh"><td colspan="4">'+(VG[vg]||'')+'</td></tr>'; } vi++; return gh+'<tr><td class="vn">'+(v[4]?vi:i+1)+'</td><td class="vz zh">'+esc(v[0])+'<button class="say" data-say="'+esc(v[0])+'" aria-label="Nghe">🔊</button></td><td><div class="vp">'+esc(v[1])+'</div><div class="vk">'+esc(vkind(v[2]))+'</div></td><td class="vm">'+esc(v[3])+'</td></tr>'; }).join("")+'</tbody></table>'; });
     return h;
   }
   if(!VS.order||VS.order.length!==V.length) VS.order=shuf(V.map(function(_,i){return i}));
