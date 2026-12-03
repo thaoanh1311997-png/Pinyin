@@ -37,7 +37,7 @@ input,textarea,select{font:inherit;color:inherit}
 .chip{padding:8px 14px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);font-weight:600;font-size:14px;white-space:nowrap;flex:none}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .chip.add{background:var(--soft);border-color:#ffd5c6;color:#c4502f}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#f3e6d8;border-radius:16px;padding:5px;margin:10px 0}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;background:#f3e6d8;border-radius:16px;padding:5px;margin:10px 0}
 .tab{padding:10px 4px;border-radius:12px;font-weight:700;font-size:15px;color:#6b5d51;line-height:1.2}
 .tab small{display:block;font-weight:500;font-size:11.5px;opacity:.8}
 .tab.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(120,80,40,.12)}
@@ -214,6 +214,50 @@ table.bi col.num{width:28px}
   .gp{margin:8pt 0 10pt}
   .gex .z{font-size:12pt}
 }
+.lsub{display:block;font-style:normal;font-size:12.5px;color:var(--muted);margin-top:1px}
+.notes{margin:10px 0 4px;padding:10px 12px;border-radius:14px;background:var(--cream);border:1px solid var(--cream-line);font-size:14.5px}
+.nt-h{font-weight:700;color:var(--brown);margin-bottom:4px}
+.nt{margin:3px 0}.nt .zh{font-weight:700;margin-right:6px}
+.ex-h{margin:18px 0 8px;display:flex;flex-direction:column;gap:1px}
+.ex-h .zh{font-weight:700;color:var(--blue);font-size:16px}
+.ex-h .v{color:var(--muted);font-size:13.5px}
+.exsc{margin:8px 0 2px;font-size:13.5px;color:var(--muted)}
+.exsc b{color:var(--teal)}
+.exq{padding:10px 0;border-bottom:1px dashed var(--line)}
+.exq .q{font-size:16.5px;line-height:1.6}
+.exq .q b{color:var(--muted);font-weight:600;font-family:"Be Vietnam Pro";font-size:14px;margin-right:2px}
+.eopts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+@media (max-width:560px){.eopts{grid-template-columns:1fr}}
+.eopt{display:flex;gap:8px;align-items:flex-start;text-align:left;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:15.5px;line-height:1.45}
+.eopt i{font-style:normal;font-weight:800;color:var(--muted);font-family:"Be Vietnam Pro";font-size:13px;flex:none;width:18px;height:18px;border-radius:6px;display:grid;place-items:center;margin-top:2px}
+.tfq{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.tfq .zh{flex:1;min-width:200px}
+.tfb{display:flex;gap:6px;flex:none;margin-left:auto}
+.eopt.tf{padding:6px 12px;font-weight:700;font-size:14px}
+.exq.done .eopt.key,.show-all .eopt.key{border-color:#3aa76d;background:#e6f7ee}
+.exq.done .eopt.key i,.show-all .eopt.key i{color:#2c8a57}
+.eopt.no{border-color:#e0524a;background:#fde8e6}
+.exq.done .eopt:not(.key):not(.no){opacity:.55}
+.exq.right>.q b::before{content:"✓ ";color:#2c8a57}
+.exq.wrong>.q b::before{content:"✗ ";color:#e0524a}
+.enote{display:none;margin-top:6px;font-size:14px;color:var(--teal);background:var(--teal-soft);border-radius:10px;padding:6px 10px}
+.exq.done .enote,.show-all .enote{display:block}
+.eans{display:none;margin-top:6px;padding:8px 10px;border-left:3px solid var(--teal);background:var(--teal-soft);border-radius:0 10px 10px 0;font-size:15.5px}
+.eans .enote.in{background:none;padding:4px 0 0;display:block}
+.exq.done .eans,.show-all .eans{display:block}
+html[data-theme="dark"] :is(.exq.done .eopt.key,.show-all .eopt.key){background:#163323;border-color:#2D6B48}
+html[data-theme="dark"] .eopt.no{background:#3E1E1C;border-color:#7A3530}
+html[data-theme="dark"] .notes{background:var(--cream);border-color:var(--cream-line)}
+html[data-theme="dark"] .nt-h{color:#F2C98E}
+html[data-theme="dark"] .enote,html[data-theme="dark"] .eans{color:#8FD3C8}
+@media print{.exq{break-inside:avoid;padding:4pt 0}.eopt{padding:2pt 6pt;font-size:10.5pt}.eopts{grid-template-columns:1fr 1fr}.exq .q{font-size:11.5pt}.notes{break-inside:avoid}}
+@media (max-width:560px){
+  table.bi.long,table.bi.long tbody,table.bi.long tr,table.bi.long td{display:block;width:auto}
+  table.bi.long colgroup,table.bi.long td.c-num{display:none}
+  table.bi.long tr{padding:6px 0;border-bottom:1px solid var(--line)}
+  table.bi.long td{border:0!important;padding:3px 2px}
+  table.bi.long td.c-vi{color:var(--muted)}
+}
 #runSlot .steps{max-height:150px;overflow:auto;margin:6px 0}
 </style>
 </head>
@@ -235,6 +279,7 @@ table.bi col.num{width:28px}
       <button class="tab" data-tab="lt">Luyện dịch<small>chỉ tiếng Việt</small></button>
       <button class="tab" data-tab="np">Ngữ pháp<small>chung + từng bài</small></button>
       <button class="tab" data-tab="tv">Từ vựng<small>học từ mới</small></button>
+      <button class="tab" data-tab="bt">Bài tập<small>có đáp án</small></button>
     </div>
     <div class="lesbar" id="lesbar"></div>
     <div class="tools" id="tools"></div>
@@ -270,7 +315,7 @@ table.bi col.num{width:28px}
 
 <script>window.ONTHI_DOCS=window.ONTHI_DOCS||[];</script>
 <!--DATA-->
-<script src="data/docs.js?v=3"></script>
+<script src="data/docs.js?v=4"></script>
 <script>
 (function(){
 "use strict";
@@ -303,7 +348,7 @@ function loadDocs(){
     saved.sort(function(a,b){return (b.created||0)-(a.created||0)});
     DOCS=window.ONTHI_DOCS.concat(saved);
     var id=ls("tl.doc"), sid=otSet(), c0=DOCS.filter(function(d){return d.id===id})[0];
-    if((!c0||c0.builtin)&&sid) c0=DOCS.filter(function(d){return d.builtin&&d.id===sid})[0]||c0;
+    if((!c0||(c0.builtin&&!c0.noset))&&sid) c0=DOCS.filter(function(d){return d.builtin&&d.id===sid})[0]||c0;
     cur=c0||DOCS[0]||null;
     drawDocs(); if(cur) openDoc(cur); else showUpload();
   });
@@ -315,7 +360,7 @@ $("#docs").onclick=function(e){ var t=e.target.closest("button"); if(!t) return;
 
 function otSet(v){ try{ if(v===undefined){ var x=localStorage.getItem("ot.set"); return x?JSON.parse(x):null; } localStorage.setItem("ot.set",JSON.stringify(v)); }catch(e){ return null; } }
 function openDoc(d){
-  cur=d; ls("tl.doc",d.id); if(d.builtin) otSet(d.id); $("#upView").classList.add("hidden"); $("#viewer").classList.remove("hidden"); $("#printBtn").classList.remove("hidden");
+  cur=d; ls("tl.doc",d.id); if(d.builtin&&!d.noset) otSet(d.id); $("#upView").classList.add("hidden"); $("#viewer").classList.remove("hidden"); $("#printBtn").classList.remove("hidden");
   var saved=ls("tl.sel."+d.id); sel=saved?JSON.parse(saved):d.lessons.map(function(l){return l.n});
   sel=sel.filter(function(n){return d.lessons.some(function(l){return l.n===n})}); if(!sel.length) sel=d.lessons.map(function(l){return l.n});
   $("#barSub").textContent=d.name;
@@ -323,8 +368,10 @@ function openDoc(d){
   drawDocs(); drawTabs(); render(); window.scrollTo(0,0);
   var on=document.querySelector("#docs .chip.on"); if(on){ var bx=$("#docs"); bx.scrollLeft=Math.max(0,on.offsetLeft-bx.offsetLeft-12); }
 }
+function hasTab(t){ if(t==="np") return cur.lessons.some(function(l){return (l.grammar||[]).length}); if(t==="bt") return cur.lessons.some(function(l){return (l.ex||[]).length}); return true; }
 function drawTabs(){
-  document.querySelectorAll(".tab").forEach(function(b){b.classList.toggle("on",b.dataset.tab===tab)});
+  if(!hasTab(tab)) tab="bi";
+  document.querySelectorAll(".tab").forEach(function(b){b.classList.toggle("on",b.dataset.tab===tab); b.classList.toggle("hidden",!hasTab(b.dataset.tab))});
   var all=sel.length===cur.lessons.length;
   $("#lesbar").innerHTML='<button class="lchip'+(all?' on':'')+'" data-l="all">Tất cả</button>'+cur.lessons.map(function(l){return '<button class="lchip'+(!all&&sel.indexOf(l.n)>=0?' on':'')+'" data-l="'+l.n+'">'+lesLabel(l)+'</button>'}).join("");
   var t='';
@@ -332,6 +379,7 @@ function drawTabs(){
     t+='<button class="tool'+(ink?' mode':'')+'" data-tool="mode">'+(ink?'✍️ Đang viết tay · đổi sang gõ phím':'⌨️ Đang gõ phím · đổi sang viết tay')+'</button>';
     if(ink&&MOBILE) t+='<button class="tool'+(FINGER?' mode':'')+'" data-tool="finger">👆 Viết bằng ngón tay: '+(FINGER?'bật':'tắt')+'</button>';
     t+='<button class="tool" data-tool="showall">👁 Hiện tất cả đáp án</button><button class="tool" data-tool="clear">🧹 Xoá bài đã viết</button>'; }
+  if(tab==="bt") t+='<button class="tool" data-tool="showall">👁 Hiện tất cả đáp án</button><button class="tool" data-tool="exreset">↺ Làm lại từ đầu</button>';
   if(!cur.builtin) t+='<button class="tool del" data-tool="del">🗑 Xoá tài liệu này</button>';
   $("#tools").innerHTML=t;
 }
@@ -346,6 +394,7 @@ $("#lesbar").onclick=function(e){
 $("#tools").onclick=function(e){
   var t=e.target.closest(".tool"); if(!t) return;
   if(t.dataset.tool==="showall"){ var o=$("#out"); o.classList.toggle("show-all"); t.classList.toggle("on"); t.textContent=o.classList.contains("show-all")?"🙈 Ẩn đáp án":"👁 Hiện tất cả đáp án"; }
+  if(t.dataset.tool==="exreset"){ if(!confirm("Xoá các câu đã chọn để làm lại các bài đang chọn?")) return; lessonsSel().forEach(function(l){ ls(exKey(l.n),null); }); render(); return; }
   if(t.dataset.tool==="mode"){ ls("tl.mode",ls("tl.mode")==="ink"?"key":"ink"); drawTabs(); render(); return; }
   if(t.dataset.tool==="finger"){ FINGER=!FINGER; drawTabs(); document.querySelectorAll(".pad").forEach(function(p){p.classList.toggle("finger",FINGER)}); toast(FINGER?"Giờ viết bằng ngón tay được, cuộn trang thì kéo ngoài khung viết":"Ngón tay để cuộn trang, viết bằng bút"); return; }
   if(t.dataset.tool==="clear"){ if(!confirm("Xoá hết bài dịch đã viết (cả gõ phím và viết tay) trong các bài đang chọn?")) return; document.querySelectorAll(".c-write textarea").forEach(function(x){ x.value=""; ls(x.dataset.k,null); }); document.querySelectorAll(".pad").forEach(function(p){ ls("tl.ink."+p.dataset.k,null); p._ink.length=0; p._draw(); }); }
@@ -354,7 +403,7 @@ $("#tools").onclick=function(e){
 
 /* ---------- hiển thị ---------- */
 function lessonsSel(){ return cur.lessons.filter(function(l){return sel.indexOf(l.n)>=0}); }
-function lesHead(l){ return '<div class="les-h"><div class="n">'+(l.n>0?'BÀI '+l.n+'&nbsp; ':'')+'<span class="zh">'+esc(l.zh||'')+'</span></div>'+(l.vi?'<div class="v">'+esc(l.vi)+'</div>':'')+'</div>'; }
+function lesHead(l){ return '<div class="les-h"><div class="n">'+(l.n>0?'BÀI '+l.n+'&nbsp; ':'')+'<span class="zh">'+esc(l.zh||'')+'</span></div>'+(l.vi||l.sub?'<div class="v">'+esc(l.vi||'')+(l.sub?'<span class="lsub">'+esc(l.sub)+'</span>':'')+'</div>':'')+'</div>'; }
 function rangeText(){ var ls_=lessonsSel(); if(!ls_.length) return ''; var a=ls_[0].n,b=ls_[ls_.length-1].n; return a>0?(a===b?'Bài '+a:'Bài '+a+' – '+b):''; }
 function txtHead(t){ return '<div class="txt-h"><span class="zh">'+esc(t.zh||'')+'</span>'+(t.vi?'<span class="v">'+esc(t.vi)+'</span>':'')+(t.phu?'<span class="badge">bài khóa phụ</span>':'')+'</div>'; }
 var INKMODE=false, FINGER=/iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent);
@@ -363,11 +412,12 @@ function render(){ INKMODE=ls("tl.mode")==="ink";
   var sub=esc(cur.name)+(rangeText()&&sel.length<cur.lessons.length?' · '+rangeText():'');
   if(tab==="bi"){
     h+='<div class="doc-title"><h1>DỊCH BÀI KHÓA</h1><p>'+sub+' · Trung – Việt</p></div>';
-    L.forEach(function(l){ h+=lesHead(l); (l.texts||[]).forEach(function(t){ h+=txtHead(t)+'<table class="bi"><colgroup><col class="num"><col><col></colgroup><tbody>'+t.pairs.map(function(p,i){return '<tr><td class="c-num">'+(i+1)+'</td><td class="c-zh zh">'+esc(p[0])+'</td><td class="c-vi">'+esc(p[1])+'</td></tr>'}).join("")+'</tbody></table>'; }); if(!(l.texts||[]).length) h+='<p class="hint">Bài này chưa có phần bài khóa.</p>'; });
+    L.forEach(function(l){ h+=lesHead(l); (l.texts||[]).forEach(function(t){ h+=txtHead(t)+'<table class="bi'+(cur.kind==="dh"?' long':'')+'"><colgroup><col class="num"><col><col></colgroup><tbody>'+t.pairs.map(function(p,i){return '<tr><td class="c-num">'+(i+1)+'</td><td class="c-zh zh">'+esc(p[0])+'</td><td class="c-vi">'+esc(p[1])+'</td></tr>'}).join("")+'</tbody></table>'; }); if((l.notes||[]).length) h+=notesHTML(l); if(!(l.texts||[]).length) h+='<p class="hint">Bài này chưa có phần bài khóa.</p>'; });
   } else if(tab==="lt"){
     h+='<div class="doc-title"><h1>LUYỆN DỊCH VIỆT → TRUNG</h1><p>'+sub+' · đọc tiếng Việt, tự viết chữ Hán vào cột bên phải</p></div>';
-    L.forEach(function(l){ h+=lesHead(l); (l.texts||[]).forEach(function(t,ti){ h+=txtHead(t)+'<table class="bi"><colgroup><col class="num"><col><col></colgroup><tbody>'+t.pairs.map(function(p,i){ var k="tl.w."+cur.id+"."+l.n+"."+ti+"."+i, v=ls(k)||""; return '<tr><td class="c-num">'+(i+1)+'</td><td class="c-vi">'+esc(p[1])+'</td><td class="c-write">'+(INKMODE?'<div class="pad'+(FINGER?' finger':'')+'" data-k="'+esc(k)+'"><span class="ph">✍️ Viết chữ Hán vào đây</span><canvas></canvas><div class="padtools"><button type="button" data-undo title="Xoá nét vừa viết">↶</button><button type="button" data-clr title="Xoá hết">✕</button></div></div>':'<textarea data-k="'+esc(k)+'" lang="zh" placeholder="写中文…">'+esc(v)+'</textarea>')+'<button class="peek noprint" data-peek>Xem đáp án</button><div class="ans zh hide">'+esc(p[0])+'</div></td></tr>'}).join("")+'</tbody></table>'; }); });
+    L.forEach(function(l){ h+=lesHead(l); (l.texts||[]).forEach(function(t,ti){ h+=txtHead(t)+'<table class="bi'+(cur.kind==="dh"?' long':'')+'"><colgroup><col class="num"><col><col></colgroup><tbody>'+t.pairs.map(function(p,i){ var k="tl.w."+cur.id+"."+l.n+"."+ti+"."+i, v=ls(k)||""; return '<tr><td class="c-num">'+(i+1)+'</td><td class="c-vi">'+esc(p[1])+'</td><td class="c-write">'+(INKMODE?'<div class="pad'+(FINGER?' finger':'')+'" data-k="'+esc(k)+'"><span class="ph">✍️ Viết chữ Hán vào đây</span><canvas></canvas><div class="padtools"><button type="button" data-undo title="Xoá nét vừa viết">↶</button><button type="button" data-clr title="Xoá hết">✕</button></div></div>':'<textarea data-k="'+esc(k)+'" lang="zh" placeholder="写中文…">'+esc(v)+'</textarea>')+'<button class="peek noprint" data-peek>Xem đáp án</button><div class="ans zh hide">'+esc(p[0])+'</div></td></tr>'}).join("")+'</tbody></table>'; }); });
   } else if(tab==="tv"){ o.innerHTML=h+vocabHTML(L,sub)+'</div>'; vocabAfter(); return;
+  } else if(tab==="bt"){ o.innerHTML=h+exHTML(L,sub)+'</div>'; exScores(); return;
   } else {
     h+='<div class="doc-title"><h1>TỔNG HỢP NGỮ PHÁP</h1><p>'+sub+'</p></div>';
     var rows=[]; L.forEach(function(l){ (l.grammar||[]).forEach(function(g){ rows.push('<tr><td>'+(l.n>0?l.n:'')+'</td><td>'+esc(g.title.split(" — ")[0])+'</td><td class="zh">'+esc((g.f||[]).slice(0,2).join(" · "))+'</td></tr>'); }); });
@@ -393,6 +443,39 @@ $("#out").addEventListener("click",function(e){ var b=e.target.closest("[data-pe
   var td=b.closest("td"), ta=td.querySelector("textarea"), old=td.querySelector(".sim"); if(old) old.remove();
   if(ta&&!a.classList.contains("hide")&&zn(ta.value)){ var u=zn(ta.value), r=zn(a.textContent), l=lcsN(u,r), f=r.length?Math.round((0.3*l/u.length+0.7*l/r.length)*100):0;
     var d=document.createElement("div"); d.className="sim "+(f>=85?"ok":f>=60?"mid":"bad"); d.textContent=(f>=85?"✓ Đúng ý ":f>=60?"≈ Gần đúng ":"✗ Còn xa ")+f+"% giống đáp án"; a.after(d); } });
+
+/* ---------- chú thích (注释) + bài tập có đáp án (Đọc hiểu) ---------- */
+function notesHTML(l){ return '<div class="notes"><div class="nt-h">📌 注释 · Chú thích</div>'+l.notes.map(function(x){return '<div class="nt"><span class="zh">'+esc(x[0])+'</span>'+esc(x[1])+'</div>'}).join("")+'</div>'; }
+function exKey(n){ return "tl.bt."+cur.id+"."+n; }
+function exState(n){ try{ return JSON.parse(ls(exKey(n))||"{}")||{}; }catch(e){ return {}; } }
+function exNote(it){ return it.n?'<div class="enote">💡 '+esc(it.n)+'</div>':''; }
+function exHTML(L,sub){
+  var h='<div class="doc-title"><h1>BÀI TẬP & ĐÁP ÁN</h1><p>'+sub+' · chạm để chọn, web chấm ngay</p></div>';
+  L.forEach(function(l){ if(!(l.ex||[]).length) return; var st=exState(l.n);
+    h+=lesHead(l)+'<div class="exsc noprint" data-sc="'+l.n+'"></div>';
+    l.ex.forEach(function(e,ei){
+      h+='<div class="ex-h"><span class="zh">（'+esc(e.no)+'）'+esc(e.h)+'</span><span class="v">'+esc(e.hv)+'</span></div>';
+      e.items.forEach(function(it,ii){ var k=ei+"."+ii, p=st[k], done=p!=null, cls='exq'+(done?' done':'')+(done&&it.t!=="op"?(p===it.a?' right':' wrong'):'');
+        h+='<div class="'+cls+'" data-l="'+l.n+'" data-k="'+k+'">';
+        if(it.t==="mc"){
+          h+='<div class="q"><b>'+(ii+1)+'.</b> <span class="zh">'+esc(it.q)+'</span></div><div class="eopts">'+it.o.map(function(o,oi){ return '<button class="eopt'+(oi===it.a?' key':'')+(done&&oi===p&&p!==it.a?' no':'')+'" data-o="'+oi+'"><i>'+"ABCD"[oi]+'</i><span class="zh">'+esc(o)+'</span></button>'; }).join("")+'</div>'+exNote(it);
+        } else if(it.t==="tf"){
+          h+='<div class="q tfq"><span class="zh"><b>'+(ii+1)+'.</b> '+esc(it.q)+'</span><span class="tfb">'+[1,0].map(function(v){ return '<button class="eopt tf'+(v===it.a?' key':'')+(done&&v===p&&p!==it.a?' no':'')+'" data-o="'+v+'">'+(v?'√ Đúng':'× Sai')+'</button>'; }).join("")+'</span></div>'+exNote(it);
+        } else {
+          h+='<div class="q">'+it.q.map(function(x){return '<div class="zh">'+esc(x)+'</div>'}).join("")+'</div><button class="peek noprint" data-xa>'+(done?'Ẩn đáp án':'Xem đáp án')+'</button><div class="eans"><div class="zh">'+it.a.map(esc).join("<br>")+'</div>'+exNote(it).replace('enote','enote in')+'</div>';
+        }
+        h+='</div>'; }); }); });
+  return h;
+}
+function exScores(){ document.querySelectorAll("[data-sc]").forEach(function(d){ var n=+d.dataset.sc, l=cur.lessons.filter(function(x){return x.n===n})[0], st=exState(n), tot=0, did=0, ok=0;
+  l.ex.forEach(function(e,ei){ e.items.forEach(function(it,ii){ if(it.t==="op") return; tot++; var p=st[ei+"."+ii]; if(p!=null){ did++; if(p===it.a) ok++; } }); });
+  d.innerHTML=did?'<b>Đúng '+ok+'/'+did+'</b> câu đã làm · còn '+(tot-did)+' câu trắc nghiệm':'<span>'+tot+' câu trắc nghiệm · chạm vào đáp án để làm</span>'; }); }
+$("#out").addEventListener("click",function(e){ if(tab!=="bt") return;
+  var b=e.target.closest(".eopt,[data-xa]"); if(!b) return; var q=b.closest(".exq"), n=+q.dataset.l, k=q.dataset.k, st=exState(n);
+  if(b.dataset.xa!=null){ if(q.classList.toggle("done")) st[k]=1; else delete st[k]; b.textContent=q.classList.contains("done")?"Ẩn đáp án":"Xem đáp án"; ls(exKey(n),JSON.stringify(st)); return; }
+  if(q.classList.contains("done")) return;
+  var v=+b.dataset.o, key=q.querySelector(".eopt.key"), right=b===key; st[k]=v; ls(exKey(n),JSON.stringify(st));
+  q.classList.add("done",right?"right":"wrong"); if(!right) b.classList.add("no"); exScores(); });
 
 /* ---------- từ vựng: bảng từ · thẻ lật · trắc nghiệm, có đọc to ---------- */
 var VK={"名":"danh từ","动":"động từ","形":"tính từ","副":"phó từ","连":"liên từ","介":"giới từ","量":"lượng từ","助":"trợ từ","代":"đại từ","数":"số từ","专名":"tên riêng"};
