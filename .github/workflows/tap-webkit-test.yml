@@ -1,8 +1,6 @@
 name: Kiểm tra chạm chữ tra nghĩa trên WebKit (Safari)
 on:
   workflow_dispatch:
-  push:
-    branches: [tap-tra-nghia]
 jobs:
   test:
     runs-on: ubuntu-latest
