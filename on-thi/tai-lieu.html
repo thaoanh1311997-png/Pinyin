@@ -320,6 +320,7 @@ html[data-theme="dark"] .czw.no em{color:#7fd6a3}
 html[data-theme="dark"] .czbar button[data-cza]{background:#16302c}
 #apl{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);box-shadow:0 10px 30px rgba(60,30,10,.18);border-radius:999px;padding:6px;width:min(calc(100vw - 32px),440px)}
 #apl.show{display:flex}
+body.apl-on{padding-bottom:84px}
 @media (max-width:700px){#apl{left:12px;right:84px;width:auto;transform:none}}
 #apl button{flex:none;height:36px;min-width:36px;border-radius:999px;display:grid;place-items:center;font-weight:700;font-size:13px;padding:0 9px}
 #apl .pp{background:var(--pri);color:#fff;font-size:15px}
@@ -640,11 +641,21 @@ function naBlob(id,onp){
 function naBar(){ var b=$("#apl"); if(b) return b; b=document.createElement("div"); b.id="apl"; b.className="noprint";
   b.innerHTML='<button class="pp" data-ap="pp" aria-label="Phát / dừng">⏸</button><div class="mid"><div class="lb"></div><div class="pg"><i></i></div></div><button class="rp" data-ap="rp" aria-label="Nghe lại">↻</button><button class="rt" data-ap="rt" aria-label="Tốc độ">1x</button><button class="x" data-ap="x" aria-label="Đóng">✕</button>';
   document.body.appendChild(b); return b; }
-function naMsg(html){ var b=naBar(); b.classList.add("show"); b.querySelector(".mid").innerHTML='<div class="msg">'+html+'</div>'; b.querySelector(".pp").style.display=b.querySelector(".rp").style.display=b.querySelector(".rt").style.display="none"; }
+/* iPad/iPhone (app ngoài màn hình chính): gõ phím xong, khung trang bị kẹt ngắn lại → thanh nghe nổi lên giữa trang. Neo theo khung đang nhìn thấy (visualViewport). */
+var NA_SAFE=-1;
+function naPos(){ var b=$("#apl"), on=!!(b&&b.classList.contains("show")); document.body.classList.toggle("apl-on",on); if(!on) return; var v=window.visualViewport;
+  if(!v){ b.style.top=""; b.style.bottom=""; return; }
+  if(NA_SAFE<0){ var q=document.createElement("div"); q.style.cssText="position:fixed;bottom:0;height:0;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden"; document.body.appendChild(q); NA_SAFE=q.offsetHeight||0; q.remove(); }
+  var t=Math.round(v.offsetTop+v.height-b.offsetHeight-14-NA_SAFE); b.style.top=Math.max(8,t)+"px"; b.style.bottom="auto"; }
+if(window.visualViewport){ visualViewport.addEventListener("resize",naPos); visualViewport.addEventListener("scroll",naPos); }
+addEventListener("resize",naPos); addEventListener("scroll",function(){ if(window.visualViewport&&$("#apl")) naPos(); },{passive:true});
+/* gõ xong ô điền trống: kéo nhẹ trang để iOS trả lại khung đủ cao */
+document.addEventListener("focusout",function(e){ if(!e.target||!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; setTimeout(function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)) return; window.scrollTo(window.scrollX,window.scrollY); naPos(); },250); });
+function naMsg(html){ var b=naBar(); b.classList.add("show"); naPos(); b.querySelector(".mid").innerHTML='<div class="msg">'+html+'</div>'; b.querySelector(".pp").style.display=b.querySelector(".rp").style.display=b.querySelector(".rt").style.display="none"; naPos(); }
 function naUi(){ var b=naBar(), a=NA.el, sg=NA.seg; if(!sg) return;
   if(!b.querySelector(".lb")) b.querySelector(".mid").innerHTML='<div class="lb"></div><div class="pg"><i></i></div>';
   ["pp","rp","rt"].forEach(function(c){ b.querySelector("."+c).style.display=""; });
-  b.classList.add("show"); b.querySelector(".lb").textContent=sg.lab||"";
+  b.classList.add("show"); naPos(); b.querySelector(".lb").textContent=sg.lab||"";
   var playing=a&&!a.paused; b.querySelector(".pp").textContent=playing?"⏸":"▶"; b.querySelector(".rt").textContent=(NA.rate===1?"1":NA.rate)+"x";
   var pc=a?Math.max(0,Math.min(100,(a.currentTime-sg.s)*100/Math.max(.1,sg.e-sg.s))):0; b.querySelector(".pg i").style.width=pc+"%";
   document.querySelectorAll(".au.on").forEach(function(x){ if(x!==NA.btn||!playing) x.classList.remove("on"); }); if(NA.btn&&playing) NA.btn.classList.add("on"); }
@@ -669,7 +680,7 @@ function naPlay(btn){
 }
 document.addEventListener("click",function(e){ var b=e.target.closest(".au[data-au]"); if(b){ e.preventDefault(); e.stopPropagation(); naPlay(b); return; }
   var c=e.target.closest("#apl [data-ap]"); if(!c) return; var a=NA.el, k=c.dataset.ap;
-  if(k==="x"){ if(a) a.pause(); $("#apl").classList.remove("show"); NA.btn=null; NA.seg=null; document.querySelectorAll(".au.on").forEach(function(x){x.classList.remove("on")}); return; }
+  if(k==="x"){ if(a) a.pause(); $("#apl").classList.remove("show"); naPos(); NA.btn=null; NA.seg=null; document.querySelectorAll(".au.on").forEach(function(x){x.classList.remove("on")}); return; }
   if(k==="sync"){ try{ window.BM_SYNC.open(); }catch(err){} return; }
   if(!a||!NA.seg) return;
   if(k==="pp"){ if(a.paused) naStart(false); else a.pause(); }

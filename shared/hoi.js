@@ -230,6 +230,9 @@
       b = H - hit.top + 10;
     }
     b = Math.min(b, H - S - 70);
+    // iPad/iPhone app màn hình chính: gõ phím xong khung trang có lúc kẹt ngắn hơn màn hình → hạ nút xuống đúng đáy chỗ đang nhìn
+    var v = window.visualViewport, off = v && !kbHide ? Math.round(v.offsetTop + v.height - H) : 0;
+    if (off > 0) b -= off;
     if (b !== curB) { curB = b; fab.style.bottom = b + 'px'; }
     fab.style.left = pos.s === 'l' ? m + 'px' : ''; fab.style.right = pos.s === 'l' ? 'auto' : '';
     var hide = !!(document.fullscreenElement || document.webkitFullscreenElement) || kbHide;
@@ -244,7 +247,7 @@
   if (window.visualViewport) visualViewport.addEventListener('resize', function () {
     var a = document.activeElement, typing = a && !own(a) && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
     var k = typing && visualViewport.height < vh() * 0.78;
-    if (k !== kbHide) { kbHide = k; place(); }
+    if (k !== kbHide) { kbHide = k; place(); } else placeSoon();
   });
   document.addEventListener('focusout', function () { setTimeout(function () { if (kbHide) { kbHide = false; place(); } }, 300); });
 
