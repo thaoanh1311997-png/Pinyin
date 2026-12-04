@@ -193,7 +193,7 @@
   ['keydown', 'keyup', 'keypress'].forEach(function (t) { pn.addEventListener(t, function (e) { if (e.key === 'Escape' && t === 'keydown') close(); e.stopPropagation(); }); });
 
   /* ======================= vị trí nút: tránh che thanh nút cố định của trang ======================= */
-  var pos = lg('bm.fab.pos', null) || { s: 'r', b: 18 };
+  var pos = lg('bm.fab.pos2', null) || { s: 'r', b: 18 };   // pos2: bỏ chỗ cũ lỡ bị kéo lung tung (12/2026), về lại góc phải dưới
   var SAFE = 0;
   (function () { var p = document.createElement('div'); p.style.cssText = 'position:fixed;bottom:0;height:0;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden'; document.body.appendChild(p); SAFE = p.offsetHeight || 0; p.remove(); })();
   var curB = -1, kbHide = false;
@@ -256,12 +256,16 @@
   fab.addEventListener('pointerdown', function (e) {
     if (e.button) return;
     var r = fab.getBoundingClientRect();
-    drag = { x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, on: false, id: e.pointerId };
+    // phải GIỮ ~0,4 giây mới kéo được → lướt trang lỡ chạm vào nút cũng không làm nút chạy lung tung
+    drag = { x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, on: false, ok: false, id: e.pointerId };
+    var me = drag; drag.tm = setTimeout(function () { if (drag === me) { me.ok = true; fab.classList.add('drag'); } }, 400);
   });
   fab.addEventListener('pointermove', function (e) {
     if (!drag) return;
-    if (!drag.on && Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 10) {
-      drag.on = true; fab.classList.add('drag'); try { fab.setPointerCapture(drag.id); } catch (x) {}
+    var mv = Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y);
+    if (!drag.ok) { if (mv > 10) { clearTimeout(drag.tm); drag = null; fab.__noclick = Date.now(); } return; }
+    if (!drag.on && mv > 4) {
+      drag.on = true; try { fab.setPointerCapture(drag.id); } catch (x) {}
       tip.classList.remove('on');
     }
     if (drag.on) {
@@ -272,12 +276,12 @@
   });
   function endDrag(e) {
     if (!drag) return;
-    var d = drag; drag = null;
-    if (!d.on) return;
+    var d = drag; drag = null; clearTimeout(d.tm);
+    if (!d.on) { fab.classList.remove('drag'); return; }
     fab.classList.remove('drag');
     var r = fab.getBoundingClientRect();
     pos = { s: r.left + 29 < (document.documentElement.clientWidth || innerWidth) / 2 ? 'l' : 'r', b: Math.round(Math.max(8, vh() - r.bottom - SAFE)) };
-    ls('bm.fab.pos', pos); curB = -1; place();
+    ls('bm.fab.pos2', pos); curB = -1; place();
     fab.__noclick = Date.now();
   }
   fab.addEventListener('pointerup', endDrag); fab.addEventListener('pointercancel', endDrag);
@@ -932,7 +936,7 @@
     // vùng chạm: bỏ chạm-đúp-phóng-to của iPhone (chạm 2 lần vào cùng chữ để đóng không bị zoom)
     if (s && (!zoneCss || zoneCss.__s !== s)) {
       if (!zoneCss) { zoneCss = document.createElement('style'); document.head.appendChild(zoneCss); }
-      zoneCss.__s = s; zoneCss.textContent = s.split(',').map(function (x) { return x.trim() + '{touch-action:manipulation;-webkit-tap-highlight-color:transparent}'; }).join('');
+      zoneCss.__s = s; zoneCss.textContent = s.split(',').map(function (x) { return x.trim() + '{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}'; }).join('');   // cursor:pointer: iPhone/iPad mới chịu báo 'click' khi chạm vào chữ thường
     }
     return s;
   }
