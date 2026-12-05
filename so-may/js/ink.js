@@ -1,0 +1,192 @@
+/* Sổ Mây · nét mực: nén điểm, vẽ nét (perfect-freehand), nắn hình, va chạm */
+import { getStroke } from '../lib/freehand.mjs';
+
+/* ---------- nén điểm thành chuỗi ngắn (để lưu + đồng bộ nhẹ) ---------- */
+const AL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const AI = {}; for (let i = 0; i < 64; i++) AI[AL[i]] = i;
+function putV(out, n) { // số nguyên có dấu → zigzag → các khúc 5 bit
+  let z = n < 0 ? -n * 2 - 1 : n * 2;
+  while (z >= 32) { out.push(AL[32 + (z & 31)]); z = Math.floor(z / 32); }
+  out.push(AL[z]);
+}
+/** P: mảng phẳng [x, y, p, x, y, p, …] (pt, áp lực 0–1) */
+export function enc(P) {
+  const out = []; let px = 0, py = 0, pp = 0;
+  for (let i = 0; i < P.length; i += 3) {
+    const x = Math.round(P[i] * 10), y = Math.round(P[i + 1] * 10), p = Math.round(P[i + 2] * 31);
+    putV(out, x - px); putV(out, y - py); putV(out, p - pp); px = x; py = y; pp = p;
+  }
+  return out.join('');
+}
+export function dec(s) {
+  const P = []; let i = 0, v = [0, 0, 0], k = 0;
+  while (i < s.length) {
+    let z = 0, m = 1, d;
+    do { d = AI[s[i++]]; z += (d & 31) * m; m *= 32; } while (d >= 32 && i < s.length);
+    const n = z & 1 ? -(z + 1) / 2 : z / 2;
+    v[k] += n; P.push(k === 2 ? v[k] / 31 : v[k] / 10); k = (k + 1) % 3;
+  }
+  return P;
+}
+
+/* ---------- kiểu bút ---------- */
+export const PENS = {
+  pen: { name: 'Bút máy', thinning: 0.62, smoothing: 0.55, streamline: 0.45 },
+  ball: { name: 'Bút bi', thinning: 0.18, smoothing: 0.6, streamline: 0.42 },
+  brush: { name: 'Bút lông', thinning: 0.86, smoothing: 0.62, streamline: 0.5 }
+};
+
+function outline(it) {
+  const P = it.P, pts = [];
+  for (let i = 0; i < P.length; i += 3) pts.push([P[i], P[i + 1], P[i + 2]]);
+  const o = PENS[it.k] || PENS.ball;
+  return getStroke(pts, {
+    size: it.w * (it.k === 'brush' ? 1.6 : it.k === 'pen' ? 1.25 : 1), thinning: o.thinning, smoothing: o.smoothing, streamline: o.streamline,
+    simulatePressure: !!it.sp, last: it.live ? false : true,
+    start: { taper: it.k === 'brush' ? it.w * 2 : 0, cap: true }, end: { taper: it.k === 'brush' ? it.w * 3 : 0, cap: true }
+  });
+}
+function polyPath(o) {
+  const p = new Path2D(); const n = o.length;
+  if (!n) return p;
+  if (n < 4) { p.moveTo(o[0][0], o[0][1]); for (let i = 1; i < n; i++) p.lineTo(o[i][0], o[i][1]); p.closePath(); return p; }
+  p.moveTo(o[0][0], o[0][1]);
+  for (let i = 1; i < n; i++) { const a = o[i], b = o[(i + 1) % n]; p.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
+  p.closePath(); return p;
+}
+function linePath(P) {
+  const p = new Path2D(); p.moveTo(P[0], P[1]);
+  if (P.length === 3) p.lineTo(P[0] + 0.01, P[1]);
+  for (let i = 3; i < P.length; i += 3) p.lineTo(P[i], P[i + 1]);
+  return p;
+}
+const PC = new WeakMap();
+export function pathOf(it) {
+  let p = PC.get(it); if (p) return p;
+  p = it.k === 'hl' || it.sh ? linePath(it.P) : polyPath(outline(it));
+  if (!it.live) PC.set(it, p);
+  return p;
+}
+export function forget(it) { PC.delete(it); }
+
+/** vẽ 1 nét lên ctx (toạ độ trang). dark = giấy tối (dạ quang không dùng multiply) */
+export function drawStroke(c, it, dark) {
+  if (it.k === 'hl') {
+    c.save(); c.globalAlpha = 0.38; if (!dark) c.globalCompositeOperation = 'multiply';
+    c.strokeStyle = it.c; c.lineWidth = it.w; c.lineCap = it.sq ? 'butt' : 'round'; c.lineJoin = 'round';
+    c.stroke(pathOf(it)); c.restore(); return;
+  }
+  if (it.sh) { c.strokeStyle = it.c; c.lineWidth = it.w; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(pathOf(it)); return; }
+  c.fillStyle = it.c; c.fill(pathOf(it));
+}
+
+/* ---------- khung bao ---------- */
+export function bboxP(P, pad = 0) {
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1]; if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y; }
+  return [x1 - pad, y1 - pad, x2 + pad, y2 + pad];
+}
+
+/* ---------- nắn hình (giữ bút ở cuối nét) ---------- */
+function dist(ax, ay, bx, by) { return Math.hypot(ax - bx, ay - by); }
+function rdp(pts, eps) {
+  if (pts.length < 3) return pts.slice();
+  const [ax, ay] = pts[0], [bx, by] = pts[pts.length - 1];
+  let md = 0, mi = 0; const L = dist(ax, ay, bx, by) || 1e-6;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [px, py] = pts[i];
+    const d = Math.abs((by - ay) * px - (bx - ax) * py + bx * ay - by * ax) / L;
+    if (d > md) { md = d; mi = i; }
+  }
+  if (md <= eps) return [pts[0], pts[pts.length - 1]];
+  const a = rdp(pts.slice(0, mi + 1), eps), b = rdp(pts.slice(mi), eps);
+  return a.slice(0, -1).concat(b);
+}
+function densify(pts, closed) {
+  const out = [], seq = closed ? pts.concat([pts[0]]) : pts;
+  for (let i = 0; i < seq.length - 1; i++) {
+    const [ax, ay] = seq[i], [bx, by] = seq[i + 1], n = Math.max(1, Math.ceil(dist(ax, ay, bx, by) / 3));
+    for (let k = 0; k < n; k++) out.push(ax + (bx - ax) * k / n, ay + (by - ay) * k / n, 0.5);
+  }
+  const l = seq[seq.length - 1]; out.push(l[0], l[1], 0.5);
+  return out;
+}
+/** trả về mảng điểm phẳng của hình chuẩn, hoặc null nếu không giống hình nào */
+export function recognize(P) {
+  const pts = []; for (let i = 0; i < P.length; i += 3) pts.push([P[i], P[i + 1]]);
+  if (pts.length < 4) return null;
+  const [x1, y1, x2, y2] = bboxP(P), bw = x2 - x1, bh = y2 - y1, size = Math.max(bw, bh);
+  if (size < 12) return null;
+  let len = 0; for (let i = 1; i < pts.length; i++) len += dist(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
+  const s = pts[0], e = pts[pts.length - 1], gapSE = dist(s[0], s[1], e[0], e[1]);
+  const closed = gapSE < Math.max(18, size * 0.22);
+  if (!closed) {
+    if (gapSE / len > 0.9) return densify([s, e], false); // đường thẳng
+    const simp = rdp(pts, Math.max(4, size * 0.07));
+    if (simp.length <= 4) { // gấp khúc / mũi tên đơn giản
+      let ok = true;
+      for (let i = 1; i < simp.length; i++) if (dist(simp[i - 1][0], simp[i - 1][1], simp[i][0], simp[i][1]) < size * 0.08) ok = false;
+      if (ok) return densify(simp, false);
+    }
+    return null;
+  }
+  // khép kín: tròn / elip?
+  const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, rx = bw / 2, ry = bh / 2;
+  let err = 0; for (const [px, py] of pts) err += Math.abs(Math.hypot((px - cx) / rx, (py - cy) / ry) - 1);
+  err /= pts.length;
+  const simp = rdp(pts.concat([pts[0]]), size * 0.09); simp.pop();
+  let corners = simp.length;
+  if (corners >= 3 && corners <= 4 && err > 0.09) {
+    if (corners === 4) {
+      // gần chữ nhật nằm ngang → chữ nhật thẳng
+      let ax = true;
+      for (let i = 0; i < 4; i++) { const a = simp[i], b = simp[(i + 1) % 4], ang = Math.abs(Math.atan2(b[1] - a[1], b[0] - a[0])) % (Math.PI / 2); if (Math.min(ang, Math.PI / 2 - ang) > 0.22) ax = false; }
+      if (ax) return densify([[x1, y1], [x2, y1], [x2, y2], [x1, y2]], true);
+    }
+    return densify(simp, true);
+  }
+  if (err < 0.2) {
+    let rX = rx, rY = ry;
+    if (Math.abs(rx - ry) / Math.max(rx, ry) < 0.14) rX = rY = (rx + ry) / 2;
+    const out = [], n = Math.max(48, Math.round((rX + rY) * 0.8));
+    for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2 - Math.PI / 2; out.push([cx + Math.cos(a) * rX, cy + Math.sin(a) * rY]); }
+    return densify(out, false);
+  }
+  if (corners >= 3 && corners <= 6) return densify(simp, true);
+  return null;
+}
+
+/* ---------- va chạm ---------- */
+export function segDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+  let t = l2 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+}
+export function strokeHit(it, x, y, r) {
+  const P = it.P, rr = r + it.w / 2;
+  if (P.length === 3) return Math.hypot(P[0] - x, P[1] - y) <= rr;
+  for (let i = 3; i < P.length; i += 3) if (segDist(x, y, P[i - 3], P[i - 2], P[i], P[i + 1]) <= rr) return true;
+  return false;
+}
+/** tẩy từng phần: trả về các nét còn lại sau khi xoá các điểm trong bán kính r (null = không chạm) */
+export function eraseSplit(it, x, y, r) {
+  const P = it.P, rr = r + it.w * 0.35;
+  let hit = false; const parts = []; let cur = [];
+  for (let i = 0; i < P.length; i += 3) {
+    let inside = Math.hypot(P[i] - x, P[i + 1] - y) <= rr;
+    if (!inside && i >= 3) inside = segDist(x, y, P[i - 3], P[i - 2], P[i], P[i + 1]) <= rr * 0.6 && Math.hypot(P[i - 3] - x, P[i - 2] - y) <= rr * 1.4;
+    if (inside) { hit = true; if (cur.length >= 6) parts.push(cur); cur = []; }
+    else cur.push(P[i], P[i + 1], P[i + 2]);
+  }
+  if (!hit) return null;
+  if (cur.length >= 6) parts.push(cur);
+  return parts;
+}
+export function pointInPoly(x, y, poly) {
+  let c = false;
+  for (let i = 0, j = poly.length - 2; i < poly.length; j = i, i += 2) {
+    const xi = poly[i], yi = poly[i + 1], xj = poly[j], yj = poly[j + 1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}

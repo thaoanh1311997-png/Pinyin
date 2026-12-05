@@ -25,11 +25,12 @@
     'bb-media': { v: 1, stores: { f: null } },               // file nghe / video của bài học video
     'bm-sach': { v: 1, stores: { books: 'id' } },              // Sách của tôi (PDF)
     'ot-docs': { v: 2, stores: { docs: 'id', pages: 'k' } },   // tài liệu ôn (on-thi/tai-lieu)
-    'xiumai': { v: 1, stores: { ph: null } }                   // Xíu Mại (ảnh của bé)
+    'xiumai': { v: 1, stores: { ph: null } },                  // Xíu Mại (ảnh của bé)
+    'somay': { v: 1, stores: { nb: 'id', pg: 'id', file: 'id', card: 'id' } } // Sổ Mây (sổ tay viết tay: sổ, trang, PDF/ảnh, thẻ ôn)
   };
   // khoá chỉ dùng trên từng máy, không đồng bộ
   function skipKey(k) {
-    return !k || k.indexOf('bm.sync.') === 0 || k.indexOf('sb-') === 0 || k.indexOf('kt.') === 0 || k.indexOf('kt-') === 0 || k === 'bm.fx' || k.indexOf('bm.vh:') === 0 || k.indexOf('bm.ver:') === 0 || k === 'bm.sach.zoom' || k === 'bb.srv' || k === 'bm.today' || k.indexOf('bm.fab.') === 0 || k === 'xm.vic' || k === 'xm.lopdraft';
+    return !k || k.indexOf('bm.sync.') === 0 || k.indexOf('sb-') === 0 || k.indexOf('kt.') === 0 || k.indexOf('kt-') === 0 || k === 'bm.fx' || k.indexOf('bm.vh:') === 0 || k.indexOf('bm.ver:') === 0 || k === 'bm.sach.zoom' || k === 'bb.srv' || k === 'bm.today' || k.indexOf('bm.fab.') === 0 || k === 'xm.vic' || k === 'xm.lopdraft' || k.indexOf('sm.dev.') === 0;
   }
 
   /* ================= lưu trạng thái đồng bộ ================= */
