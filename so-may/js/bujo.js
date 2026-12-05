@@ -345,7 +345,7 @@ const BGS = [
 ];
 const PQ = [302, 52]; // tâm khung tiêu đề trên nền
 const bgSrc = k => 'img/pbg/' + k + '.webp';
-const HSTYLES = ['vibes', 'lobster', 'script'];
+const HSTYLES = ['script'];
 // tên Trung của từng phần (chữ thư pháp trong khung)
 const BANK = { 'Từ mới': 2, 'Bài khóa': 3, 'Ngữ pháp': 4, 'Chú thích': 4, 'Bài tập': 5, 'Đáp án': 6 };
 const ZHN = { 'Từ mới': '生词', 'Luyện viết': '练字', 'Bài khóa': '课文', 'Ngữ pháp': '语法', 'Chú thích': '注释', 'Bài tập': '练习', 'Đáp án': '答案', 'Mục lục': '目录' };
@@ -379,10 +379,10 @@ const newPage = (name, tpl = 'blank', art) => ({ id: id().replace('bj', 'pg'), t
 // đầu trang: chữ Trung thư pháp trong khung; big = tiêu đề lớn chữ uốn (trang mở phần)
 // khung tiêu đề hoa lá vẽ tay (ChatGPT, img/ban): cx, cy = tâm vùng trống để viết chữ (tỉ lệ)
 const BANS = [
-  { k: 'plum', w: 400, h: 158, cx: 0.5, cy: 0.5 }, { k: 'euca', w: 407, h: 182, cx: 0.57, cy: 0.5 },
+  { k: 'plum', w: 400, h: 158, cx: 0.5, cy: 0.5 }, { k: 'euca', w: 407, h: 182, cx: 0.59, cy: 0.5, tw: 0.44 },
   { k: 'peony', w: 396, h: 190, cx: 0.55, cy: 0.5 }, { k: 'lavender', w: 383, h: 191, cx: 0.5, cy: 0.5 },
   { k: 'daisy', w: 406, h: 170, cx: 0.5, cy: 0.52 }, { k: 'scroll', w: 389, h: 160, cx: 0.5, cy: 0.5 },
-  { k: 'lemon', w: 415, h: 180, cx: 0.48, cy: 0.52 }, { k: 'ribbon', w: 432, h: 181, cx: 0.5, cy: 0.5 }
+  { k: 'lemon', w: 415, h: 180, cx: 0.52, cy: 0.52, tw: 0.46 }, { k: 'ribbon', w: 432, h: 181, cx: 0.5, cy: 0.5 }
 ];
 // đầu trang: chữ Trung thư pháp trong khung nền; big = khung hoa lá + tiêu đề chữ uốn (trang mở phần)
 function header(items, bg, hs, zh, title, sub, big, ban) {
@@ -390,8 +390,8 @@ function header(items, bg, hs, zh, title, sub, big, ban) {
   if (big) {
     const bw = 270, bh = Math.round(bw * ban.h / ban.w), bx = PW / 2 - bw / 2, by = 86;
     items.push({ id: id(), t: 'k', src: 'img/ban/' + ban.k + '.webp', x: bx, y: by, w: bw, h: bh });
-    const lh = hs === 'vibes' ? 66 : 56;
-    items.push(L(hs, title, bx + bw * ban.cx, by + bh * ban.cy - lh / 2, { h: lh, c: bg.acc, w: Math.min(bw * 0.66, labelW(hs, title, lh)) }));
+    const lh = 54;
+    items.push(L(hs, title, bx + bw * ban.cx, by + bh * ban.cy - lh / 2, { h: lh, c: bg.acc, w: Math.min(bw * (ban.tw || 0.56), labelW(hs, title, lh)) }));
     if (sub) items.push(T(sub, X0, by + bh + 4, XW, 11.5, { hand: true, c: SAGE, al: 'c' }));
     return Math.max(bg.top, by + bh + 32);
   }
@@ -454,9 +454,6 @@ function hocPages(doc, ctx) {
         a.y = y; b.y = y + 4; c.y = y + 4; pg.items.push(a, b, c); y += hh; pg.items.push(Ln(X0, y - 4, X0 + XW, y - 4, LN, 0.6));
       }
       cardOff();
-      // luyện viết: lưới 田 cả trang, chỉ một nhãn nhỏ
-      sec = 'Luyện viết'; pg = newPage(`Bài ${l.n} · Luyện viết`, 'tian'); pages.push(pg);
-      pg.items.push(L('torn', 'Luyện viết', 44, 18, { left: true, h: 36, c: '#E8D3AE' }), T('Viết mỗi từ mới vài lần vào ô 田', 200, 28, 300, 12, { hand: true, c: SAGE }));
     }
     // 3) bài khóa: đoạn chẵn trên giấy màu, đoạn lẻ để trơn có vạch nhấn
     (l.texts || []).forEach((t, ti) => {
@@ -506,7 +503,9 @@ function hocPages(doc, ctx) {
 }
 /** dựng sổ học: mục lục (có liên kết) + các trang */
 export async function buildHoc(doc) {
-  const fonts = ['torn', 'tornk', 'tornolive', 'zhcal', ...HSTYLES].map(st => want(fontFor(st, 40, 'Bài Ôn'), 'Bài Ôn 课文'));
+  const VI = 'Mục lục Từ mới Bài khóa Ngữ pháp Chú thích Bài tập Đáp án Ôn ừ ớ ậ ễ ư ơ đ ă â ê ô ợ ữ ỷ ẫ ổ ọ ạ ả ã ấ ầ ẩ ắ ằ ẳ ẵ ặ ế ề ể ệ ố ồ ỗ ộ ớ ờ ở ỡ ứ ử ự ỳ ỹ ỵ í ì ỉ ĩ ị';
+  const ZHT = Object.values(ZHN).join('') + (doc.lessons || []).map(l => (l.zh || '') + (l.vi || '')).join('');
+  const fonts = ['torn', 'tornk', 'tornolive', 'zhcal', ...HSTYLES].flatMap(st => [want(fontFor(st, 40, 'Bài'), VI + ' ' + ZHT), want(fontFor(st, 40, '课文'), ZHT)]);
   await Promise.race([Promise.all(fonts), new Promise(r => setTimeout(r, 2500))]);
   const ctx = { bgs: shuffle(BGS), hs: pick(HSTYLES), ban: shuffle(BANS) };
   vi = 0; const pages = hocPages(doc, ctx);

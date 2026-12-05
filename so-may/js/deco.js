@@ -89,7 +89,8 @@ const PERCHAR = { chars: 0.86, tiles: 0.86, flags: 0.62 };
 const VI = /[\u00C0-\u024F\u1E00-\u1EFF]/;
 export function fontFor(st, h, text) {
   const S = ST[st] || ST.pill; let f = S.f(h);
-  if (VI.test(text || '')) f = f.replace(ZH, SCRIPT).replace(KUAI, BAL).replace(LONG, SCRIPT);
+  // Lobster và Great Vibes đặt dấu tiếng Việt lỗi (Từ → Tư) → chữ có dấu dùng phông đủ dấu
+  if (VI.test(text || '')) f = f.replace(ZH, SCRIPT).replace(KUAI, BAL).replace(LONG, SCRIPT).replace(LOB, BRUSH).replace(VIBES, SCRIPT);
   return f;
 }
 const chs = t => Array.from(t || ' ');
@@ -272,7 +273,7 @@ export function drawLabel(c, it) {
       c.bezierCurveTo(x + w * 0.88, yy + h * 0.04, x + w * 0.9, yy - h * 0.16, x + w * 0.84, yy - h * 0.1); c.stroke(); break;
     }
     case 'lobster': {
-      txt(c, t, cx + h * 0.05, cy + h * 0.05, w - h * 0.6, dark(col, 0.45), font); txt(c, t, cx, cy, w - h * 0.6, col, font);
+      c.globalAlpha = 0.35; txt(c, t, cx + h * 0.03, cy + h * 0.03, w - h * 0.6, dark(col, 0.45), font); c.globalAlpha = 1; txt(c, t, cx, cy, w - h * 0.6, col, font);
       sparkle(c, x + h * 0.12, y + h * 0.2, h * 0.1, lite(col, 0.3)); sparkle(c, x + w - h * 0.12, y + h * 0.78, h * 0.08, lite(col, 0.3)); break;
     }
     case 'outline': {
