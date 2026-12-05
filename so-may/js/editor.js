@@ -1029,7 +1029,7 @@ function addMenu(btn) {
     { emoji: '📄', label: 'Trang mới sau trang này', sub: p.bg ? 'Giấy trắng' : tplById(p.tpl === 'ws' ? 'tian' : p.tpl).name, fn: () => addPage(i, null, true) },
     { emoji: '🎨', label: 'Chọn mẫu giấy…', fn: () => HOOKS.pickTemplate && HOOKS.pickTemplate({ title: 'Thêm trang', ok: 'Thêm trang', cur: p }).then(sp => sp && addPage(i, sp, true)) },
     { emoji: '✍️', label: 'Trang luyện chữ Hán…', fn: () => HOOKS.ws && HOOKS.ws(list => insertPages(i, list)) },
-    { emoji: '📑', label: 'Trang mục lục', sub: 'Chạm để nhảy tới trang', fn: () => insertToc(-1) },
+    { emoji: '📑', label: 'Trang mục lục', fn: () => insertToc(-1) },
     { emoji: '🔗', label: 'Nút đi tới trang…', fn: () => pickPage('🔗 Liên kết tới trang', k => addLink(i, k)) },
     '-',
     { emoji: '📥', label: 'Thêm từ PDF / ảnh…', fn: () => HOOKS.addFiles && HOOKS.addFiles(E.nb).then(list => list && list.length && insertPages(i, list)) }
@@ -1039,16 +1039,16 @@ function moreMenu(btn) {
   const i = curPage(), p = E.pages[i];
   const po = E.penOnly;
   menu(btn, [
-    !p.bg ? { emoji: '🎨', label: 'Đổi mẫu giấy trang này', fn: () => HOOKS.pickTemplate && HOOKS.pickTemplate({ title: 'Mẫu giấy trang ' + (i + 1), ok: 'Áp dụng', cur: p }).then(sp => sp && setPageTpl(i, { tpl: sp.tpl, paper: sp.paper, opt: sp.opt || {}, w: sp.w, h: sp.h })) } : null,
+    !p.bg ? { emoji: '🎨', label: 'Đổi mẫu giấy', fn: () => HOOKS.pickTemplate && HOOKS.pickTemplate({ title: 'Mẫu giấy trang ' + (i + 1), ok: 'Áp dụng', cur: p }).then(sp => sp && setPageTpl(i, { tpl: sp.tpl, paper: sp.paper, opt: sp.opt || {}, w: sp.w, h: sp.h })) } : null,
     { emoji: '📑', label: 'Mục lục', sub: E.pages.length + ' trang', fn: () => tocSheet() },
     { emoji: '🔎', label: 'Ô viết phóng to', on: !!E.zb, fn: () => toggleZoomBox() },
     { emoji: '🖨️', label: 'In sổ', fn: () => HOOKS.print && flush().then(() => HOOKS.print(E.nb, E.pages)) },
     { emoji: '📤', label: 'Xuất PDF', fn: () => HOOKS.exportPdf && flush().then(() => HOOKS.exportPdf(E.nb, E.pages)) },
     '-',
-    { emoji: '✍️', label: 'Chỉ vẽ bằng bút (Apple Pencil)', sub: po === 'on' ? 'Luôn bật' : po === 'off' ? 'Tắt' : 'Tự động', keep: false, fn: () => { E.penOnly = po === 'auto' ? 'on' : po === 'on' ? 'off' : 'auto'; setDev('penOnly', E.penOnly); toast(E.penOnly === 'on' ? 'Ngón tay chỉ để cuộn, vẽ bằng bút' : E.penOnly === 'off' ? 'Ngón tay cũng vẽ được (2 ngón để cuộn)' : 'Tự động: có bút thì ngón tay để cuộn'); } },
-    { emoji: '👆', label: 'Chạm 2 ngón hoàn tác · 3 ngón làm lại', on: E.tap2, fn: () => { E.tap2 = !E.tap2; setDev('tap2', E.tap2); } },
-    { emoji: '🔍', label: 'Vừa khổ màn hình', fn: () => { const k = curPage(); fit(); scrollToPage(k); } },
-    { emoji: '🌓', label: 'Giao diện sáng / tối', fn: () => { HOOKS.theme && HOOKS.theme(); E.desk = null; draw(); } }
+    { emoji: '✍️', label: 'Chỉ vẽ bằng bút', sub: po === 'on' ? 'Luôn bật' : po === 'off' ? 'Tắt' : 'Tự động', keep: false, fn: () => { E.penOnly = po === 'auto' ? 'on' : po === 'on' ? 'off' : 'auto'; setDev('penOnly', E.penOnly); toast(E.penOnly === 'on' ? 'Ngón tay chỉ để cuộn, vẽ bằng bút' : E.penOnly === 'off' ? 'Ngón tay cũng vẽ được (2 ngón để cuộn)' : 'Tự động: có bút thì ngón tay để cuộn'); } },
+    { emoji: '👆', label: 'Chạm ngón hoàn tác', on: E.tap2, fn: () => { E.tap2 = !E.tap2; setDev('tap2', E.tap2); } },
+    { emoji: '📐', label: 'Vừa màn hình', fn: () => { const k = curPage(); fit(); scrollToPage(k); } },
+    { emoji: '🌓', label: 'Sáng / tối', fn: () => { HOOKS.theme && HOOKS.theme(); E.desk = null; draw(); } }
   ]);
 }
 

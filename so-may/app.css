@@ -251,15 +251,17 @@ input, select, textarea { font: inherit; color: inherit; }
   .sheet, .sheet.wide, .sheet-wrap.small .sheet { width: 100%; border-radius: 26px 26px 0 0; max-height: 92vh; transform: translateY(100%); }
   .sh-grab { display: block; width: 44px; height: 5px; border-radius: 5px; background: var(--line); margin: 8px auto 0; touch-action: none; padding: 6px 0; background-clip: content-box; height: 17px; }
 }
-.pop { position: fixed; z-index: 120; min-width: 220px; max-width: 300px; padding: 6px; border-radius: 18px; background: var(--bg2); box-shadow: var(--sh2); border: 1px solid var(--line); opacity: 0; transform: translateY(-4px) scale(.98); transform-origin: top right; transition: opacity .14s, transform .14s; max-height: 80vh; overflow-y: auto; }
+.pop { position: fixed; z-index: 120; min-width: 240px; max-width: min(340px, calc(100vw - 16px)); padding: 6px; border-radius: 18px; background: var(--bg2); box-shadow: var(--sh2); border: 1px solid var(--line); opacity: 0; transform: translateY(-4px) scale(.98); transform-origin: top right; transition: opacity .14s, transform .14s; max-height: 80vh; overflow-y: auto; }
 .pop.on { opacity: 1; transform: none; }
 .pop-it { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; font-weight: 800; font-size: 14.5px; text-align: left; }
 .pop-it:hover { background: var(--soft); }
-.pop-it span { flex: 1; }
+.pop-it > span:not(.em) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pop-it small { flex: none; white-space: nowrap; }
 .pop-it small { color: var(--muted); font-weight: 700; }
 .pop-it .ic { width: 19px; height: 19px; color: var(--muted); }
 .pop-it .ok { color: var(--pri); }
-.pop-it .em { width: 20px; text-align: center; }
+.pop-it .em { flex: 0 0 22px; width: 22px; text-align: center; font-size: 17px; line-height: 1; }
+.pop-it .ic { flex: none; }
 .pop-it.dan, .pop-it.dan .ic { color: var(--dan); }
 .pop-sep { height: 1px; background: var(--line); margin: 5px 8px; }
 .pop-html { padding: 6px; }
