@@ -4,7 +4,8 @@ import * as S from './store.js';
 import { pathOf, forget, drawStroke, recognize, strokeHit, eraseSplit, pointInPoly, PENS } from './ink.js';
 import { drawPage, drawItem, bbox, setOnReady, setLinkResolver, renderPageCanvas, renderPdfPage, AU_W, AU_H, textLines, TFONT, tfont, imageOf } from './render.js';
 import { tplById, nextDate, PAPERS } from './tpl.js';
-import { ST, ST_KEYS, labelW, labelH, drawLabel, want, DOODLES, doodleUrl, doodleSize } from './deco.js';
+import { ST, ST_KEYS, labelW, labelH, drawLabel, want, fontFor, DOODLES, doodleUrl, doodleSize, CUT_KEYS } from './deco.js';
+import { VSTK, vstkSrc, vstkSize } from './stk.js';
 
 export const HOOKS = {}; // nạp thêm từ app.js: lookup, card, speak, ws, pickTemplate, exportPdf, print, addPdfPages
 const LSK = 'sm.tools';
@@ -78,7 +79,7 @@ function onVis() { if (document.visibilityState === 'hidden') flush(); }
 /* ---------- trang mới ---------- */
 export function blankPage(nb, o) {
   const land = o.land, w = o.w || (land ? 842 : 595), h0 = o.h || (land ? 595 : 842);
-  return { id: uid(), nb: nb.id, w, h: h0, tpl: o.tpl || 'blank', paper: o.paper || 'white', opt: o.opt || {}, bg: o.bg || null, items: o.items || [], at: Date.now() };
+  return { id: o.id || uid(), nb: nb.id, w, h: h0, tpl: o.tpl || 'blank', paper: o.paper || 'white', opt: o.opt || {}, bg: o.bg || null, items: o.items || [], at: Date.now() };
 }
 
 /* ===================================================================== */
@@ -794,7 +795,8 @@ function showSelMenu() {
   m = h(`<div class="selmenu">
     ${strokes || pdf ? `<button class="hot" data-m="look">${ic('lookup')}Tra chữ</button><button data-m="say">${ic('speaker')}Đọc</button><button data-m="card">${ic('cards')}Thẻ ôn</button>` : ''}
     <button data-m="cut">${ic('cut')}Cắt</button><button data-m="copy">${ic('copy')}Chép</button><button data-m="dup">${ic('dup')}Nhân đôi</button>
-    ${strokes ? '<button data-m="color"><span class="sw" style="--c:conic-gradient(#ff6b6b,#ffd93d,#6bcb77,#4d96ff,#b36bff,#ff6b6b);width:22px;height:22px"><i style="background:var(--c);width:18px;height:18px"></i></span>Màu</button>' : ''}
+    ${its.length === 1 && its[0].lb ? `<button class="hot" data-m="lbed">✏️ Sửa nhãn</button>` : ''}
+    ${strokes || its.some(x => x.lb) ? '<button data-m="color"><span class="sw" style="--c:conic-gradient(#ff6b6b,#ffd93d,#6bcb77,#4d96ff,#b36bff,#ff6b6b);width:22px;height:22px"><i style="background:var(--c);width:18px;height:18px"></i></span>Màu</button>' : ''}
     <button data-m="del">${ic('trash')}Xoá</button></div>`);
   E.el.appendChild(m);
   m.onclick = ev => {
@@ -804,7 +806,8 @@ function showSelMenu() {
     else if (a === 'copy') { copySel(); toast('Đã chép, chọn công cụ ✂️ rồi bấm Dán'); }
     else if (a === 'cut') { copySel(); replaceItems(i, its, [], true); clearSel(); }
     else if (a === 'dup') { const news = its.map(it => mapItem(Object.assign({}, it, { id: uid() }), p => [p[0] + 18, p[1] + 18], 1)); commitAdd(i, news); setSel(i, news.map(x => x.id)); }
-    else if (a === 'color') colorPicker(b, col => { const news = its.map(it => it.t === 's' ? Object.assign({}, it, { c: col, _z: it._z || undefined }) : it); replaceItems(i, its, news, true); setSel(i, news.map(x => x.id)); });
+    else if (a === 'lbed') labelEditor(i, its[0]);
+    else if (a === 'color') colorPicker(b, col => { const news = its.map(it => it.t === 's' || it.lb ? Object.assign({}, it, { c: col, _z: it._z || undefined }) : it); replaceItems(i, its, news, true); setSel(i, news.map(x => x.id)); });
     else if (a === 'look' && HOOKS.lookup) HOOKS.lookup(selContext());
     else if (a === 'say' && HOOKS.speak) HOOKS.speak(selContext());
     else if (a === 'card' && HOOKS.card) HOOKS.card(selContext());
@@ -1247,7 +1250,7 @@ async function bujoPicker(i) {
   // ảnh xem trước từng mẫu
   for (const B of BUJO) {
     const sp = await buildBujo(B.k); if (!body.isConnected) return;
-    const cv = await renderPageCanvas({ id: 'pv', w: 595, h: 842, tpl: sp.tpl, paper: 'white', opt: {}, items: sp.items }, 0.42, true);
+    const cv = await renderPageCanvas({ id: 'pv', w: 595, h: 842, tpl: sp.tpl, paper: sp.paper, opt: {}, items: sp.items }, 0.42, true);
     const box = body.querySelector(`[data-bj="${B.k}"] .bjp`); if (!box) return;
     cv.className = 'bjc'; box.innerHTML = ''; box.appendChild(cv);
   }
@@ -1360,15 +1363,45 @@ export const STICKERS = {
   'Đồ ăn': '🍞 🧋 🍜 🍰 🍓 🍉 🥟 🍙 🍵 🍩 🍪 🍑 🥭 🍦 🥐 🍱'.split(' '),
   'Con vật': '🐱 🐶 🐼 🐰 🦊 🐻 🐥 🐳 🦄 🐢 🐨 🐯 🐷 🐸 🐧 🦋'.split(' ')
 };
+/** sửa nhãn đã dán: chữ, màu, kiểu — giữ nguyên tâm */
+function labelEditor(i, it) {
+  const body = h(`<div><div class="lbpvw"><canvas class="lbpv"></canvas></div><input class="inp lbin" type="text" maxlength="40"><div class="lbcols">${LB_COLS.filter(Boolean).map(c => `<button class="lbc" data-c="${c}" style="background:${c}" aria-label="Màu ${c}"></button>`).join('')}</div><div class="tg-s">Đổi kiểu</div><div class="lbks">${ST_KEYS.map(k => `<button class="lbk" data-k="${k}">${ST[k].n}</button>`).join('')}</div></div>`);
+  const st0 = it.st || 'pill', cur = { lb: it.lb, c: it.c, st: st0, h: it.h };
+  sheet({ title: '✏️ Sửa nhãn', body, actions: [{ label: 'Huỷ', fn: c => c() }, { label: 'Lưu', primary: true, fn: c => { save(); c(); } }] });
+  const inp = $('.lbin', body); inp.value = cur.lb;
+  function paint() {
+    const hh = cur.h, w = labelW(cur.st, cur.lb || ' ', hh), cv = $('.lbpv', body), d = 2, pad = 10, sc = Math.min(1.6, 300 / (w + pad * 2));
+    cv.width = Math.round((w + pad * 2) * sc * d); cv.height = Math.round((hh + pad * 2) * sc * d); cv.style.width = (w + pad * 2) * sc + 'px'; cv.style.height = (hh + pad * 2) * sc + 'px';
+    const c = cv.getContext('2d'); c.scale(d * sc, d * sc); drawLabel(c, { x: pad, y: pad, w, h: hh, lb: cur.lb || ' ', st: cur.st, c: cur.c });
+    $$('.lbc', body).forEach(b => b.classList.toggle('on', b.dataset.c === cur.c)); $$('.lbk', body).forEach(b => b.classList.toggle('on', b.dataset.k === cur.st));
+  }
+  const reload = () => want(fontFor(cur.st, cur.h, cur.lb), cur.lb).then(() => body.isConnected && paint());
+  inp.oninput = () => { cur.lb = inp.value; paint(); reload(); };
+  body.onclick = e => {
+    const c = e.target.closest('.lbc'); if (c) { cur.c = c.dataset.c; paint(); return; }
+    const k = e.target.closest('.lbk'); if (k) { cur.st = k.dataset.k; cur.h = it.h * labelH(cur.st) / labelH(st0); paint(); reload(); }
+  };
+  async function save() {
+    const t = (cur.lb || '').trim(); if (!t || !E) return;
+    await Promise.race([want(fontFor(cur.st, cur.h, t), t), new Promise(r => setTimeout(r, 1500))]);
+    const hh = cur.h, w = labelW(cur.st, t, hh), n = Object.assign({}, it, { lb: t, c: cur.c, st: cur.st, h: hh, w, x: it.x + it.w / 2 - w / 2, y: it.y + it.h / 2 - hh / 2 });
+    replaceItems(i, [it], [n], true); setSel(i, [n.id]);
+  }
+  paint(); reload(); setTimeout(() => inp.focus(), 250);
+}
 const LB_COLS = ['', '#FF6B81', '#FF8A65', '#F59E0B', '#FFD23F', '#2EB67D', '#14B8A6', '#0EA5E9', '#4F7BEA', '#9333EA', '#FF7AA2', '#8B5E4B', '#1F2A44'];
 function stickerPicker() {
   const body = h('<div></div>');
   const sec = (g, inner, cls = '') => `<div class="tg-h">${g}</div><div class="stk ${cls}">${inner}</div>`;
   const st = { tx: dev('lbTx', ''), c: dev('lbC', '') };
+  const lbBtn = k => `<button class="stlb" data-lb="${k}" title="${ST[k].n}"><canvas></canvas><small>${ST[k].n}</small></button>`;
   body.innerHTML = sec('Linh vật', STICKERS['Linh vật'].map((s, k) => `<button class="sti" data-g="Linh vật" data-k="${k}"><img src="${s.src}" alt=""></button>`).join('')) +
-    `<div class="tg-h">Nhãn dán</div><div class="lbbar"><input class="inp lbin" type="text" maxlength="40" placeholder="Gõ chữ của bạn… (để trống = chữ mẫu)"><div class="lbcols">${LB_COLS.map(c => `<button class="lbc" data-c="${c}" style="${c ? 'background:' + c : ''}" aria-label="${c ? 'Màu ' + c : 'Màu mẫu'}">${c ? '' : '🎨'}</button>`).join('')}</div></div>` +
-    `<div class="stk lbs2">${ST_KEYS.map(k => `<button class="stlb" data-lb="${k}" title="${ST[k].n}"><canvas></canvas><small>${ST[k].n}</small></button>`).join('')}</div>` +
-    sec('Hình vẽ trang trí', Object.keys(DOODLES).map(k => `<button class="std ${doodleSize(k)[0] > 100 ? 'wide' : ''}" data-dd="${k}"><img src="${doodleUrl(k)}" alt=""></button>`).join(''), 'dds') +
+    sec('🌸 Hoa ép & vintage', VSTK.map(v => `<button class="stv" data-vs="${v.k}"><img src="${vstkSrc(v.k)}" alt="" loading="lazy"></button>`).join(''), 'vst') +
+    `<div class="tg-h">Chữ trang trí & nhãn dán</div><div class="lbbar"><input class="inp lbin" type="text" maxlength="40" placeholder="Gõ chữ của bạn… (để trống = chữ mẫu)"><div class="lbcols">${LB_COLS.map(c => `<button class="lbc" data-c="${c}" style="${c ? 'background:' + c : ''}" aria-label="${c ? 'Màu ' + c : 'Màu mẫu'}">${c ? '' : '🎨'}</button>`).join('')}</div></div>` +
+    `<div class="tg-s">✍️ Kiểu chữ</div><div class="stk lbs2">${ST_KEYS.filter(k => ST[k].g === 'chu').map(lbBtn).join('')}</div>` +
+    `<div class="tg-s">🏷️ Nhãn</div><div class="stk lbs2">${ST_KEYS.filter(k => ST[k].g !== 'chu').map(lbBtn).join('')}</div>` +
+    sec('Cắt dán', CUT_KEYS.map(k => `<button class="std cut" data-dd="${k}"><img src="${doodleUrl(k)}" alt=""></button>`).join(''), 'dds cuts') +
+    sec('Hình vẽ trang trí', Object.keys(DOODLES).filter(k => !CUT_KEYS.includes(k)).map(k => `<button class="std ${doodleSize(k)[0] > 100 ? 'wide' : ''}" data-dd="${k}"><img src="${doodleUrl(k)}" alt=""></button>`).join(''), 'dds') +
     Object.keys(STICKERS).filter(g => g !== 'Linh vật' && g !== 'Nhãn').map(g => sec(g, STICKERS[g].map((e, k) => `<button class="ste" data-g="${g}" data-k="${k}">${e}</button>`).join(''))).join('');
   const sh = sheet({ title: '✨ Sticker', body, wide: true });
   const inp = $('.lbin', body); inp.value = st.tx;
@@ -1383,9 +1416,9 @@ function stickerPicker() {
   }
   paintCols(); preview();
   // vẽ lại khi phông chữ tải xong
-  Promise.all(ST_KEYS.map(k => want(ST[k].f(labelH(k)), (st.tx || ST[k].tx)))).then(() => { if (body.isConnected) preview(); });
+  Promise.all(ST_KEYS.map(k => want(fontFor(k, labelH(k), st.tx || ST[k].tx), st.tx || ST[k].tx))).then(() => { if (body.isConnected) preview(); });
   let pt = 0;
-  inp.oninput = () => { st.tx = inp.value.trim(); setDev('lbTx', st.tx); clearTimeout(pt); pt = setTimeout(() => { preview(); Promise.all(ST_KEYS.map(k => want(ST[k].f(labelH(k)), st.tx || ST[k].tx))).then(() => body.isConnected && preview()); }, 120); };
+  inp.oninput = () => { st.tx = inp.value.trim(); setDev('lbTx', st.tx); clearTimeout(pt); pt = setTimeout(() => { preview(); Promise.all(ST_KEYS.map(k => want(fontFor(k, labelH(k), st.tx || ST[k].tx), st.tx || ST[k].tx))).then(() => body.isConnected && preview()); }, 120); };
   const place = (it) => {
     const i = curPage(), p = E.pages[i], [cx, cy] = viewCenter(i);
     it.id = uid(); it.t = 'k'; it.x = clamp(cx - it.w / 2, 0, Math.max(0, p.w - it.w)); it.y = clamp(cy - it.h / 2, 0, Math.max(0, p.h - it.h));
@@ -1396,9 +1429,11 @@ function stickerPicker() {
     const lb = e.target.closest('[data-lb]');
     if (lb) {
       const k = lb.dataset.lb, S = ST[k], tx = st.tx || S.tx, hh = labelH(k);
-      await Promise.race([want(S.f(hh), tx), new Promise(r => setTimeout(r, 1500))]);
+      await Promise.race([want(fontFor(k, hh, tx), tx), new Promise(r => setTimeout(r, 1500))]);
       place({ lb: tx, st: k, c: st.c || S.c, w: labelW(k, tx, hh), h: hh }); return;
     }
+    const vs = e.target.closest('[data-vs]');
+    if (vs) { const [w, hh] = vstkSize(vs.dataset.vs, 110); place({ src: vstkSrc(vs.dataset.vs), w, h: hh }); return; }
     const dd = e.target.closest('[data-dd]');
     if (dd) { const [w, hh] = doodleSize(dd.dataset.dd); place({ src: 'deco:' + dd.dataset.dd, w, h: hh }); return; }
     const b = e.target.closest('[data-g]'); if (!b) return;

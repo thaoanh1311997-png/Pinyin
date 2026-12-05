@@ -24,10 +24,13 @@ export const COVERS = [
   { a: '#FFC65C', b: '#F59E0B', e: '⭐' }, { a: '#FF9F6E', b: '#F2703A', e: '☀️' }, { a: '#B18CFF', b: '#8A5CF0', e: '🔮' },
   { a: '#57C7F0', b: '#1E9BD0', e: '🐳' }, { a: '#F48FB1', b: '#C2477A', e: '✍️' }, { a: '#FFB4C6', b: '#FF8FB0', e: '💖' },
   { a: '#7ED6A0', b: '#3FAE6E', e: '💰' }, { a: '#8EA2C8', b: '#5B6E96', e: '🃏' }, { a: '#2F3A57', b: '#1B2236', e: '🌙' },
-  ...ART.map(x => ({ a: x.a, b: x.b, e: '', art: x.k, n: x.n }))
+  ...ART.map(x => ({ a: x.a, b: x.b, e: '', art: x.k, n: x.n, img: !!x.img }))
 ];
 export const ART0 = 12; // bìa có hình bắt đầu từ đây
-const STARTER_ART = { plan12: 'rainbow', week: 'daisy', day: 'lemon', todo: 'gingham', vocab: 'tet', hanzi: 'panda', exam: 'night', oli: 'check', budget: 'boba', journal: 'sakura', flash: 'may', cornell: 'ocean' };
+const STARTER_ART = { plan12: 'pSakura', week: 'pMeadow', day: 'pCitrus', todo: 'pBerry', vocab: 'pHydra', hanzi: 'pMeadow', exam: 'pNight', oli: 'pWhale', budget: 'pCitrus', journal: 'pCat', flash: 'pBerry', cornell: 'pWhale' };
+// bìa vẽ tay (ChatGPT) để chọn ngẫu nhiên khi tạo sổ
+const IMG_COV = () => COVERS.map((c, i) => c.img ? i : -1).filter(i => i >= 0);
+const rndCov = () => { const L = IMG_COV(); return L[Math.floor(Math.random() * L.length)]; };
 const PATS = ['', 'repeating-linear-gradient(45deg,rgba(255,255,255,.13) 0 10px,transparent 10px 20px)', 'radial-gradient(rgba(255,255,255,.22) 1.6px,transparent 1.8px) 0 0/14px 14px', 'linear-gradient(rgba(255,255,255,.12) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,rgba(255,255,255,.12) 1px,transparent 1px) 0 0/16px 16px'];
 function coverBg(cv) { const c = COVERS[cv.c % COVERS.length]; if (c.art) return `${artUrl(c.art)} center / cover no-repeat, linear-gradient(160deg, ${c.a}, ${c.b})`; return (PATS[cv.p || 0] ? PATS[cv.p || 0] + ',' : '') + `linear-gradient(160deg, ${c.a}, ${c.b})`; }
 function coverHtml(nb, cls = '') {
@@ -118,7 +121,9 @@ function paintLib() {
     $$('.nb[data-id]', body).forEach(longPress);
   } else if (L.tab === 'tpl') {
     body.innerHTML = `<div class="tiles">${STARTERS.map((s, i) => { const c = COVERS[s.cover]; return `<button class="tile" data-st="${i}" style="--a:${c.a};--b:${c.b}"><span class="ti">${s.ico}</span><b>${esc(s.name)}</b><small>${s.make(fmtD(new Date())).length} trang · bấm là dùng</small><span class="pv"><canvas width="184" height="248"></canvas></span></button>`; }).join('')}</div>
+      <div class="sec-h">🌸 Trang mẫu trang trí <small>chạm là dùng · sửa được mọi chữ, nhãn, hình</small></div><div class="bjg" id="bjall"></div>
       <div class="sec-h">🧾 Mẫu giấy <small>${TPLS.length} loại, chọn khi tạo sổ hoặc thêm trang</small></div><div class="tgrid" id="tplall"></div>`;
+    paintBujo($('#bjall'));
     $$('[data-st]', body).forEach(b => {
       const s = STARTERS[+b.dataset.st], sp = s.make(fmtD(new Date()))[0], cv = b.querySelector('canvas'), c = cv.getContext('2d');
       c.scale(cv.width / 595, cv.height / 842); drawPaper(c, { w: 595, h: 842, tpl: sp.tpl, paper: sp.paper || 'white', opt: sp.opt || {} });
@@ -133,6 +138,27 @@ function paintLib() {
     $$('[data-rs]', body).forEach(b => b.onclick = async () => { const n = NBS.find(x => x.id === b.dataset.rs); delete n.del; n.at = Date.now(); await S.put('nb', n); toast('Đã khôi phục “' + n.title + '”'); paintLib(); });
     $$('[data-kill]', body).forEach(b => b.onclick = async () => { const n = NBS.find(x => x.id === b.dataset.kill); if (await confirmBox('Xoá hẳn “' + n.title + '”?', 'Không khôi phục được nữa.', 'Xoá hẳn', true)) { await killNb(n); paintLib(); } });
     const em = $('[data-empty]', body); if (em) em.onclick = async () => { if (await confirmBox('Dọn sạch thùng rác?', trash.length + ' sổ sẽ bị xoá hẳn.', 'Dọn sạch', true)) { for (const n of trash) await killNb(n); paintLib(); } };
+  }
+}
+/** mục Trang mẫu trang trí trong tab Mẫu sổ: chạm → sổ mới, trang đầu là mẫu */
+async function paintBujo(g) {
+  const { BUJO, buildBujo } = await import('./bujo.js');
+  g.innerHTML = BUJO.map(b => `<button class="bj" data-bj="${b.k}"><div class="bjp"><span>${b.ico}</span></div><b>${esc(b.n)}</b></button>`).join('');
+  g.onclick = async e => {
+    const b = e.target.closest('[data-bj]'); if (!b) return;
+    const B = BUJO.find(x => x.k === b.dataset.bj); busy('Đang tạo “' + B.n + '”…');
+    try {
+      const sp = await buildBujo(B.k), more = Array.from({ length: 9 }, () => ({ tpl: sp.tpl, paper: sp.paper }));
+      const c = rndCov();
+      const nb = await createNb(B.n, { c, p: 0, e: B.ico }, [sp, ...more]);
+      busy(false); go(nb.id);
+    } catch (er) { busy(false); toast('Chưa tạo được sổ: ' + er.message); }
+  };
+  for (const B of BUJO) {
+    const sp = await buildBujo(B.k); if (!g.isConnected) return;
+    const cv = await renderPageCanvas({ id: 'pv', w: 595, h: 842, tpl: sp.tpl, paper: sp.paper, opt: {}, items: sp.items }, 0.42, true);
+    const box = g.querySelector(`[data-bj="${B.k}"] .bjp`); if (!box) return;
+    cv.className = 'bjc'; box.innerHTML = ''; box.appendChild(cv);
   }
 }
 function fold(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd'); }
@@ -179,7 +205,7 @@ function nbMenu(b, n) {
 function coverGrid(cur, id = '') {
   const btn = i => `<button class="cv ${cur && cur.c === i ? 'on' : ''}" data-c="${i}" title="${esc(COVERS[i].n || '')}" style="background:${coverBg({ c: i, p: (!COVERS[i].art && cur && cur.p) || 0 })}"></button>`;
   const idx = COVERS.map((_, i) => i);
-  return `<div class="tg-h">✨ Bìa xinh</div><div class="covers" ${id ? `id="${id}"` : ''}>${idx.filter(i => COVERS[i].art).map(btn).join('')}</div>
+  return `<div class="tg-h">✨ Bìa xinh</div><div class="covers" ${id ? `id="${id}"` : ''}>${idx.filter(i => COVERS[i].img).map(btn).join('')}</div>
     <div class="tg-h">🎨 Màu trơn</div><div class="covers">${idx.filter(i => !COVERS[i].art).map(btn).join('')}</div>`;
 }
 function coverPicker(n) {
@@ -213,7 +239,7 @@ async function dupNb(n) {
 /* ---------- tạo sổ ---------- */
 async function createNb(title, cover, specs, extra = {}) {
   const nb = Object.assign({ id: uid(), title, cover, folder: L.folder && L.folder !== '★' ? L.folder : '', fav: false, pages: [], at: Date.now(), created: Date.now(), n: specs.length }, extra);
-  for (const sp of specs) { const p = ED.blankPage(nb, sp); nb.pages.push(p.id); await S.put('pg', S.pageOut(p)); }
+  for (const sp of specs) { const p = ED.blankPage(nb, sp); if (sp.name) p.name = sp.name; nb.pages.push(p.id); await S.put('pg', S.pageOut(p)); }
   await S.put('nb', nb); NBS.push(nb);
   return nb;
 }
@@ -227,7 +253,7 @@ async function makeStarter(s) {
   } catch (e) { busy(false); toast('Chưa tạo được sổ: ' + e.message); }
 }
 function newNotebook(pre = {}) {
-  const st = { title: '', cover: { c: ART0 + Math.floor(Math.random() * (COVERS.length - ART0)), p: 0 }, tpl: pre.tpl || 'lined', paper: 'white', land: false, n: 10 };
+  const st = { title: '', cover: { c: rndCov(), p: 0 }, tpl: pre.tpl || 'lined', paper: 'white', land: false, n: 10 };
   st.cover.e = COVERS[st.cover.c].e;
   const body = h(`<div>
     <div style="display:flex;gap:16px;align-items:flex-start">
@@ -357,6 +383,19 @@ async function importPdfNotebook() {
 /*                               ĐIỀU HƯỚNG                               */
 /* ===================================================================== */
 export const HOOKS_EXT = {};
+/** Bánh Mì → Ôn thi → "📒 Tạo sổ học": tài liệu gửi qua sessionStorage 'sm.hoc' */
+async function hocFromOnThi() {
+  let doc = null; try { doc = JSON.parse(sessionStorage.getItem('sm.hoc') || 'null'); } catch (e) {}
+  sessionStorage.removeItem('sm.hoc');
+  if (!doc || !(doc.lessons || []).length) return;
+  busy('Đang tạo sổ học “' + doc.name + '”…');
+  try {
+    const { buildHoc } = await import('./bujo.js');
+    const specs = await buildHoc(doc);
+    const nb = await createNb(doc.name, { c: rndCov(), p: 0, e: '📒' }, specs);
+    busy(false); go(nb.id); toast('📒 Đã tạo sổ học ' + specs.length + ' trang · chữ, hình đều sửa được');
+  } catch (e) { busy(false); toast('Chưa tạo được sổ học: ' + e.message); }
+}
 function go(id, page) { location.hash = 'so=' + id + (page != null ? '&tr=' + page : ''); }
 async function route() {
   const m = location.hash.match(/so=([\w-]+)(?:&tr=(\d+))?/);
@@ -372,6 +411,7 @@ Object.assign(ED.HOOKS, { pickTemplate, addFiles, theme });
 export { go, NBS, loadNbs, paintLib, createNb, pickTemplate, filesToSpecs };
 (async () => {
   await loadNbs();
+  if (/^#hoc/.test(location.hash)) { history.replaceState(null, '', location.pathname); await hocFromOnThi(); }
   await route();
   if (!location.hash) {} // kệ sổ đã hiện
   import('./more.js').then(m => m.init && m.init()).catch(e => console.warn('more', e));

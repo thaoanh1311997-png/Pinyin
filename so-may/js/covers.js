@@ -68,10 +68,26 @@ export const ART = [
   { k: 'holo', n: 'Ánh hologram', a: '#D7C2FF', b: '#8FD3FF', svg: `<defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD1F0"/><stop offset=".35" stop-color="#D9C9FF"/><stop offset=".7" stop-color="#BDEBFF"/><stop offset="1" stop-color="#D4FFE8"/></linearGradient></defs><rect width="120" height="160" fill="url(#hg)"/><circle cx="20" cy="30" r="34" fill="#fff" opacity=".25"/><circle cx="104" cy="128" r="40" fill="#fff" opacity=".22"/>${scatter([[30, 40, 7, '#fff'], [92, 30, 5, '#fff'], [70, 80, 9, '#fff'], [24, 118, 5, '#fff'], [98, 106, 4, '#fff'], [58, 140, 6, '#fff']], (x, y, r, c) => spark(x, y, r, c))}` },
   { k: 'tartan', n: 'Kẻ tartan', a: '#9FC9A8', b: '#3E7D5A', svg: `<rect width="120" height="160" fill="#2F6B4F"/><defs><pattern id="tt" width="30" height="30" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="#2F6B4F"/><rect x="10" width="10" height="30" fill="#1F4E3A" opacity=".8"/><rect y="10" width="30" height="10" fill="#1F4E3A" opacity=".8"/><rect x="14" width="2" height="30" fill="#E8C35A" opacity=".8"/><rect y="14" width="30" height="2" fill="#E8C35A" opacity=".8"/><rect x="3" width="1" height="30" fill="#C8434E" opacity=".9"/><rect y="3" width="30" height="1" fill="#C8434E" opacity=".9"/></pattern></defs><rect width="120" height="160" fill="url(#tt)"/>` },
 ];
+// bìa vẽ tay (ChatGPT, màu nước) — ảnh webp trong img/cov
+ART.push(
+  { k: 'pSakura', n: 'Anh đào', a: '#F7C6CF', b: '#E896A8', img: 'img/cov/pSakura.webp' },
+  { k: 'pHydra', n: 'Cẩm tú cầu', a: '#B7C8EA', b: '#8EA6DA', img: 'img/cov/pHydra.webp' },
+  { k: 'pMeadow', n: 'Đồng cỏ', a: '#CFE3BE', b: '#9CC48A', img: 'img/cov/pMeadow.webp' },
+  { k: 'pCitrus', n: 'Cam chanh', a: '#F7E3C4', b: '#F2B45A', img: 'img/cov/pCitrus.webp' },
+  { k: 'pNight', n: 'Đêm trăng', a: '#3B4A7A', b: '#25305A', img: 'img/cov/pNight.webp' },
+  { k: 'pBerry', n: 'Dâu tây', a: '#F7C9CF', b: '#E8858F', img: 'img/cov/pBerry.webp' },
+  { k: 'pWhale', n: 'Cá voi', a: '#A9D8F2', b: '#5AA9DA', img: 'img/cov/pWhale.webp' },
+  { k: 'pCat', n: 'Mèo ngủ', a: '#D9C9F2', b: '#A98FDA', img: 'img/cov/pCat.webp' },
+  { k: 'pTet', n: 'Tết', a: '#E8574A', b: '#B8282A', img: 'img/cov/pTet.webp' },
+  { k: 'pAutumn', n: 'Mùa thu', a: '#F6C27A', b: '#E07A3A', img: 'img/cov/pAutumn.webp' },
+  { k: 'pWinter', n: 'Mùa đông', a: '#8FA8DE', b: '#4D6BB8', img: 'img/cov/pWinter.webp' },
+  { k: 'pSun', n: 'Hướng dương', a: '#BFE0F7', b: '#F2C230', img: 'img/cov/pSun.webp' }
+);
 const URI = new Map();
 export function artUrl(k) {
   let u = URI.get(k); if (u) return u;
   const a = ART.find(x => x.k === k); if (!a) return '';
+  if (a.img) { u = "url('" + a.img + "')"; URI.set(k, u); return u; }
   u = "url('data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${a.svg}</svg>`).replace(/'/g, '%27') + "')";
   URI.set(k, u); return u;
 }

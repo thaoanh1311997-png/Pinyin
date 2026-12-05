@@ -222,6 +222,7 @@ function drawSticker(c, it) {
 /** vẽ nội dung trang lên ctx đã đặt sẵn toạ độ trang. o: {sc: px mỗi pt, hide: Set id, view: [x1,y1,x2,y2], playing, noPdf} */
 export function drawPage(c, pg, o = {}) {
   drawPaper(c, pg);
+  if (pg.opt && pg.opt.art) { const im = builtin(pg.opt.art); if (im) c.drawImage(im, 0, 0, pg.w, pg.h); }
   const dark = pg.paper === 'dark';
   if (pg.bg) {
     const want = o.sc || 1, { e, b } = bestBmp(pg.bg, want);
@@ -264,6 +265,7 @@ export async function renderPageCanvas(pg, sc, wait) {
 }
 function waitImages(pg) {
   const ps = [];
+  const art = pg.opt && pg.opt.art; if (art && !builtin(art)) ps.push(new Promise(r => { let n = 0; const t = setInterval(() => { if (builtin(art) || ++n > 40) { clearInterval(t); r(); } }, 100); }));
   pg.items.forEach(it => {
     if (it.t === 'i' && !imageOf(it.f)) ps.push(new Promise(r => { let n = 0; const t = setInterval(() => { if (imageOf(it.f) || ++n > 40) { clearInterval(t); r(); } }, 100); }));
     if (it.t === 'k' && it.src && !builtin(it.src)) ps.push(new Promise(r => { let n = 0; const t = setInterval(() => { if (builtin(it.src) || ++n > 30) { clearInterval(t); r(); } }, 100); }));

@@ -1,18 +1,27 @@
 /* Sổ Mây · trang mẫu trang trí học ngoại ngữ (kiểu bullet journal): tiêu đề chữ uốn, nhãn, hình vẽ — mọi thứ đều kéo/sửa/xoá được */
-import { ST, labelW, labelH, want, doodleSize } from './deco.js';
+import { ST, labelW, labelH, want, doodleSize, fontFor } from './deco.js';
+import { vstkSrc, vstkSize } from './stk.js';
+import { textH } from './render.js';
 
 const PW = 595, PH = 842;
 let n = 0; const id = () => 'bj' + Date.now().toString(36) + (n++).toString(36) + Math.random().toString(36).slice(2, 6);
 const GRAY = '#CBD3E6', INK = '#3B4766';
+const BR = '#8A6A45', LN = 'rgba(138,106,69,.45)', INKV = '#4A3F2C', SAGE = '#6E7A4A';
 // nhãn: cx = tâm ngang (hoặc x trái nếu left)
+const VPAL = ['#E9C46A', '#E8A39A', '#9FCFC2', '#B7CBE0', '#D9B27C']; let vi = 0;
 function L(st, lb, cx, y, o = {}) {
+  if ((st === 'torn' || st === 'tornk') && !o.c) o = Object.assign({}, o, { c: VPAL[vi++ % VPAL.length], h: Math.max(o.h || 0, 38) });
   const h = o.h || labelH(st), w = o.w || labelW(st, lb, h);
   return { id: id(), t: 'k', st, lb, c: o.c || ST[st].c, x: o.left ? cx : cx - w / 2, y, w, h };
 }
 // chữ đánh máy (hand = phông viết tay)
-function T(v, x, y, w, s, o = {}) { return { id: id(), t: 'x', x, y, w, s, c: o.c || INK, b: o.b || undefined, ff: o.hand ? 'hand' : undefined, v }; }
+function T(v, x, y, w, s, o = {}) { return { id: id(), t: 'x', x, y, w, s, c: o.c || INK, b: o.b || undefined, ff: o.hand ? 'hand' : undefined, al: o.al || undefined, v }; }
 // hình vẽ trang trí
 function K(k, cx, cy, sc = 1) { const [w, h] = doodleSize(k); return { id: id(), t: 'k', src: 'deco:' + k, x: cx - w * sc / 2, y: cy - h * sc / 2, w: w * sc, h: h * sc }; }
+// mảng giấy cắt dán kéo giãn theo khung
+function P(k, x, y, w, h) { return { id: id(), t: 'k', src: 'deco:' + k, x, y, w, h }; }
+// sticker vẽ tay (hoa ép, tem, sách…): L = cạnh dài (pt)
+function V(k, cx, cy, L = 90) { const [w, h] = vstkSize(k, L); return { id: id(), t: 'k', src: vstkSrc(k), x: cx - w / 2, y: cy - h / 2, w, h }; }
 function Em(e, cx, cy, s = 40) { return { id: id(), t: 'k', e, x: cx - s / 2, y: cy - s / 2, w: s, h: s }; }
 // nét kẻ (đoạn thẳng / khung / vòng tròn)
 const S = (P, c = GRAY, w = 1) => ({ id: id(), t: 's', k: 'ball', c, w, sh: 1, sp: 1, P: P.flatMap(([x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10, 0.5]) });
@@ -163,14 +172,305 @@ export const BUJO = [
       L('note', 'Hay sai ⚠', 40, 470, { left: true, h: 40, c: '#FFB3C7' }), Box(40, 520, 515, 150, '#FFB3C7', 1.4, 14), ...rows(56, 539, 560, 30, 4, '#F6D5E0'),
       L('tag', 'Ghi chú', 40, 696, { left: true, c: '#4F7BEA' }), ...rows(56, 539, 760, 30, 2), K('cat', 530, 712, 1.4));
     return { tpl: 'dots', items: it };
+  } },
+  /* ---------- phong cách vintage · giấy kem, giấy xé, tem, vé ---------- */
+  { k: 'vnote', n: 'Ghi chú học tập', ico: '📜', v: 1, make() {
+    const it = [P('pPink', 46, 30, 250, 92), P('pYellow', 320, 26, 220, 78), P('pTeal', 250, 84, 230, 50),
+      V('baby', 70, 56, 92), L('oldtitle', 'GHI CHÚ HỌC TẬP', 297, 48, { h: 70 }), V('stampLotus', 536, 82, 84)];
+    const panel = (x, y, back, inner, lab, lc, lines, check) => {
+      it.push(P(back, x, y, 262, 236), P(inner, x + 10, y + 12, 242, 210), L('torn', lab, x + 14, y - 20, { left: true, h: 40, c: lc }));
+      lines.forEach((t, i) => {
+        const yy = y + 52 + i * 52;
+        it.push(check ? Box(x + 26, yy, 15, 15, BR, 1.1, 3) : T('•', x + 26, yy - 4, 14, 20, { c: lc, b: true }),
+          T(t, x + 50, yy, 190, 14, { hand: true, c: INKV }), Ln(x + 50, yy + 30, x + 236, yy + 30, LN, 0.7));
+      });
+    };
+    panel(34, 176, 'pTeal', 'pCream', 'Ý chính', '#E9C46A', ['Nội dung cốt lõi của bài', 'Khái niệm quan trọng', 'Liên hệ giữa các ý']);
+    panel(300, 176, 'pPink', 'pGrid', 'Ghi nhanh', '#E8A39A', ['Ví dụ, ý tưởng nổi bật', 'Từ khoá cần nhớ', 'Câu hỏi để ôn lại']);
+    panel(34, 470, 'pKraft', 'pCream', 'Mục tiêu', '#9FCFC2', ['Hiểu và nắm vững bài', 'Làm được bài cơ bản', 'Ôn lại, nhớ lâu'], true);
+    panel(300, 470, 'pYellow', 'pCream', 'Lưu ý', '#E9C46A', ['Chỗ dễ nhầm', 'Điều kiện áp dụng', 'Lịch ôn lại']);
+    it.push(V('euca', 296, 440, 96), V('stampLand', 104, 784, 92), V('fern', 290, 790, 96), V('books', 488, 770, 112));
+    it.push(V('washiFloral', 250, 184, 80), V('washiGing', 518, 184, 76));
+    return { tpl: 'grid', paper: 'cream', items: it };
+  } },
+  { k: 'vsuiran', n: 'Ngữ pháp 虽然…但是', ico: '🌼', v: 1, make() {
+    const it = [P('pBlue', 28, 20, 200, 128), V('hydra', 84, 82, 104), V('clip', 300, 26, 56),
+      L('torn', 'Ngữ pháp', 312, 30, { h: 36, c: '#E8D3AE' }), L('oldtitle', '虽然……但是……', 330, 70, { h: 74 }), V('stampLand', 538, 74, 84)];
+    it.push(L('torn', 'Ý nghĩa', 40, 172, { left: true, h: 36, c: '#D9B27C' }), P('pCream', 32, 204, 264, 148),
+      T('“Mặc dù… nhưng…”', 52, 226, 230, 17, { hand: true, b: true, c: INKV }),
+      T('Hai vế trái ngược nhau,', 52, 260, 230, 14, { hand: true, c: INKV }), T('nhưng cả hai đều là thật.', 52, 282, 230, 14, { hand: true, c: INKV }));
+    it.push(L('torn', 'Cấu trúc', 312, 172, { left: true, h: 36, c: '#B7CBE0' }), P('pGrid', 304, 204, 258, 148),
+      T('虽然 + vế A，', 330, 236, 220, 19, { b: true, c: INKV }), T('但是 + vế B。', 330, 280, 220, 19, { b: true, c: INKV }));
+    it.push(L('torn', 'Ví dụ', 40, 372, { left: true, h: 36, c: '#B7CBE0' }), P('pCream', 32, 404, 530, 262));
+    const EX = [['虽然今天很忙，但是我还是去健身了。', 'Suīrán jīntiān hěn máng, dànshì wǒ háishi qù jiànshēn le.', 'Mặc dù hôm nay rất bận, nhưng tôi vẫn đi tập thể dục.'],
+      ['虽然下雨了，但是比赛还是准时开始。', 'Suīrán xià yǔ le, dànshì bǐsài háishi zhǔnshí kāishǐ.', 'Mặc dù trời mưa, nhưng trận đấu vẫn bắt đầu đúng giờ.'],
+      ['虽然这本书有点儿难，但是很有意思。', 'Suīrán zhè běn shū yǒudiǎnr nán, dànshì hěn yǒu yìsi.', 'Cuốn sách này tuy hơi khó, nhưng rất thú vị.']];
+    EX.forEach(([z, p, v], i) => {
+      const y = 426 + i * 78;
+      it.push(Circ(66, y + 12, 12, BR, 1), T(String(i + 1), 56, y + 3, 20, 14, { b: true, c: BR, al: 'c' }),
+        T(z, 90, y, 450, 16, { c: INKV }), T(p, 90, y + 24, 450, 12, { hand: true, c: SAGE }), T(v, 90, y + 42, 450, 13, { hand: true, c: INKV }));
+      if (i < 2) it.push(Ln(90, y + 68, 540, y + 68, LN, 0.7));
+    });
+    it.push(L('torn', 'Lưu ý', 40, 684, { left: true, h: 36, c: '#EBB7AE' }), P('pCream', 32, 716, 264, 104),
+      T('• 虽然 đứng trước hoặc sau chủ ngữ.', 48, 736, 240, 13, { hand: true, c: INKV }), T('• 但是 thay được bằng 可是 / 不过.', 48, 766, 240, 13, { hand: true, c: INKV }));
+    it.push(L('torn', 'Mở rộng', 312, 684, { left: true, h: 36, c: '#B7CBE0' }), P('pKraft', 304, 716, 258, 104),
+      T('• 虽然…却… (却 sau chủ ngữ vế 2)', 318, 736, 236, 13, { hand: true, c: INKV }), T('• 尽管…但是… (trang trọng hơn)', 318, 766, 236, 13, { hand: true, c: INKV }));
+    it.push(V('teapot', 552, 380, 64));
+    return { tpl: 'grid', paper: 'cream', items: it };
+  } },
+  { k: 'vvocab', n: 'Sổ từ vựng', ico: '📒', v: 1, make() {
+    const it = [V('euca', 70, 56, 96), L('oldtitle', 'TỪ VỰNG', 280, 26, { h: 64 }), L('seal', '生词', 452, 42, { h: 38 }),
+      L('tornolive', 'Bài: ______', 297, 102, { h: 34 }), K('vLeafTape', 297, 160, 1.2)];
+    it.push(P('pCream', 34, 222, 527, 420));
+    const cols = [[48, 'Chữ Hán'], [176, 'Pinyin'], [312, 'Nghĩa']];
+    cols.forEach(([x, t]) => it.push(L('tornk', t, x, 184, { left: true, h: 32 })));
+    it.push(...rows(44, 551, 270, 36, 11, LN));
+    [170, 306].forEach(x => it.push(Ln(x, 232, x, 630, LN, 0.8)));
+    it.push(T('风景', 50, 238, 116, 22, { b: true, c: INKV }), T('fēngjǐng', 178, 242, 124, 16, { hand: true, c: SAGE }), T('phong cảnh', 314, 242, 236, 16, { hand: true, c: INKV }));
+    // câu ví dụ trên mẩu giấy báo
+    it.push(L('torn', 'Câu ví dụ', 40, 660, { left: true, h: 34 }), P('pYellow', 34, 698, 390, 108),
+      T('这里的风景很美。', 60, 716, 340, 18, { c: INKV }), T('Zhèlǐ de fēngjǐng hěn měi.', 60, 742, 340, 13, { hand: true, c: SAGE }), T('Phong cảnh ở đây rất đẹp.', 60, 762, 340, 13, { hand: true, c: INKV }),
+      V('stampLand', 496, 744, 92));
+    it.push(V('washiFloral', 520, 228, 80));
+    return { tpl: 'grid', paper: 'cream', items: it };
+  } },
+  { k: 'vgram', n: 'Ghi chú ngữ pháp', ico: '🖋️', v: 1, make() {
+    const it = [L('oldtitle', 'NGỮ PHÁP', 270, 26, { h: 64 }), L('seal', '语法', 432, 42, { h: 38 }), V('lavender', 530, 76, 104), V('clip', 62, 58, 56),
+      L('tornolive', '除了……以外', 297, 104, { h: 36 })];
+    // hai cách dùng, mỗi cách một khung
+    const blk = (y, tag, form, mean, zh, py, vi) => {
+      it.push(L('tornk', tag, 40, y, { left: true, h: 32 }), P(tag === 'Bổ sung' ? 'pBlue' : 'pPink', 34, y + 36, 527, 160),
+        T(form, 58, y + 54, 480, 16, { b: true, c: INKV }), T(mean, 58, y + 80, 480, 14, { hand: true, c: SAGE }), Ln(58, y + 104, 537, y + 104, LN, 0.8),
+        T(zh, 58, y + 116, 480, 18, { c: INKV }), T(py, 58, y + 142, 480, 13, { hand: true, c: SAGE }), T(vi, 58, y + 162, 480, 13, { hand: true, c: INKV }));
+    };
+    blk(160, 'Bổ sung', '除了 A 以外，(主语) 还 / 也 + B', '= Ngoài A ra, còn (cả) B nữa', '除了汉语以外，我还学英语。', 'Chúle Hànyǔ yǐwài, wǒ hái xué Yīngyǔ.', 'Ngoài tiếng Trung ra, tôi còn học tiếng Anh.');
+    blk(370, 'Loại trừ', '除了 A 以外，(主语) 都 + B', '= Trừ A ra, (những người/cái khác) đều B', '除了他以外，我们都去了。', 'Chúle tā yǐwài, wǒmen dōu qù le.', 'Trừ anh ấy ra, chúng tôi đều đi rồi.');
+    it.push(P('vCloud', 300, 590, 250, 120), T('还 / 也 → thêm vào', 336, 628, 190, 14, { hand: true, c: INKV, b: true }), T('都 → trừ ra', 336, 652, 190, 14, { hand: true, c: INKV, b: true }),
+      L('torn', 'Tự đặt câu', 40, 592, { left: true, h: 34 }), ...rows(44, 280, 664, 34, 3, LN),
+      K('vArrow', 268, 628, 0.6), V('books', 92, 772, 112), K('vPostmark', 470, 792, 0.85));
+    it.push(V('bamboo', 535, 600, 90));
+    return { tpl: 'grid', paper: 'cream', items: it };
+  } },
+  { k: 'vdiary', n: 'Nhật ký', ico: '🕯️', v: 1, make() {
+    const it = [V('peony', 64, 70, 104), L('oldtitle', 'NHẬT KÝ', 270, 26, { h: 64 }), L('seal', '日记', 420, 42, { h: 38 }),
+      K('vTicket', 515, 58, 0.95), L('tornolive', 'Ngày ___ tháng ___', 297, 104, { h: 34 })];
+    it.push(P('pPink', 34, 156, 340, 110), T('今天我很开心。', 62, 176, 290, 20, { c: INKV }), T('Jīntiān wǒ hěn kāixīn.', 62, 206, 290, 13, { hand: true, c: SAGE }), T('Hôm nay tôi rất vui.', 62, 226, 290, 13, { hand: true, c: INKV }),
+      V('polaroid', 470, 206, 124), T('dán ảnh', 430, 274, 80, 12, { hand: true, c: SAGE }));
+    it.push(P('pCream', 34, 330, 527, 336), L('torn', 'Hôm nay', 40, 300, { left: true, h: 38 }), ...rows(56, 539, 380, 34, 8, LN));
+    it.push(P('pTeal', 34, 714, 320, 96), L('tornk', 'Từ mới hôm nay', 40, 690, { left: true, h: 38 }), ...rows(52, 336, 768, 30, 2, LN),
+      V('fern', 520, 770, 96), K('vEmph', 360, 726, 0.9));
+    it.push(V('teapot', 520, 690, 74));
+    return { tpl: 'lined', paper: 'cream', items: it };
+  } },
+  { k: 'vradical', n: 'Bộ thủ', ico: '🏮', v: 1, make() {
+    const it = [V('euca', 70, 56, 96), L('oldtitle', 'BỘ THỦ', 270, 26, { h: 64 }), L('seal', '部首', 410, 42, { h: 38 }), V('stampLotus', 532, 66, 84),
+      L('tornolive', 'Nhớ bộ · đoán nghĩa', 297, 104, { h: 34 })];
+    const R = [['氵', 'Chấm thủy', 'nước', [['河', 'hé', 'sông'], ['海', 'hǎi', 'biển']]],
+      ['木', 'Mộc', 'cây, gỗ', [['林', 'lín', 'rừng'], ['树', 'shù', 'cây']]],
+      ['口', 'Khẩu', 'miệng', [['吃', 'chī', 'ăn'], ['喝', 'hē', 'uống']]],
+      ['亻', 'Nhân đứng', 'người', [['你', 'nǐ', 'bạn'], ['他', 'tā', 'anh ấy']]],
+      ['女', 'Nữ', 'phụ nữ', [['妈', 'mā', 'mẹ'], ['姐', 'jiě', 'chị']]],
+      ['忄', 'Tâm đứng', 'lòng, tim', [['忙', 'máng', 'bận'], ['怕', 'pà', 'sợ']]]];
+    R.forEach(([r, nm, mn, ex], i) => {
+      const x = 40 + (i % 2) * 265, y = 160 + Math.floor(i / 2) * 196;
+      it.push(P(['pBlue', 'pPink', 'pYellow', 'pTeal', 'pCream', 'pKraft'][i], x - 4, y - 4, 258, 188), Circ(x + 50, y + 48, 32, '#B5523B', 1.4), T(r, x + 20, y + 24, 60, 44, { c: '#B5523B', b: true, al: 'c' }),
+        T(nm, x + 96, y + 24, 146, 17, { b: true, c: INKV }), T(mn, x + 96, y + 50, 146, 14, { hand: true, c: SAGE }), Ln(x + 14, y + 94, x + 236, y + 94, LN, 0.8));
+      ex.forEach(([z, p, v], j) => { const yy = y + 104 + j * 36; it.push(T(z, x + 18, yy, 40, 24, { c: INKV }), T(p + ' · ' + v, x + 60, yy + 6, 180, 14, { hand: true, c: INKV })); });
+    });
+    it.push(V('books', 96, 772, 112), K('vPostmark', 470, 792, 0.85));
+    it.push(V('brush', 300, 790, 96), V('lantern', 48, 120, 60));
+    return { tpl: 'grid', paper: 'cream', items: it };
+  } },
+  { k: 'vidiom', n: 'Thành ngữ', ico: '🎐', v: 1, make() {
+    const it = [V('clip', 62, 58, 56), L('oldtitle', 'THÀNH NGỮ', 270, 26, { h: 64 }), L('seal', '成语', 440, 42, { h: 38 }), V('daisy', 536, 74, 104),
+      L('tornolive', 'Mỗi tuần một câu', 297, 104, { h: 34 })];
+    const I = [['一举两得', 'yī jǔ liǎng dé', 'Một công đôi việc'], ['熟能生巧', 'shú néng shēng qiǎo', 'Quen tay hay việc'],
+      ['半途而废', 'bàn tú ér fèi', 'Bỏ dở giữa chừng'], ['马马虎虎', 'mǎmǎhūhū', 'Qua loa; tàm tạm']];
+    I.forEach(([z, p, v], i) => {
+      const y = 160 + i * 128;
+      it.push(P(['pBlue', 'pPink', 'pYellow', 'pTeal'][i], 34, y, 527, 112), T(z, 66, y + 22, 210, 30, { c: INKV, b: true }),
+        T(p, 300, y + 26, 240, 15, { hand: true, c: SAGE }), T(v, 300, y + 52, 240, 15, { hand: true, c: INKV, b: true }));
+    });
+    it.push(L('torn', 'Câu của tôi', 40, 682, { left: true, h: 34 }), ...rows(44, 400, 752, 34, 2, LN), V('fern', 500, 760, 96));
+    it.push(V('fan', 300, 790, 110), V('lantern', 548, 140, 56));
+    return { tpl: 'grid', paper: 'cream', items: it };
+  } },
+  { k: 'vlisten', n: 'Luyện nghe', ico: '🎧', v: 1, make() {
+    const it = [V('baby', 74, 62, 92), L('oldtitle', 'LUYỆN NGHE', 280, 26, { h: 64 }), L('seal', '听力', 452, 42, { h: 38 }),
+      L('tornolive', 'Bài nghe số ___', 297, 104, { h: 34 })];
+    it.push(L('tornk', 'Nghe mấy lần?', 40, 164, { left: true, h: 32 }));
+    ['Lần 1', 'Lần 2', 'Lần 3'].forEach((t, i) => it.push(Box(234 + i * 104, 168, 18, 18, BR, 1.1, 3), T(t, 260 + i * 104, 169, 70, 14, { hand: true, c: INKV })));
+    it.push(L('torn', 'Từ khoá nghe được', 40, 222, { left: true, h: 34 }), P('vGrid', 36, 264, 250, 210),
+      P('pCream', 304, 260, 258, 218), L('torn', 'Ý chính', 312, 222, { left: true, h: 34 }), ...rows(318, 546, 306, 32, 5, LN));
+    it.push(P('vCloud', 56, 500, 484, 210), L('torn', 'Câu chưa nghe rõ', 297, 490, { h: 34 }));
+    for (let i = 0; i < 3; i++) { const y = 572 + i * 36; it.push(T('?', 130, y - 16, 20, 16, { c: BR, b: true }), Ln(150, y, 450, y, LN, 0.8)); }
+    it.push(K('vTicket', 104, 786, 0.95), V('euca', 520, 778, 96));
+    it.push(V('washiGing', 252, 268, 76), V('mush', 300, 790, 84));
+    return { tpl: 'grid', paper: 'cream', items: it };
+  } },
+  { k: 'vweek', n: 'Kế hoạch tuần', ico: '🗓️', v: 1, make() {
+    const it = [V('fern', 70, 56, 96), L('oldtitle', 'KẾ HOẠCH TUẦN', 297, 26, { h: 64 }), V('stampLand', 534, 66, 84),
+      L('tornolive', 'Tuần ___ · tháng ___', 297, 104, { h: 34 })];
+    const D = [['Thứ Hai', '星期一'], ['Thứ Ba', '星期二'], ['Thứ Tư', '星期三'], ['Thứ Năm', '星期四'], ['Thứ Sáu', '星期五'], ['Thứ Bảy', '星期六'], ['Chủ Nhật', '星期日']];
+    D.forEach(([v, z], i) => {
+      const x = 40 + (i % 2) * 265, y = 156 + Math.floor(i / 2) * 154;
+      it.push(P(['pBlue', 'pPink', 'pYellow', 'pTeal', 'pCream', 'pKraft', 'pGrid'][i], x - 4, y - 4, 258, 148), L(i % 2 ? 'tornk' : 'torn', v, x + 12, y + 10, { left: true, h: 30 }), T(z, x + 160, y + 16, 80, 13, { c: SAGE, al: 'r' }),
+        ...rows(x + 14, x + 236, y + 76, 28, 3, LN));
+    });
+    it.push(P('vCloud', 300, 616, 260, 146), T('Mục tiêu tuần', 330, 650, 200, 16, { hand: true, b: true, c: INKV }), Ln(340, 690, 520, 690, LN, 0.8), Ln(340, 720, 520, 720, LN, 0.8),
+      K('vPostmark', 140, 800, 0.8), V('fern', 520, 796, 96));
+    it.push(V('moon', 60, 120, 58));
+    return { tpl: 'dots', paper: 'cream', items: it };
   } }
 ];
 
 /** tạo trang theo mẫu: đo nhãn sau khi phông đã tải để chiều rộng đúng */
 export async function buildBujo(k) {
   const B = BUJO.find(x => x.k === k); if (!B) return null;
-  const first = B.make();
-  await Promise.race([Promise.all(first.items.filter(x => x.lb).map(x => want(ST[x.st].f(x.h), x.lb))), new Promise(r => setTimeout(r, 2500))]);
-  const pg = B.make();
-  return { tpl: pg.tpl, paper: 'white', w: PW, h: PH, opt: {}, items: pg.items, name: B.n };
+  vi = 0; const first = B.make();
+  await Promise.race([Promise.all(first.items.filter(x => x.lb).map(x => want(fontFor(x.st, x.h, x.lb), x.lb))), new Promise(r => setTimeout(r, 2500))]);
+  vi = 0; const pg = B.make();
+  return { tpl: pg.tpl, paper: pg.paper || 'white', w: PW, h: PH, opt: {}, items: pg.items, name: B.n };
+}
+
+/* ===================== Sổ học từ tài liệu Ôn thi (Bánh Mì) ===================== */
+// doc = { name, lessons:[{ n, zh, vi, py?, sub?, texts:[{zh,vi,pairs}], vocab:[[zh,py,loai,nghia]], notes:[[t,giai]], grammar:[{title,f,note,ex,warn}], ex:[{no,h,hv,items}] }] }
+// Mỗi phần (mở bài, từ mới, bài khóa, ngữ pháp, bài tập, đáp án) có bố cục riêng; nền trang vẽ tay (ChatGPT) + màu + sticker bốc ngẫu nhiên mỗi lần tạo.
+const PBG = [
+  { k: 'sakura', acc: '#B84D6E', pc: [312, 128] },
+  { k: 'hydra', acc: '#3F5E9A', pc: [300, 124] },
+  { k: 'meadow', acc: '#4E7340', pc: [310, 124] },
+  { k: 'lemon', acc: '#9A6A12', pc: [288, 126] }
+];
+const pbgSrc = k => 'img/pbg/' + k + '.webp';
+const PANELS = ['pBlue', 'pPink', 'pYellow', 'pTeal'];
+const FLOW = ['hydra', 'peony', 'sakura', 'lavender', 'daisy', 'rose', 'baby', 'butter', 'books', 'coffee', 'teapot', 'tag', 'stampLotus', 'stampLand', 'moon', 'camera', 'bow', 'notebook', 'clock', 'boba', 'globe', 'lamp', 'fan', 'lantern'];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// vùng viết trên tờ giấy kem đặt giữa trang (nền hoa lá chừa ra ở viền)
+const X0 = 92, XW = 411, TOP = 214, BOT = 708;
+const hTxt = it => textH(it);
+const short = (s, n) => (s = String(s || '')).length > n ? s.slice(0, n - 1) + '…' : s;
+function hocPages(doc, ctx) {
+  const pages = [], th = ctx.th, pan = ctx.pan, stk = ctx.stk, paperK = ctx.paper;
+  let pg = null, y = 0, sec = '', les = null, si = -1, cur = th[0], sk = 0;
+  const nextStk = () => stk[sk++ % stk.length];
+  function page(name, newSec, plain) {
+    if (newSec || si < 0) si++;
+    cur = th[si % th.length];
+    if (plain) { // trang luyện viết: lưới ô 田 phủ cả trang
+      pg = { id: id().replace('bj', 'pg'), tpl: 'tian', paper: 'cream', w: PW, h: PH, opt: {}, items: [], name }; pages.push(pg);
+      pg.items.push(L('torn', sec, 44, 18, { left: true, h: 36, c: '#E8D3AE' }), V(nextStk(), 548, 40, 58));
+      y = 80; return pg;
+    }
+    pg = { id: id().replace('bj', 'pg'), tpl: 'blank', paper: 'cream', w: PW, h: PH, opt: { art: pbgSrc(cur.k) }, items: [], name }; pages.push(pg);
+    pg.items.push(P(paperK, X0 - 24, TOP - 22, XW + 48, BOT - TOP + 48));
+    const [cx, cy] = cur.pc;
+    pg.items.push(T(sec, cx - 115, cy - 20, 230, 19, { b: true, c: cur.acc, al: 'c' }));
+    if (les) pg.items.push(T(short(les.zh + (les.vi ? ' · ' + les.vi : ''), 34), cx - 115, cy + 6, 230, 11, { hand: true, c: SAGE, al: 'c' }));
+    y = TOP; return pg;
+  }
+  const need = h => { if (!pg || y + h > BOT) page(pg ? pg.name : sec, false); };
+  // khối chữ, có thể có nền giấy xé
+  function block(parts, bg, pad = 12, gap = 6) {
+    let hh = pad; const its = parts.map(p => { const it = T(p.v, X0 + pad + (p.ind || 0), 0, XW - pad * 2 - (p.ind || 0), p.s, p); it._h = hTxt(it); hh += it._h + (p.g ?? gap); return it; }); hh += pad - gap;
+    if (hh > BOT - TOP) { its.forEach((it, k) => { need(it._h + gap); it.y = y; delete it._h; pg.items.push(it); y += hTxt(it) + (parts[k].g ?? gap); }); y += 8; return; }
+    need(hh); if (bg) pg.items.push(P(bg, X0 - 4, y - 3, XW + 8, hh + 6));
+    let yy = y + pad; its.forEach((it, k) => { it.y = yy; yy += it._h + (parts[k].g ?? gap); delete it._h; pg.items.push(it); }); y += hh + 12;
+  }
+  const head = (txt, st = 'tornolive') => { need(60); pg.items.push(L(st, short(txt, 40), X0 - 2, y, { left: true, h: 32 })); y += 44; };
+  const answers = [];
+  for (const l of doc.lessons) {
+    les = l;
+    // 1) mở bài
+    sec = 'Bài ' + l.n; page(`Bài ${l.n} · Mở bài`, true);
+    const s1 = nextStk(), s2 = nextStk();
+    pg.items.push(T(l.zh, X0, TOP + 6, XW, 38, { b: true, c: INKV, al: 'c' }));
+    let oy = TOP + 6 + hTxt(pg.items[pg.items.length - 1]) + 6;
+    { const t2 = T(((l.py ? l.py + ' · ' : '') + (l.vi || '')).trim(), X0, oy, XW, 16, { hand: true, c: SAGE, al: 'c' }); pg.items.push(t2); oy += hTxt(t2) + 8; }
+    if (l.sub) { pg.items.push(T(l.sub, X0, oy, XW, 11, { c: BR, al: 'c' })); oy += 20; }
+    const goals = [(l.vocab || []).length && `Thuộc ${l.vocab.length} từ mới`, (l.texts || []).length && 'Đọc hiểu bài khóa', (l.grammar || []).length && `Nắm ${l.grammar.length} điểm ngữ pháp`, (l.notes || []).length && 'Nhớ các chú thích', (l.ex || []).length && 'Làm hết bài tập', 'Ôn lại sau 3 ngày'].filter(Boolean);
+    oy += 14; const gh = 30 + goals.length * 32;
+    pg.items.push(P(pan[0], X0 - 4, oy, XW + 8, gh), L('torn', 'Mục tiêu', X0 + 6, oy - 14, { left: true, h: 32, c: '#F1E3C4' }));
+    goals.forEach((g, i) => { const yy = oy + 28 + i * 32; pg.items.push(Box(X0 + 18, yy, 15, 15, BR, 1.1, 3), T(g, X0 + 44, yy - 1, XW - 60, 14, { hand: true, c: INKV })); });
+    oy += gh + 30;
+    if (BOT - oy > 70) pg.items.push(L('tornk', 'Ghi chú', X0 + 6, oy - 14, { left: true, h: 30 }), ...rows(X0 + 12, X0 + XW - 12, oy + 34, 30, Math.floor((BOT - oy - 30) / 30), LN));
+    pg.items.push(V(s1, X0 + XW - 10, TOP + 26, 66), V(s2, X0 + 14, TOP + 30, 56));
+    // 2) từ mới
+    if ((l.vocab || []).length) {
+      sec = 'Từ mới 生词'; page(`Bài ${l.n} · Từ mới`, true);
+      const C = [X0 + 4, X0 + 104, X0 + 214], CW = [96, 106, XW - 218];
+      const hdr = () => { ['Chữ Hán', 'Pinyin', 'Nghĩa'].forEach((t, i) => pg.items.push(T(t, C[i], y, CW[i], 12, { b: true, c: cur.acc }))); y += 20; pg.items.push(Ln(X0, y, X0 + XW, y, BR, 1)); y += 6; };
+      hdr(); let k = 0;
+      for (const v of l.vocab) {
+        const a = T(v[0], C[0], 0, CW[0], 19, { b: true, c: INKV }), b = T(v[1], C[1], 0, CW[1], 13.5, { hand: true, c: SAGE }), c = T(v[3] + (v[2] ? ' (' + v[2] + ')' : ''), C[2], 0, CW[2], 13, { hand: true, c: INKV });
+        const hh = Math.max(hTxt(a), hTxt(b) + 3, hTxt(c) + 3) + 10;
+        if (y + hh > BOT) { page(pg.name, false); hdr(); }
+        if (k++ % 2 === 0) pg.items.push(P(pan[1], X0 - 2, y - 3, XW + 4, hh));
+        a.y = y; b.y = y + 4; c.y = y + 4; pg.items.push(a, b, c); y += hh;
+      }
+      sec = 'Luyện viết'; page(`Bài ${l.n} · Luyện viết`, false, true);
+      pg.items.push(T('Viết mỗi từ mới vài lần vào ô 田 ✍️', 200, 28, 300, 12, { hand: true, c: SAGE }));
+    }
+    // 3) bài khóa: mỗi đoạn một mảnh giấy màu, dịch bên dưới
+    for (const t of l.texts || []) {
+      sec = 'Bài khóa 课文'; page(`Bài ${l.n} · ${short(t.vi || 'Bài khóa', 24)}`, true);
+      if (t.zh && t.zh !== '课文') { const it = T(t.zh + (t.vi ? '  ·  ' + t.vi : ''), X0, y, XW, 15, { b: true, c: cur.acc }); pg.items.push(it); y += hTxt(it) + 12; }
+      t.pairs.forEach((p, i) => block([{ v: p[0], s: 15.5, c: INKV, g: 5 }, { v: p[1], s: 12.5, hand: true, c: SAGE }], pan[i % pan.length], 12));
+    }
+    // 4) chú thích + ngữ pháp
+    if ((l.notes || []).length || (l.grammar || []).length) {
+      sec = (l.grammar || []).length ? 'Ngữ pháp 语法' : 'Chú thích 注释'; page(`Bài ${l.n} · ${sec}`, true);
+      if ((l.notes || []).length) { head('Chú thích', 'tornk'); l.notes.forEach(nt => block([{ v: '✦ ' + nt[0], s: 14.5, b: true, c: INKV, g: 3 }, { v: nt[1], s: 12.5, hand: true, c: INKV, ind: 14 }], null, 2, 4)); y += 6; }
+      (l.grammar || []).forEach((g, gi) => {
+        need(110); head(`${gi + 1}. ${g.title}`, 'tornolive');
+        if ((g.f || []).length) block(g.f.map(f => ({ v: '• ' + f, s: 13.5, b: true, c: INKV })), pan[2], 12);
+        if (g.note) block([{ v: g.note, s: 12.5, hand: true, c: INKV }], null, 2);
+        if ((g.ex || []).length) block(g.ex.flatMap(e => [{ v: e[0], s: 15, c: INKV, g: 2 }, { v: e[1], s: 12, hand: true, c: SAGE, g: 9 }]), pan[3], 12);
+        if ((g.warn || []).length) block(g.warn.map(w => ({ v: '⚠ ' + w, s: 12.5, hand: true, c: '#A0522D' })), 'pYellow', 12);
+      });
+    }
+    // 5) bài tập (đáp án dồn về cuối sổ)
+    if ((l.ex || []).length) {
+      sec = 'Bài tập 练习'; page(`Bài ${l.n} · Bài tập`, true);
+      const ans = [];
+      l.ex.forEach(e => {
+        block([{ v: `（${e.no}）${e.h}`, s: 13.5, b: true, c: INKV, g: 3 }, { v: e.hv || '', s: 12, hand: true, c: SAGE }], pan[(ans.length + 1) % pan.length], 10);
+        const a = [];
+        e.items.forEach((it, i) => {
+          const no = (i + 1) + '. ';
+          if (it.t === 'mc') {
+            const o = it.o.map((x, k) => '○ ' + 'ABCD'[k] + '. ' + x), mx = Math.max(...o.map(x => x.length)), tot = o.join('').length;
+            const v = mx > 15 ? o.join('\n') : tot > 24 ? [o.slice(0, 2).join('      '), o.slice(2).join('      ')].filter(Boolean).join('\n') : o.join('      ');
+            block([{ v: no + (it.q || ''), s: 14.5, c: INKV, g: 4 }, { v, s: 13, c: INKV, ind: 16 }], null, 2, 4); a.push(no + 'ABCD'[it.a]);
+          } else if (it.t === 'tf') { block([{ v: no + it.q, s: 14.5, c: INKV, g: 4 }, { v: '○ Đúng      ○ Sai', s: 13, hand: true, c: SAGE, ind: 16 }], null, 2, 4); a.push(no + (it.a ? 'Đúng' : 'Sai')); }
+          else if (it.t === 'op') { block(it.q.map(q => ({ v: q, s: 14.5, c: INKV })), null, 2, 6); a.push(no + it.a.join(' / ')); }
+          else if (it.t === 'cz') { block([{ v: no + it.z.map((z, k) => k % 2 ? '（＿＿＿＿）' : z).join(''), s: 14.5, c: INKV, g: 4 }, { v: it.v || '', s: 12, hand: true, c: SAGE, ind: 16 }], null, 2, 4); a.push(no + it.z.filter((_, k) => k % 2).join(' · ')); }
+        });
+        ans.push(`（${e.no}）  ` + a.join('    '));
+      });
+      answers.push([l, ans]);
+    }
+  }
+  if (answers.length) {
+    les = null; sec = 'Đáp án 答案'; page('Đáp án', true);
+    answers.forEach(([l, ans]) => { head(`Bài ${l.n} · ${l.zh}`, 'tornk'); block(ans.map(a => ({ v: a, s: 12.5, c: INKV, g: 7 })), pan[0], 12); });
+  }
+  return pages;
+}
+/** dựng sổ học: mục lục (có liên kết) + các trang */
+export async function buildHoc(doc) {
+  const fonts = ['torn', 'tornk', 'tornolive'].map(st => want(fontFor(st, 40, 'Bài Ôn'), 'Bài Ôn 课文'));
+  await Promise.race([Promise.all(fonts), new Promise(r => setTimeout(r, 2500))]);
+  const ctx = { th: shuffle(PBG), pan: shuffle(PANELS), stk: shuffle(FLOW), paper: Math.random() < 0.5 ? 'pCream' : 'pGrid' };
+  vi = 0; const pages = hocPages(doc, ctx);
+  const seen = new Set(), firsts = pages.filter(p => !seen.has(p.name) && seen.add(p.name));
+  const PER = 16, nToc = Math.max(1, Math.ceil(firsts.length / PER)), tocs = [];
+  for (let t = 0; t < nToc; t++) {
+    const c = ctx.th[(t + 1) % ctx.th.length], [cx, cy] = c.pc;
+    const toc = { id: id().replace('bj', 'pg'), tpl: 'blank', paper: 'cream', w: PW, h: PH, opt: { art: pbgSrc(c.k) }, name: nToc > 1 ? 'Mục lục ' + (t + 1) : 'Mục lục', items: [] };
+    toc.items.push(P(ctx.paper, X0 - 24, TOP - 22, XW + 48, BOT - TOP + 48), T('Mục lục', cx - 115, cy - 20, 230, 20, { b: true, c: c.acc, al: 'c' }), T(short(doc.name, 36), cx - 115, cy + 6, 230, 11, { hand: true, c: SAGE, al: 'c' }));
+    firsts.slice(t * PER, t * PER + PER).forEach((p, k) => toc.items.push({ id: id(), t: 'ln', r: 1, x: X0, y: TOP + 6 + k * 29, w: XW, h: 26, to: p.id, tx: p.name, n: pages.indexOf(p) + nToc + 1 }));
+    tocs.push(toc);
+  }
+  return [...tocs, ...pages];
 }
