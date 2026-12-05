@@ -54,9 +54,15 @@ function smoothPressure(pts) {
   for (let i = 0; i < n; i++) if (pts[i][2] > 0.08) { last = pts[i][2]; break; }
   if (!last) { pts.forEach(p => { p[2] = 0.5; }); return; }
   for (let i = 0; i < n; i++) { if (pts[i][2] > 0.08) last = pts[i][2]; else pts[i][2] = last; }
-  const k = 0.35;
+  // trung vị 5 điểm: bỏ gai nhiễu đơn lẻ
+  const raw = pts.map(p => p[2]);
+  for (let i = 0; i < n; i++) { const w = raw.slice(Math.max(0, i - 2), i + 3).sort((a, b) => a - b); pts[i][2] = w[w.length >> 1]; }
+  // làm mượt 2 chiều
+  const k = 0.22;
   for (let i = 1; i < n; i++) pts[i][2] = pts[i - 1][2] + (pts[i][2] - pts[i - 1][2]) * k;
   for (let i = n - 2; i >= 0; i--) pts[i][2] = pts[i + 1][2] + (pts[i][2] - pts[i + 1][2]) * k;
+  // không để nét quá mảnh giữa chừng
+  for (let i = 0; i < n; i++) pts[i][2] = 0.28 + 0.72 * pts[i][2];
 }
 function polyPath(o) {
   const p = new Path2D(); const n = o.length;
