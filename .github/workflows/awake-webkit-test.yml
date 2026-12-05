@@ -1,0 +1,23 @@
+name: Kiểm tra giữ màn hình sáng (WebKit + Chromium)
+on:
+  workflow_dispatch:
+  push:
+    branches: [awake-test]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: {browser: [webkit, chromium]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - run: npm i --no-save playwright && npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Run
+        run: |
+          mkdir -p /tmp/srv && ln -s "$PWD" /tmp/srv/Pinyin
+          (cd /tmp/srv && python3 -m http.server 8765 >/dev/null 2>&1 &)
+          sleep 2
+          BROWSER=${{ matrix.browser }} node tools/awake/test.cjs

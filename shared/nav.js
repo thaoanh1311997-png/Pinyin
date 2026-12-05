@@ -269,6 +269,8 @@
     if (tv.d !== today) tv = { d: today };
     if (cur.id !== 'home') { tv[cur.id] = 1; localStorage.setItem('bm.today', JSON.stringify(tv)); }
   } catch (e) {}
+  // giữ màn hình sáng khi đang nghe (shared/awake.js)
+  if (!window.BMAwake) { var aw = document.createElement('script'); aw.src = BASE + 'shared/awake.js?v=1'; aw.async = true; document.head.appendChild(aw); }
 })();
 
 /* ---------- nút góc: tra từ nhanh + hỏi đáp (shared/hoi.js) ---------- */
