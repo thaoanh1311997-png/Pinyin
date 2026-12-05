@@ -75,3 +75,4 @@ export function artUrl(k) {
   u = "url('data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${a.svg}</svg>`).replace(/'/g, '%27') + "')";
   URI.set(k, u); return u;
 }
+export const DRAW = { heart, star, spark, daisy, blossom, cloud, strawberry, lemon, cherry, planet, tulip, boba, lantern, panda, bamboo, whale, cat, bunny, melon, sunflower, mushroom, leaf, flake, icecream, donut, avocado, pencil, palm };

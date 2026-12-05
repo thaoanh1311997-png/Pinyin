@@ -2,11 +2,13 @@
 import { drawPaper, PAPERS, FONT } from './tpl.js';
 import { drawStroke, bboxP } from './ink.js';
 import * as S from './store.js';
+import { drawLabel, doodleUrl, setFontReady, fontsFor, HAND } from './deco.js';
 
 /* ---------- ảnh / file ---------- */
 const IMG = new Map(); // id → {img, p}
 let onReady = () => {};
 export function setOnReady(f) { onReady = f; }
+setFontReady(() => onReady());
 export function imageOf(fileId) {
   let e = IMG.get(fileId);
   if (e) return e.img;
@@ -26,7 +28,7 @@ export function builtin(src) {
   let e = BUILTIN.get(src);
   if (e) return e.ok ? e.img : null;
   e = { img: new Image(), ok: false }; BUILTIN.set(src, e);
-  e.img.onload = () => { e.ok = true; onReady(); }; e.img.src = src;
+  e.img.onload = () => { e.ok = true; onReady(); }; e.img.src = src.startsWith('deco:') ? doodleUrl(src.slice(5)) : src;
   return null;
 }
 
@@ -109,10 +111,11 @@ export const AU_W = 92, AU_H = 30;
 /* ---------- chữ đánh máy ---------- */
 const TL = new WeakMap(); let mctx = null;
 export const TFONT = '"Be Vietnam Pro", "Noto Sans SC", "PingFang SC", system-ui, sans-serif';
+export function tfont(it) { return it.ff === 'hand' ? HAND : TFONT; }
 function measure() { if (!mctx) mctx = document.createElement('canvas').getContext('2d'); return mctx; }
 export function textLines(it) {
   let L = TL.get(it); if (L) return L;
-  const c = measure(); c.font = (it.b ? '700 ' : '500 ') + it.s + 'px ' + TFONT;
+  const c = measure(); c.font = (it.b ? '700 ' : '500 ') + it.s + 'px ' + tfont(it);
   L = [];
   String(it.v || '').split('\n').forEach(par => {
     if (!par) { L.push(''); return; }
@@ -212,11 +215,7 @@ function drawSticker(c, it) {
     c.font = (it.h * 0.86) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(it.e, it.x + it.w / 2, it.y + it.h / 2 + it.h * 0.04); return;
   }
-  if (it.lb) {
-    rr(c, it.x, it.y, it.w, it.h, it.h / 2); c.fillStyle = it.c || '#FF7AA2'; c.fill();
-    c.fillStyle = '#fff'; c.font = '900 ' + (it.h * 0.48) + 'px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(it.lb, it.x + it.w / 2, it.y + it.h / 2 + 0.5); return;
-  }
+  if (it.lb) { drawLabel(c, it); return; }
   if (it.src) { const im = builtin(it.src); if (im) c.drawImage(im, it.x, it.y, it.w, it.h); }
 }
 
@@ -240,8 +239,9 @@ export function drawPage(c, pg, o = {}) {
 export function drawItem(c, it, dark, o = {}) {
   if (it.t === 's') drawStroke(c, it, dark);
   else if (it.t === 'x') {
-    c.fillStyle = it.c || '#1F2A44'; c.font = (it.b ? '700 ' : '500 ') + it.s + 'px ' + TFONT; c.textAlign = 'left'; c.textBaseline = 'top';
-    textLines(it).forEach((l, i) => c.fillText(l, it.x, it.y + i * it.s * 1.35 + it.s * 0.12));
+    c.fillStyle = it.c || '#1F2A44'; c.font = (it.b ? '700 ' : '500 ') + it.s + 'px ' + tfont(it); c.textAlign = it.al === 'c' ? 'center' : it.al === 'r' ? 'right' : 'left'; c.textBaseline = 'top';
+    const ax = it.al === 'c' ? it.x + it.w / 2 : it.al === 'r' ? it.x + it.w : it.x;
+    textLines(it).forEach((l, i) => c.fillText(l, ax, it.y + i * it.s * 1.35 + it.s * 0.12));
   } else if (it.t === 'i') {
     const im = imageOf(it.f);
     if (im) c.drawImage(im, it.x, it.y, it.w, it.h);
@@ -256,6 +256,7 @@ export function drawItem(c, it, dark, o = {}) {
 export async function renderPageCanvas(pg, sc, wait) {
   if (wait && pg.bg) { try { await renderPdfPage(pg.bg, pg, sc); } catch (e) { /* PDF lỗi vẫn vẽ phần còn lại */ } }
   if (wait) await waitImages(pg);
+  if (wait) { try { await fontsFor(pg.items); } catch (e) {} }
   const cv = document.createElement('canvas'); cv.width = Math.round(pg.w * sc); cv.height = Math.round(pg.h * sc);
   const c = cv.getContext('2d'); c.scale(sc, sc);
   drawPage(c, pg, { sc, noPdf: !wait });

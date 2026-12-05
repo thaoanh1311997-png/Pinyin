@@ -413,3 +413,23 @@ input, select, textarea { font: inherit; color: inherit; }
 .toc-r span { flex: 1; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toc-r .ib { width: 34px; height: 34px; color: var(--muted); }
 .toc-act { margin-top: 14px; display: flex; justify-content: center; }
+
+/* ---------- nhãn dán nhiều kiểu + hình vẽ ---------- */
+.lbbar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.lbcols { display: flex; gap: 6px; flex-wrap: wrap; }
+.lbc { width: 30px; height: 30px; border-radius: 50%; background: var(--soft); font-size: 15px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.6); }
+.lbc.on { outline: 3px solid var(--pri); outline-offset: 2px; }
+.stk.lbs2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.stlb { min-height: 84px; border-radius: 16px; background: #fff; border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px; }
+.stlb small { color: #8A93AD; font-weight: 800; font-size: 11.5px; }
+.stlb:hover, .std:hover { transform: translateY(-2px); box-shadow: var(--sh1); }
+.stk.dds { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+.std { height: 64px; border-radius: 14px; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; transition: transform .1s; }
+.std img { max-width: 48px; max-height: 50px; }
+.std.wide { grid-column: span 2; }
+.std.wide img { max-width: 120px; }
+.bjg { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.bj { display: flex; flex-direction: column; align-items: center; gap: 8px; font-weight: 900; font-size: 14px; }
+.bjp { width: 100%; aspect-ratio: 595/842; border-radius: 12px; background: #fff; box-shadow: var(--sh1); border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; font-size: 36px; transition: transform .12s; }
+.bj:hover .bjp { transform: translateY(-3px); }
+.bjc { width: 100%; height: 100%; display: block; }

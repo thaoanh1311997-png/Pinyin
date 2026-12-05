@@ -2,8 +2,9 @@
 import { $, $$, h, esc, ic, uid, clamp, isPhone, toast, sheet, menu, closeMenu, ask, confirmBox, pickFile, busy, TOOL_SVG } from './ui.js';
 import * as S from './store.js';
 import { pathOf, forget, drawStroke, recognize, strokeHit, eraseSplit, pointInPoly, PENS } from './ink.js';
-import { drawPage, drawItem, bbox, setOnReady, setLinkResolver, renderPageCanvas, renderPdfPage, AU_W, AU_H, textLines, TFONT, imageOf } from './render.js';
+import { drawPage, drawItem, bbox, setOnReady, setLinkResolver, renderPageCanvas, renderPdfPage, AU_W, AU_H, textLines, TFONT, tfont, imageOf } from './render.js';
 import { tplById, nextDate, PAPERS } from './tpl.js';
+import { ST, ST_KEYS, labelW, labelH, drawLabel, want, DOODLES, doodleUrl, doodleSize } from './deco.js';
 
 export const HOOKS = {}; // nạp thêm từ app.js: lookup, card, speak, ws, pickTemplate, exportPdf, print, addPdfPages
 const LSK = 'sm.tools';
@@ -853,7 +854,7 @@ function editText(i, it, isNew) {
   ta.value = it.v || '';
   const place = () => {
     const L = E.lay[i], z = E.z;
-    Object.assign(ta.style, { left: (E.ox + (L.x + it.x) * z) + 'px', top: (E.oy + (L.y + it.y) * z) + 'px', width: (it.w * z + 4) + 'px', fontSize: (it.s * z) + 'px', color: it.c, fontWeight: it.b ? 700 : 500, fontFamily: TFONT });
+    Object.assign(ta.style, { left: (E.ox + (L.x + it.x) * z) + 'px', top: (E.oy + (L.y + it.y) * z) + 'px', width: (it.w * z + 4) + 'px', fontSize: (it.s * z) + 'px', color: it.c, fontWeight: it.b ? 700 : 500, fontFamily: tfont(it) });
     ta.style.height = 'auto'; ta.style.height = Math.max(it.s * z * 1.4, ta.scrollHeight) + 'px';
   };
   E.editing.place = place;
@@ -1029,6 +1030,7 @@ function addMenu(btn) {
     { emoji: '📄', label: 'Trang mới sau trang này', sub: p.bg ? 'Giấy trắng' : tplById(p.tpl === 'ws' ? 'tian' : p.tpl).name, fn: () => addPage(i, null, true) },
     { emoji: '🎨', label: 'Chọn mẫu giấy…', fn: () => HOOKS.pickTemplate && HOOKS.pickTemplate({ title: 'Thêm trang', ok: 'Thêm trang', cur: p }).then(sp => sp && addPage(i, sp, true)) },
     { emoji: '✍️', label: 'Trang luyện chữ Hán…', fn: () => HOOKS.ws && HOOKS.ws(list => insertPages(i, list)) },
+    { emoji: '🌸', label: 'Trang mẫu trang trí…', fn: () => bujoPicker(i) },
     { emoji: '📑', label: 'Trang mục lục', fn: () => insertToc(-1) },
     { emoji: '🔗', label: 'Nút đi tới trang…', fn: () => pickPage('🔗 Liên kết tới trang', k => addLink(i, k)) },
     '-',
@@ -1231,6 +1233,26 @@ function zbNewLine() {
   moveZb(zb.left, ny);
 }
 
+/* ---------- trang mẫu trang trí (bujo) ---------- */
+async function bujoPicker(i) {
+  const { BUJO, buildBujo } = await import('./bujo.js');
+  const body = h(`<div class="bjg">${BUJO.map(b => `<button class="bj" data-bj="${b.k}"><div class="bjp"><span>${b.ico}</span></div><b>${b.n}</b></button>`).join('')}</div>`);
+  const sh = sheet({ title: '🌸 Trang mẫu trang trí', body, wide: true });
+  body.onclick = async e => {
+    const b = e.target.closest('[data-bj]'); if (!b || !E) return;
+    sh.close(); const sp = await buildBujo(b.dataset.bj); if (!sp || !E) return;
+    const ps = insertPages(i, [sp]); ps.forEach(p => { p.name = sp.name; markDirty(p); });
+    renderThumbs(); toast('🌸 Đã thêm trang mẫu · mọi chữ, nhãn, hình đều kéo / sửa / xoá được');
+  };
+  // ảnh xem trước từng mẫu
+  for (const B of BUJO) {
+    const sp = await buildBujo(B.k); if (!body.isConnected) return;
+    const cv = await renderPageCanvas({ id: 'pv', w: 595, h: 842, tpl: sp.tpl, paper: 'white', opt: {}, items: sp.items }, 0.42, true);
+    const box = body.querySelector(`[data-bj="${B.k}"] .bjp`); if (!box) return;
+    cv.className = 'bjc'; box.innerHTML = ''; box.appendChild(cv);
+  }
+}
+
 /* ===================================================================== */
 /*                     MỤC LỤC · LIÊN KẾT · TÊN TRANG                     */
 /* ===================================================================== */
@@ -1338,20 +1360,51 @@ export const STICKERS = {
   'Đồ ăn': '🍞 🧋 🍜 🍰 🍓 🍉 🥟 🍙 🍵 🍩 🍪 🍑 🥭 🍦 🥐 🍱'.split(' '),
   'Con vật': '🐱 🐶 🐼 🐰 🦊 🐻 🐥 🐳 🦄 🐢 🐨 🐯 🐷 🐸 🐧 🦋'.split(' ')
 };
+const LB_COLS = ['', '#FF6B81', '#FF8A65', '#F59E0B', '#FFD23F', '#2EB67D', '#14B8A6', '#0EA5E9', '#4F7BEA', '#9333EA', '#FF7AA2', '#8B5E4B', '#1F2A44'];
 function stickerPicker() {
   const body = h('<div></div>');
-  body.innerHTML = Object.keys(STICKERS).map(g => `<div class="tg-h">${g}</div><div class="stk ${g === 'Nhãn' ? 'lbs' : ''}">` + STICKERS[g].map((s, k) =>
-    Array.isArray(s) ? `<button class="stl" data-g="${g}" data-k="${k}" style="background:${s[1]}">${esc(s[0])}</button>` : typeof s === 'string' ? `<button class="ste" data-g="${g}" data-k="${k}">${s}</button>` : `<button class="sti" data-g="${g}" data-k="${k}"><img src="${s.src}" alt=""></button>`).join('') + '</div>').join('');
-  const sh = sheet({ title: '✨ Sticker', body });
-  body.onclick = e => {
-    const b = e.target.closest('[data-g]'); if (!b) return;
-    const s = STICKERS[b.dataset.g][+b.dataset.k], i = curPage(), p = E.pages[i], [cx, cy] = viewCenter(i);
-    let it;
-    if (Array.isArray(s)) { const w = Math.max(60, s[0].length * 11 + 26); it = { id: uid(), t: 'k', lb: s[0], c: s[1], x: cx - w / 2, y: cy - 14, w, h: 28 }; }
-    else if (typeof s === 'string') it = { id: uid(), t: 'k', e: s, x: cx - 28, y: cy - 28, w: 56, h: 56 };
-    else it = { id: uid(), t: 'k', src: s.src, x: cx - s.w / 2, y: cy - s.h / 2, w: s.w, h: s.h };
-    it.x = clamp(it.x, 0, p.w - it.w); it.y = clamp(it.y, 0, p.h - it.h);
+  const sec = (g, inner, cls = '') => `<div class="tg-h">${g}</div><div class="stk ${cls}">${inner}</div>`;
+  const st = { tx: dev('lbTx', ''), c: dev('lbC', '') };
+  body.innerHTML = sec('Linh vật', STICKERS['Linh vật'].map((s, k) => `<button class="sti" data-g="Linh vật" data-k="${k}"><img src="${s.src}" alt=""></button>`).join('')) +
+    `<div class="tg-h">Nhãn dán</div><div class="lbbar"><input class="inp lbin" type="text" maxlength="40" placeholder="Gõ chữ của bạn… (để trống = chữ mẫu)"><div class="lbcols">${LB_COLS.map(c => `<button class="lbc" data-c="${c}" style="${c ? 'background:' + c : ''}" aria-label="${c ? 'Màu ' + c : 'Màu mẫu'}">${c ? '' : '🎨'}</button>`).join('')}</div></div>` +
+    `<div class="stk lbs2">${ST_KEYS.map(k => `<button class="stlb" data-lb="${k}" title="${ST[k].n}"><canvas></canvas><small>${ST[k].n}</small></button>`).join('')}</div>` +
+    sec('Hình vẽ trang trí', Object.keys(DOODLES).map(k => `<button class="std ${doodleSize(k)[0] > 100 ? 'wide' : ''}" data-dd="${k}"><img src="${doodleUrl(k)}" alt=""></button>`).join(''), 'dds') +
+    Object.keys(STICKERS).filter(g => g !== 'Linh vật' && g !== 'Nhãn').map(g => sec(g, STICKERS[g].map((e, k) => `<button class="ste" data-g="${g}" data-k="${k}">${e}</button>`).join(''))).join('');
+  const sh = sheet({ title: '✨ Sticker', body, wide: true });
+  const inp = $('.lbin', body); inp.value = st.tx;
+  const paintCols = () => $$('.lbc', body).forEach(b => b.classList.toggle('on', b.dataset.c === st.c));
+  function preview() {
+    $$('.stlb', body).forEach(b => {
+      const k = b.dataset.lb, S = ST[k], tx = st.tx || S.tx, hh = labelH(k), w = labelW(k, tx, hh), cv = b.querySelector('canvas'), d = 2, pad = 6;
+      const sc = Math.min(1, 132 / (w + pad * 2)), W = (w + pad * 2) * sc, H = (hh + pad * 2) * sc;
+      cv.width = Math.round(W * d); cv.height = Math.round(H * d); cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      const c = cv.getContext('2d'); c.scale(d * sc, d * sc); drawLabel(c, { x: pad, y: pad, w, h: hh, lb: tx, st: k, c: st.c || S.c });
+    });
+  }
+  paintCols(); preview();
+  // vẽ lại khi phông chữ tải xong
+  Promise.all(ST_KEYS.map(k => want(ST[k].f(labelH(k)), (st.tx || ST[k].tx)))).then(() => { if (body.isConnected) preview(); });
+  let pt = 0;
+  inp.oninput = () => { st.tx = inp.value.trim(); setDev('lbTx', st.tx); clearTimeout(pt); pt = setTimeout(() => { preview(); Promise.all(ST_KEYS.map(k => want(ST[k].f(labelH(k)), st.tx || ST[k].tx))).then(() => body.isConnected && preview()); }, 120); };
+  const place = (it) => {
+    const i = curPage(), p = E.pages[i], [cx, cy] = viewCenter(i);
+    it.id = uid(); it.t = 'k'; it.x = clamp(cx - it.w / 2, 0, Math.max(0, p.w - it.w)); it.y = clamp(cy - it.h / 2, 0, Math.max(0, p.h - it.h));
     commitAdd(i, [it]); sh.close(); setTool('lasso'); setSel(i, [it.id]);
+  };
+  body.onclick = async e => {
+    const cb = e.target.closest('.lbc'); if (cb) { st.c = cb.dataset.c; setDev('lbC', st.c); paintCols(); preview(); return; }
+    const lb = e.target.closest('[data-lb]');
+    if (lb) {
+      const k = lb.dataset.lb, S = ST[k], tx = st.tx || S.tx, hh = labelH(k);
+      await Promise.race([want(S.f(hh), tx), new Promise(r => setTimeout(r, 1500))]);
+      place({ lb: tx, st: k, c: st.c || S.c, w: labelW(k, tx, hh), h: hh }); return;
+    }
+    const dd = e.target.closest('[data-dd]');
+    if (dd) { const [w, hh] = doodleSize(dd.dataset.dd); place({ src: 'deco:' + dd.dataset.dd, w, h: hh }); return; }
+    const b = e.target.closest('[data-g]'); if (!b) return;
+    const s = STICKERS[b.dataset.g][+b.dataset.k];
+    if (typeof s === 'string') place({ e: s, w: 56, h: 56 });
+    else place({ src: s.src, w: s.w, h: s.h });
   };
 }
 /* ghi âm */
