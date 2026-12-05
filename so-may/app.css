@@ -83,11 +83,20 @@ input, select, textarea { font: inherit; color: inherit; }
 .hero .mascot { width: 168px; height: 142px; position: relative; z-index: 1; flex: none; }
 .hero .bubble { position: absolute; z-index: 2; right: 150px; top: 18px; background: var(--bub); border-radius: 14px; padding: 6px 12px; font-weight: 900; color: var(--pri); box-shadow: var(--sh1); font-size: 15px; }
 .hero .bubble::after { content: ""; position: absolute; right: 12px; bottom: -6px; border: 6px solid transparent; border-top-color: var(--bub); border-bottom: 0; }
-.smEye { transform-box: fill-box; transform-origin: 50% 50%; animation: blink 4.6s infinite; }
-.smArm { transform-box: fill-box; transform-origin: 10% 90%; animation: wave 3.2s ease-in-out infinite; }
-@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
-@keyframes wave { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-12deg); } 82% { transform: rotate(6deg); } }
-@media (prefers-reduced-motion: reduce) { .smEye, .smArm { animation: none; } }
+.mascot.live .smEye { transform-box: fill-box; transform-origin: 50% 50%; animation: blink 4.6s infinite; }
+.mascot.live .smArm { transform-box: fill-box; transform-origin: 30% 95%; animation: scribble 2.4s ease-in-out infinite; }
+.mascot.live .smWave { transform-box: fill-box; transform-origin: 100% 100%; animation: wave 2.8s ease-in-out infinite; }
+.mascot.live .smBody { animation: bob 2.8s ease-in-out infinite; }
+.mascot.live .smSh { transform-box: fill-box; transform-origin: 50% 50%; animation: shadow 2.8s ease-in-out infinite; }
+.mascot.live .smSp > * { transform-box: fill-box; transform-origin: 50% 50%; animation: twinkle 2.2s ease-in-out infinite; }
+.mascot.live .smSp > :nth-child(2) { animation-delay: .7s; } .mascot.live .smSp > :nth-child(3) { animation-delay: 1.4s; }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes wave { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-22deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-18deg); } 80% { transform: rotate(0); } }
+@keyframes scribble { 0%, 100% { transform: rotate(0) translate(0, 0); } 25% { transform: rotate(-6deg) translate(-1px, 1px); } 50% { transform: rotate(3deg) translate(1px, 0); } 75% { transform: rotate(-4deg) translate(0, 1px); } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes shadow { 0%, 100% { transform: scaleX(1); opacity: .14; } 50% { transform: scaleX(.86); opacity: .09; } }
+@keyframes twinkle { 0%, 100% { transform: scale(.4) rotate(0); opacity: .3; } 50% { transform: scale(1.1) rotate(20deg); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mascot.live * { animation: none !important; } }
 
 .tabs { display: flex; gap: 8px; margin: 22px 0 14px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .tabs::-webkit-scrollbar { display: none; }
