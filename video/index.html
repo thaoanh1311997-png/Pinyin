@@ -658,7 +658,7 @@ body.v-Lesson .wrap{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))
 </style>
 </head>
 <body class="tone">
-<script src="../shared/nav.js?v=18"></script>
+<script src="../shared/nav.js?v=19"></script>
 <script src="../shared/voice.js?v=1"></script>
 <header class="top"><div class="top-in">
   <button class="back" id="goBack" aria-label="Quay lại" hidden><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -1225,7 +1225,7 @@ function loadYT(){
 }
 const SKIPBAR='<div class="skip"><button class="skb" data-skip="-10" aria-label="Lùi 10 giây"><svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 3.5V8h4.5"/></svg>Lùi 10s</button><button class="skb" data-skip="10" aria-label="Tới 10 giây">Tới 10s<svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 3.5V8h-4.5"/></svg></button></div>';
 async function mountMedia(){
-  const box=$('#mediaBox'); P=null;
+  const box=$('#mediaBox'); P=null; try{window.BMAwake&&BMAwake.hold('yt',false)}catch(e){}
   const src=LES.src||{type:'tts'};
   if(src.type==='youtube'){
     box.innerHTML='<div class="media"><div id="ytBox"></div></div>'+SKIPBAR;
@@ -1236,6 +1236,7 @@ async function mountMedia(){
         events:{onReady:()=>{
           P={media:true,kind:'yt',time:()=>yp.getCurrentTime()||0,play:()=>yp.playVideo(),pause:()=>yp.pauseVideo(),seek:t=>yp.seekTo(t,true),rate:r=>{try{yp.setPlaybackRate(r)}catch(e){}},playing:()=>yp.getPlayerState()===1,paused:()=>{const s=yp.getPlayerState();return s===2||s===0;},dur:()=>{try{return yp.getDuration()||0}catch(e){return 0}}};
           res();},
+          onStateChange:e=>{try{window.BMAwake&&BMAwake.hold('yt',e.data===1||e.data===3)}catch(_){}},
           onError:e=>{toast('YouTube không cho phát video này ở web khác (mã '+e.data+'). Thử video khác nha.',5000);res();}}});
       setTimeout(res,12000);
     });
