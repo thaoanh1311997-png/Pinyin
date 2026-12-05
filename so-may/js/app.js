@@ -57,7 +57,7 @@ async function showLib() {
       <button class="rb" data-theme-b title="Sáng / tối" aria-label="Sáng tối"></button></header>
     <main class="wrap">
       <section class="hero"><div class="txt"><span class="hi">${greet()}</span><h1>Hôm nay mình <em>ghi gì</em> nè?</h1>
-        <div class="quick"><button class="qk pri" data-q="new">${ic('plus')}Sổ mới</button><button class="qk" data-q="pdf">📄 Nhập PDF</button><button class="qk" data-q="ws">✍️ Luyện chữ Hán</button><button class="qk" data-q="cards">🃏 Ôn thẻ <span class="n" hidden></span></button></div></div>
+        <div class="quick"><button class="qk pri" data-q="new">${ic('plus')}Sổ mới</button><button class="qk" data-q="pdf">📄 Nhập PDF</button><button class="qk" data-q="ws">✍️ Luyện chữ Hán</button><button class="qk" data-q="cal">📅 Lịch</button><button class="qk" data-q="cards">🃏 Ôn thẻ <span class="n" hidden></span></button></div></div>
         <span class="bubble">写写画画!</span>${MASCOT}</section>
       <div id="syncnote"></div>
       <nav class="tabs" role="tablist">
@@ -79,6 +79,7 @@ async function showLib() {
     else if (q === 'pdf') importPdfNotebook();
     else if (q === 'ws') HOOKS_EXT.wsNotebook ? HOOKS_EXT.wsNotebook() : toast('Đang chuẩn bị…');
     else if (q === 'cards') { L.tab = 'cards'; paintLib(); }
+    else if (q === 'cal') import('./cal.js').then(m => m.openCalendar());
   };
   syncUi();
   await loadNbs(); purgeOld();
@@ -407,7 +408,8 @@ async function route() {
   } else { if (ED.isOpen() || !$('#lib')) { await showLib(); } }
 }
 addEventListener('hashchange', route);
-Object.assign(ED.HOOKS, { pickTemplate, addFiles, theme });
+Object.assign(ED.HOOKS, { pickTemplate, addFiles, theme, calendar: opt => import('./cal.js').then(m => m.openCalendar(opt)) });
+import('./cal.js').then(m => m.startReminders()).catch(() => {});
 export { go, NBS, loadNbs, paintLib, createNb, pickTemplate, filesToSpecs };
 (async () => {
   await loadNbs();
