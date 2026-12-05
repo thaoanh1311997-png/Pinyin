@@ -31,20 +31,32 @@ export function dec(s) {
 
 /* ---------- kiểu bút ---------- */
 export const PENS = {
-  pen: { name: 'Bút máy', thinning: 0.62, smoothing: 0.55, streamline: 0.45 },
-  ball: { name: 'Bút bi', thinning: 0.18, smoothing: 0.6, streamline: 0.42 },
-  brush: { name: 'Bút lông', thinning: 0.86, smoothing: 0.62, streamline: 0.5 }
+  pen: { name: 'Bút máy', thinning: 0.62, smoothing: 0.55, streamline: 0.45, taper: 0.15 },
+  ball: { name: 'Bút bi', thinning: 0.18, smoothing: 0.6, streamline: 0.42, taper: 0 },
+  brush: { name: 'Bút lông', thinning: 0.86, smoothing: 0.62, streamline: 0.5, taper: 0.4 }
 };
 
 function outline(it) {
   const P = it.P, pts = [];
   for (let i = 0; i < P.length; i += 3) pts.push([P[i], P[i + 1], P[i + 2]]);
+  if (!it.sp) smoothPressure(pts);
   const o = PENS[it.k] || PENS.ball;
   return getStroke(pts, {
-    size: it.w * (it.k === 'brush' ? 1.6 : it.k === 'pen' ? 1.25 : 1), thinning: o.thinning, smoothing: o.smoothing, streamline: o.streamline,
+    size: it.w * (it.k === 'brush' ? 1.6 : it.k === 'pen' ? 1.25 : 1), thinning: it.th != null ? it.th : o.thinning, smoothing: o.smoothing, streamline: o.streamline,
     simulatePressure: !!it.sp, last: it.live ? false : true,
-    start: { taper: it.k === 'brush' ? it.w * 2 : 0, cap: true }, end: { taper: it.k === 'brush' ? it.w * 3 : 0, cap: true }
+    start: { taper: it.w * 6 * (it.tp != null ? it.tp : o.taper), cap: true }, end: { taper: it.w * 9 * (it.tp != null ? it.tp : o.taper), cap: true }
   });
+}
+/** lực nhấn bút: bỏ số 0 / nhiễu (Safari gửi 0 ở sự kiện gộp) rồi làm mượt 2 chiều để nét không bị lốm đốm */
+function smoothPressure(pts) {
+  const n = pts.length; if (n < 2) return;
+  let last = 0;
+  for (let i = 0; i < n; i++) if (pts[i][2] > 0.08) { last = pts[i][2]; break; }
+  if (!last) { pts.forEach(p => { p[2] = 0.5; }); return; }
+  for (let i = 0; i < n; i++) { if (pts[i][2] > 0.08) last = pts[i][2]; else pts[i][2] = last; }
+  const k = 0.35;
+  for (let i = 1; i < n; i++) pts[i][2] = pts[i - 1][2] + (pts[i][2] - pts[i - 1][2]) * k;
+  for (let i = n - 2; i >= 0; i--) pts[i][2] = pts[i + 1][2] + (pts[i][2] - pts[i + 1][2]) * k;
 }
 function polyPath(o) {
   const p = new Path2D(); const n = o.length;

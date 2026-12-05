@@ -2,6 +2,7 @@
 import { $, $$, h, esc, ic, uid, clamp, toast, sheet, menu, ask, confirmBox, pickFile, busy, fmtAgo, isPhone } from './ui.js';
 import * as S from './store.js';
 import { MASCOT } from './mascot.js';
+import { ART, artUrl } from './covers.js';
 import { TPLS, GROUPS, STARTERS, PAPERS, drawPaper, tplById, fmtD } from './tpl.js';
 import * as ED from './editor.js';
 import { renderPageCanvas, pdfjs } from './render.js';
@@ -22,14 +23,18 @@ export const COVERS = [
   { a: '#6C8CFF', b: '#4F6BEA', e: '📘' }, { a: '#FF8FA3', b: '#F25F7E', e: '🌸' }, { a: '#5ED3A8', b: '#22A57A', e: '🍀' },
   { a: '#FFC65C', b: '#F59E0B', e: '⭐' }, { a: '#FF9F6E', b: '#F2703A', e: '☀️' }, { a: '#B18CFF', b: '#8A5CF0', e: '🔮' },
   { a: '#57C7F0', b: '#1E9BD0', e: '🐳' }, { a: '#F48FB1', b: '#C2477A', e: '✍️' }, { a: '#FFB4C6', b: '#FF8FB0', e: '💖' },
-  { a: '#7ED6A0', b: '#3FAE6E', e: '💰' }, { a: '#8EA2C8', b: '#5B6E96', e: '🃏' }, { a: '#2F3A57', b: '#1B2236', e: '🌙' }
+  { a: '#7ED6A0', b: '#3FAE6E', e: '💰' }, { a: '#8EA2C8', b: '#5B6E96', e: '🃏' }, { a: '#2F3A57', b: '#1B2236', e: '🌙' },
+  ...ART.map(x => ({ a: x.a, b: x.b, e: '', art: x.k, n: x.n }))
 ];
+export const ART0 = 12; // bìa có hình bắt đầu từ đây
+const STARTER_ART = { plan12: 'rainbow', week: 'daisy', day: 'lemon', todo: 'gingham', vocab: 'tet', hanzi: 'panda', exam: 'night', oli: 'check', budget: 'boba', journal: 'sakura', flash: 'may', cornell: 'ocean' };
 const PATS = ['', 'repeating-linear-gradient(45deg,rgba(255,255,255,.13) 0 10px,transparent 10px 20px)', 'radial-gradient(rgba(255,255,255,.22) 1.6px,transparent 1.8px) 0 0/14px 14px', 'linear-gradient(rgba(255,255,255,.12) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,rgba(255,255,255,.12) 1px,transparent 1px) 0 0/16px 16px'];
-function coverBg(cv) { const c = COVERS[cv.c % COVERS.length]; return (PATS[cv.p || 0] ? PATS[cv.p || 0] + ',' : '') + `linear-gradient(160deg, ${c.a}, ${c.b})`; }
+function coverBg(cv) { const c = COVERS[cv.c % COVERS.length]; if (c.art) return `${artUrl(c.art)} center / cover no-repeat, linear-gradient(160deg, ${c.a}, ${c.b})`; return (PATS[cv.p || 0] ? PATS[cv.p || 0] + ',' : '') + `linear-gradient(160deg, ${c.a}, ${c.b})`; }
 function coverHtml(nb, cls = '') {
   const cv = nb.cover || { c: 0 }, c = COVERS[cv.c % COVERS.length];
   if (nb.thumb) return `<div class="cov paper ${cls}"><img class="thumb" src="${nb.thumb}" alt=""><div class="gloss"></div></div>`;
-  return `<div class="cov ${cls}" style="background:${coverBg(cv)}"><div class="spine"></div><div class="band"></div><div class="lab">${esc(nb.title)}</div><div class="emo">${cv.e || c.e}</div><div class="gloss"></div></div>`;
+  const emo = c.art ? '' : (cv.e || c.e);
+  return `<div class="cov ${c.art ? 'art' : ''} ${cls}" style="background:${coverBg(cv)}"><div class="spine"></div><div class="band"></div><div class="lab">${esc(nb.title)}</div>${emo ? `<div class="emo">${emo}</div>` : ''}<div class="gloss"></div></div>`;
 }
 
 /* ===================================================================== */
@@ -150,14 +155,23 @@ function nbMenu(b, n) {
     '-', { icon: 'trash', label: 'Bỏ vào thùng rác', danger: true, fn: async () => { n.del = Date.now(); await S.put('nb', n); paintLib(); toast('Đã bỏ “' + n.title + '” vào thùng rác', 'Hoàn tác', async () => { delete n.del; await S.put('nb', n); paintLib(); }); } }
   ]);
 }
+/** lưới chọn bìa: bìa có hình trước, rồi màu trơn */
+function coverGrid(cur, id = '') {
+  const btn = i => `<button class="cv ${cur && cur.c === i ? 'on' : ''}" data-c="${i}" title="${esc(COVERS[i].n || '')}" style="background:${coverBg({ c: i, p: (!COVERS[i].art && cur && cur.p) || 0 })}"></button>`;
+  const idx = COVERS.map((_, i) => i);
+  return `<div class="tg-h">✨ Bìa xinh</div><div class="covers" ${id ? `id="${id}"` : ''}>${idx.filter(i => COVERS[i].art).map(btn).join('')}</div>
+    <div class="tg-h">🎨 Màu trơn</div><div class="covers">${idx.filter(i => !COVERS[i].art).map(btn).join('')}</div>`;
+}
 function coverPicker(n) {
-  const body = h(`<div><div class="covers">${COVERS.map((c, i) => `<button class="cv ${n.cover && n.cover.c === i ? 'on' : ''}" data-c="${i}" style="background:${coverBg({ c: i, p: n.cover && n.cover.p || 0 })}"></button>`).join('')}</div><div class="row"><span class="lb">Hoạ tiết</span><div class="seg">${['Trơn', 'Sọc', 'Chấm', 'Ô'].map((t, i) => `<button data-p="${i}" class="${(n.cover && n.cover.p || 0) === i ? 'on' : ''}">${t}</button>`).join('')}</div></div></div>`);
-  const sh = sheet({ title: '🎨 Bìa sổ', body, cls: 'small' });
+  const art = COVERS[(n.cover && n.cover.c) || 0].art;
+  const body = h(`<div>${coverGrid(n.cover)}${art ? '' : `<div class="row"><span class="lb">Hoạ tiết</span><div class="seg">${['Trơn', 'Sọc', 'Chấm', 'Ô'].map((t, i) => `<button data-p="${i}" class="${(n.cover && n.cover.p || 0) === i ? 'on' : ''}">${t}</button>`).join('')}</div></div>`}</div>`);
+  const sh = sheet({ title: '🎨 Bìa sổ', body });
   body.onclick = async e => {
     const c = e.target.closest('[data-c]'), p = e.target.closest('[data-p]');
+    if (!c && !p) return;
     n.cover = n.cover || { c: 0 };
     if (c) n.cover.c = +c.dataset.c; if (p) n.cover.p = +p.dataset.p;
-    n.cover.e = COVERS[n.cover.c].e; await S.put('nb', n); paintLib(); sh.close(); if (p) coverPicker(n);
+    n.cover.e = COVERS[n.cover.c].e; n.at = Date.now(); await S.put('nb', n); paintLib(); sh.close(); if (p) coverPicker(n);
   };
 }
 async function folderPicker(n) {
@@ -187,18 +201,19 @@ async function makeStarter(s) {
   busy('Đang tạo “' + s.name + '”…');
   try {
     const specs = s.make(fmtD(new Date()));
-    const nb = await createNb(s.name, { c: s.cover, e: s.ico }, specs);
+    const ai = COVERS.findIndex(c => c.art === STARTER_ART[s.id]);
+    const nb = await createNb(s.name, { c: ai >= 0 ? ai : s.cover, e: s.ico }, specs);
     busy(false); go(nb.id);
   } catch (e) { busy(false); toast('Chưa tạo được sổ: ' + e.message); }
 }
 function newNotebook(pre = {}) {
-  const st = { title: '', cover: { c: Math.floor(Math.random() * 8), p: 0 }, tpl: pre.tpl || 'lined', paper: 'white', land: false, n: 10 };
+  const st = { title: '', cover: { c: ART0 + Math.floor(Math.random() * (COVERS.length - ART0)), p: 0 }, tpl: pre.tpl || 'lined', paper: 'white', land: false, n: 10 };
   st.cover.e = COVERS[st.cover.c].e;
   const body = h(`<div>
     <div style="display:flex;gap:16px;align-items:flex-start">
       <div class="nb" style="width:118px;flex:none" id="ncv"></div>
       <div style="flex:1;min-width:0"><input class="inp" id="ntitle" placeholder="Tên sổ (VD: Ngữ pháp bài 15)" maxlength="80">
-        <div class="tg-h">Bìa</div><div class="covers" id="ncovers">${COVERS.map((c, i) => `<button class="cv" data-c="${i}" style="background:linear-gradient(160deg,${c.a},${c.b})"></button>`).join('')}</div></div>
+        <div id="ncovers">${coverGrid(null)}</div></div>
     </div>
     <div class="row"><span class="lb">Màu giấy</span>${Object.keys(PAPERS).map(k => `<button class="paperc" data-paper="${k}" title="${PAPERS[k].name}" style="background:${PAPERS[k].bg}"></button>`).join('')}
       <span style="flex:1"></span><div class="seg" id="norient"><button data-o="0">Dọc</button><button data-o="1">Ngang</button></div></div>

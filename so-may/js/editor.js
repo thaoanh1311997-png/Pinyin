@@ -126,7 +126,7 @@ function onBarClick(e) {
   else if (a === 'mic') toggleRec();
 }
 function setTool(t, user) {
-  if (E.tool === t && user && t !== 'lasso') { optsPop(); return; }
+  if (E.tool === t && user && t !== 'lasso') { if (t === 'pen' || t === 'hl' || t === 'shape') penPanel($(`.tl[data-t="${t}"]`, E.el)); else optsPop(); return; }
   finishText(); if (t !== 'lasso') clearSel();
   E.tool = t; setDev('tool', t); paintTools(); paintOpts();
 }
@@ -148,9 +148,9 @@ function paintOpts() {
   const cols = () => '<div class="og">' + c.cols.map((x, i) => `<button class="sw ${i === c.ci ? 'on' : ''}" data-ci="${i}" style="--c:${x}" title="Màu"><i></i></button>`).join('') + '<button class="sw plus" data-ci="+" title="Màu khác"><i></i></button></div>';
   const wds = (ws, wi, max) => '<div class="og">' + ws.map((w, i) => { const d = Math.max(4, Math.min(20, w / max * 20)); return `<button class="wd ${i === wi ? 'on' : ''}" data-wi="${i}" title="Cỡ"><i style="width:${d}px;height:${d}px"></i></button>`; }).join('') + '</div>';
   if (t === 'pen') {
-    html = '<div class="og">' + Object.keys(PENS).map(k => `<button class="pk ${c.k === k ? 'on' : ''}" data-k="${k}">${PENS[k].name}</button>`).join('') + '</div><span class="osep"></span>' + wds(c.ws, c.wi, 4) + '<span class="osep"></span>' + cols();
+    html = '<div class="og">' + Object.keys(PENS).map(k => `<button class="pk ${c.k === k ? 'on' : ''}" data-k="${k}">${PENS[k].name}</button>`).join('') + '</div><span class="osep"></span>' + wds(c.ws, c.wi, 4) + '<span class="osep"></span>' + cols() + '<span class="osep"></span><div class="og"><button class="pk" data-gear="1">⚙️ Tuỳ chỉnh</button></div>';
   } else if (t === 'hl') {
-    html = `<div class="og"><button class="pk ${c.line ? 'on' : ''}" data-line="1"><span class="em">📏</span>Kẻ thẳng</button></div><span class="osep"></span>` + wds(c.ws, c.wi, 24) + '<span class="osep"></span>' + cols();
+    html = `<div class="og"><button class="pk ${c.line ? 'on' : ''}" data-line="1"><span class="em">📏</span>Kẻ thẳng</button></div><span class="osep"></span>` + wds(c.ws, c.wi, 24) + '<span class="osep"></span>' + cols() + '<span class="osep"></span><div class="og"><button class="pk" data-gear="1">⚙️ Tuỳ chỉnh</button></div>';
   } else if (t === 'eraser') {
     html = `<div class="og"><button class="pk ${c.mode === 'stroke' ? 'on' : ''}" data-mode="stroke">Cả nét</button><button class="pk ${c.mode === 'part' ? 'on' : ''}" data-mode="part">Từng phần</button></div><span class="osep"></span>` + wds(c.ws, c.wi, 30) +
       `<span class="osep"></span><div class="og"><button class="pk ${c.hlOnly ? 'on' : ''}" data-hlonly="1">Chỉ dạ quang</button><button class="pk" data-clearpage="1">🧽 Xoá trang</button></div>`;
@@ -173,7 +173,8 @@ function paintOpts() {
       if (d.ci === '+' || +d.ci === c.ci) { colorPicker(b, col => { if (d.ci === '+') c.cols[c.ci] = col; else c.cols[+d.ci] = col; saveTools(); paintOpts(); paintTools(); }); return; }
       c.ci = +d.ci;
     }
-    if (d.wi != null) { if (+d.wi === c.wi) { widthPicker(b, c); return; } c.wi = +d.wi; }
+    if (d.gear) { penPanel(b); return; }
+    if (d.wi != null) { if (+d.wi === c.wi) { penPanel(b); return; } c.wi = +d.wi; }
     if (d.k) c.k = d.k;
     if (d.line) c.line = !c.line;
     if (d.mode) c.mode = d.mode;
@@ -194,6 +195,52 @@ function colorPicker(anchor, cb) {
       x.onclick = e => { const b = e.target.closest('[data-c]'); if (b) { cb(b.dataset.c); close(); } };
       x.querySelector('input').onchange = e => { cb(e.target.value); close(); };
     } }], { align: 'center' });
+}
+/** bảng tuỳ chỉnh bút kiểu GoodNotes: xem trước nét, kiểu bút, độ dày, độ nhọn đầu bút, độ nhạy áp lực, màu */
+function penPanel(anchor) {
+  const t = E.tool, c = E.T[t], pen = t === 'pen';
+  const lim = t === 'hl' ? [3, 40, 0.5] : [0.3, 8, 0.05];
+  const pct = v => Math.round(v * 100) + '%';
+  const cur = () => { c.pk = c.pk || {}; const P1 = PENS[c.k], o = c.pk[c.k] || {}; return { th: o.th != null ? o.th : P1.thinning, tp: o.tp != null ? o.tp : P1.taper }; };
+  const v0 = pen ? cur() : null;
+  const html = `<div class="pp">
+    <div class="pp-t">${pen ? PENS[c.k].name : t === 'hl' ? 'Bút dạ quang' : 'Vẽ hình'}</div>
+    <canvas class="pp-pv" width="600" height="150"></canvas>
+    ${pen ? `<div class="pp-h">Kiểu bút</div><div class="pp-k">${Object.keys(PENS).map(k => `<button data-k="${k}" class="${c.k === k ? 'on' : ''}"><span>${k === 'pen' ? '🖋️' : k === 'ball' ? '🖊️' : '🖌️'}</span>${PENS[k].name}</button>`).join('')}</div>` : ''}
+    <label class="pp-r"><span>Độ dày</span><b data-v="w">${c.ws[c.wi]}</b><input type="range" data-r="w" min="${lim[0]}" max="${lim[1]}" step="${lim[2]}" value="${c.ws[c.wi]}"></label>
+    ${pen ? `<label class="pp-r"><span>Độ nhọn đầu bút</span><b data-v="tp">${pct(v0.tp)}</b><input type="range" data-r="tp" min="0" max="1" step="0.01" value="${v0.tp}"></label>
+    <label class="pp-r"><span>Độ nhạy áp lực</span><b data-v="th">${pct(v0.th)}</b><input type="range" data-r="th" min="0" max="0.95" step="0.01" value="${v0.th}"></label>` : ''}
+    <div class="pp-h">Màu</div>
+    <div class="pp-cols">${PALETTE.map(x => `<button class="sw ${x.toLowerCase() === String(c.cols[c.ci]).toLowerCase() ? 'on' : ''}" data-c="${x}" style="--c:${x}"><i></i></button>`).join('')}<label class="sw plus" title="Tự chọn màu"><i></i><input type="color" value="${/^#[0-9a-f]{6}$/i.test(c.cols[c.ci]) ? c.cols[c.ci] : '#1c1c1e'}"></label></div>
+    ${pen ? '<button class="pk pp-reset" data-reset="1">↺ Về mặc định</button>' : ''}</div>`;
+  menu(anchor, [{ html, mount: x => {
+    const cv = x.querySelector('.pp-pv'), g = cv.getContext('2d');
+    const prev = () => {
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(2, 0, 0, 2, 0, 0);
+      const P = []; for (let i = 0; i <= 60; i++) { const u = i / 60; P.push(+(22 + u * 256).toFixed(2), +(40 + Math.sin(u * Math.PI * 1.6 + 0.3) * 20).toFixed(2), +(0.3 + 0.7 * Math.sin(u * Math.PI)).toFixed(2)); }
+      const it = { t: 's', k: t === 'hl' ? 'hl' : t === 'shape' ? 'ball' : c.k, c: c.cols[c.ci], w: c.ws[c.wi], P };
+      if (pen) { const v = cur(); it.th = v.th; it.tp = v.tp; }
+      drawStroke(g, it, false);
+    };
+    const setV = (k, v) => { const el = x.querySelector(`[data-v="${k}"]`); if (el) el.textContent = k === 'w' ? v : pct(v); const r = x.querySelector(`[data-r="${k}"]`); if (r) r.value = v; };
+    const sync = () => { saveTools(); paintOpts(); paintTools(); prev(); };
+    x.addEventListener('input', e => {
+      const r = e.target.dataset.r, v = +e.target.value;
+      if (r === 'w') { c.ws[c.wi] = v; setV('w', v); }
+      else if (r) { c.pk = c.pk || {}; c.pk[c.k] = Object.assign({}, c.pk[c.k], { [r]: v }); setV(r, v); }
+      else if (e.target.type === 'color') { c.cols[c.ci] = e.target.value; $$('.pp-cols .sw', x).forEach(b => b.classList.remove('on')); }
+      sync();
+    });
+    x.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.k) { c.k = b.dataset.k; $$('.pp-k button', x).forEach(y => y.classList.toggle('on', y === b)); x.querySelector('.pp-t').textContent = PENS[c.k].name; const v = cur(); setV('th', v.th); setV('tp', v.tp); }
+      else if (b.dataset.c) { c.cols[c.ci] = b.dataset.c; $$('.pp-cols .sw', x).forEach(y => y.classList.toggle('on', y === b)); }
+      else if (b.dataset.reset) { if (c.pk) c.pk[c.k] = {}; c.ws = DEF_TOOLS.pen.ws.slice(); const v = cur(); setV('th', v.th); setV('tp', v.tp); setV('w', c.ws[c.wi]); }
+      else return;
+      sync();
+    });
+    prev();
+  }, keep: true }], { align: 'center' });
 }
 function widthPicker(anchor, c) {
   const max = E.tool === 'eraser' ? 60 : E.tool === 'hl' ? 40 : E.tool === 'tape' ? 40 : 8, min = E.tool === 'eraser' ? 3 : E.tool === 'hl' ? 4 : E.tool === 'tape' ? 8 : 0.4;
@@ -476,6 +523,7 @@ function inkAct(e, i, lx0, ly0) {
   const real = e.pointerType === 'pen';
   const it = { id: uid(), t: 's', k: T === 'hl' ? 'hl' : T === 'shape' ? 'ball' : c.k, c: c.cols[c.ci], w: c.ws[c.wi], P: [], live: true };
   if (!real && it.k !== 'hl') it.sp = 1;
+  if (T === 'pen') { const pc = c.pk && c.pk[c.k]; if (pc && pc.th != null) it.th = pc.th; if (pc && pc.tp != null) it.tp = pc.tp; }
   if (T === 'shape') { it.sh = 1; it.sp = 1; }
   if (T === 'hl' && c.line) it.sq = 1;
   const p = E.pages[i];
@@ -483,7 +531,7 @@ function inkAct(e, i, lx0, ly0) {
   const minD = 0.45 / E.z;
   function add(ev) {
     const [x, y] = pos(ev), [wx, wy] = toWorld(x, y), [lx, ly] = local(i, wx, wy);
-    const pr = real ? clamp(ev.pressure || 0.5, 0.05, 1) : 0.5;
+    const raw = real ? ev.pressure : 0.5, pr = raw > 0.02 ? clamp(raw, 0.08, 1) : (it.P.length ? it.P[it.P.length - 1] : 0.5);
     const P = it.P, n = P.length;
     if (n && Math.hypot(P[n - 3] - lx, P[n - 2] - ly) < minD) { P[n - 1] = Math.max(P[n - 1], pr); return false; }
     if (T === 'hl' && c.line && n >= 3) { P.length = 3; }
