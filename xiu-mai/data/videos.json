@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-04T22:32:35.198Z",
+ "updated": "2026-12-05T22:24:37.638Z",
  "channels": [
   {
    "key": "supersimple",
@@ -559,6 +559,11 @@
    "title": "Maple Leaf Learning",
    "videos": [
     {
+     "id": "DaFn0HiEFyM",
+     "t": "Learn Nature & Geology Vocabulary | Talking Flashcards",
+     "d": "1:58"
+    },
+    {
      "id": "GcwjEihDDCg",
      "t": "How Do You Spell \"Pizza\"? | Sing and Play Blue Adventures | Simple Skits and Songs for Kids",
      "d": "2:47"
@@ -672,11 +677,6 @@
      "id": "rI8Zzzan2c4",
      "t": "Look at All the Sea Animals! | Sing and Play Blue Adventures | Simple Skits and Songs for Kids",
      "d": "1:53"
-    },
-    {
-     "id": "8utpmlS1ITQ",
-     "t": "A Monkey Playing the Drums! | Sing and Play Blue Adventures | Simple Skits and Songs for Kids",
-     "d": "1:41"
     }
    ]
   },
@@ -831,6 +831,11 @@
    "title": "Numberblocks",
    "videos": [
     {
+     "id": "grg2RYdqsN0",
+     "t": "The Happy Holidays Numberblocks Special | Learn to Count for Kids | Number Cartoon | Numberblocks",
+     "d": "1:20:29"
+    },
+    {
      "id": "_6mrVtkXgYU",
      "t": "Giving the Gift of Kindness - Sharing and Division | Learn to Count for Kids | Numberblocks",
      "d": "1:16:08"
@@ -944,11 +949,6 @@
      "id": "Z40NJQhjqNk",
      "t": "The Terrible Two's Spooky Adventure | Halloween Math for Kids Compilation | Numberblocks",
      "d": "1:25:06"
-    },
-    {
-     "id": "4z0jCz7e_s4",
-     "t": "Spooky Cartoons for a Halloween Night | Halloween Math for Kids Compilation | Numberblocks",
-     "d": "1:07:53"
     }
    ]
   },
@@ -966,6 +966,11 @@
    "id": "UCj_mFUb-47d9QNiJ5556LjQ",
    "title": "Hey Duggee Official",
    "videos": [
+    {
+     "id": "IcDNmU5gNGk",
+     "t": "December Adventures | Exploring the Snow with Duggee | Hey Duggee",
+     "d": "46:25"
+    },
     {
      "id": "lj7bJa17nyI",
      "t": "It's Time To Get Ready For Christmas! | 20+ Minutes | Hey Duggee",
@@ -1080,11 +1085,6 @@
      "id": "Rwp6h5r04DI",
      "t": "Duggee's Most Popular Episodes Ever! | 60+ Minutes | Hey Duggee",
      "d": "1:07:35"
-    },
-    {
-     "id": "Nhx30B6LgZ0",
-     "t": "Duggee's Toys And Activities! ⚽️ | Hey Duggee",
-     "d": "21:50"
     }
    ]
   },
