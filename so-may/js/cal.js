@@ -68,11 +68,32 @@ export function parseICS(txt) {
       else if (key === 'DESCRIPTION') cur.note = un(v).trim().slice(0, 300);
       else if (key === 'DTSTART') { const r = dt(k, v.trim()); if (r) [cur.d, cur.s] = r; }
       else if (key === 'DTEND') { const r = dt(k, v.trim()); if (r && r[1]) cur.e = r[1]; }
-      else if (key === 'RRULE') cur.rr = 1;
+      else if (key === 'RRULE') cur.rr = v.trim();
     } else if (cur && ln === 'END:VALARM') delete cur._al;
   }
   const from = new Date(); from.setDate(from.getDate() - 30); const f = ymd(from);
-  return out.filter(e => e.d >= f);
+  const to = new Date(); to.setDate(to.getDate() + 90); const tz = ymd(to);
+  const all = [];
+  out.forEach(e => { if (e.rr) expand(e, f, tz).forEach(d => all.push(Object.assign({}, e, { d, uid: (e.uid || e.t) + '#' + d, rr: undefined }))); else all.push(e); });
+  return all.filter(e => e.d >= f && e.d <= tz);
+}
+// lặp lại (RRULE): DAILY / WEEKLY (BYDAY) / MONTHLY / YEARLY, INTERVAL, COUNT, UNTIL
+function expand(e, f, tz) {
+  const P = {}; e.rr.split(';').forEach(x => { const [k, v] = x.split('='); P[k] = v; });
+  const iv = Math.max(1, +(P.INTERVAL || 1)), cnt = P.COUNT ? +P.COUNT : 1e9;
+  const until = P.UNTIL ? P.UNTIL.slice(0, 4) + '-' + P.UNTIL.slice(4, 6) + '-' + P.UNTIL.slice(6, 8) : tz;
+  const BD = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 }, days = P.BYDAY ? P.BYDAY.split(',').map(x => BD[x.slice(-2)]).filter(x => x != null) : null;
+  const res = [], d0 = new Date(e.d + 'T00:00'); let n = 0;
+  for (let i = 0; i < 1500 && n < cnt; i++) {
+    let c;
+    if (P.FREQ === 'DAILY') { c = new Date(d0); c.setDate(d0.getDate() + i * iv); }
+    else if (P.FREQ === 'WEEKLY') { c = new Date(d0); c.setDate(d0.getDate() + i); const wk = Math.floor(i / 7); if (wk % iv) continue; if (days ? !days.includes(c.getDay()) : c.getDay() !== d0.getDay()) continue; }
+    else if (P.FREQ === 'MONTHLY') { c = new Date(d0); c.setMonth(d0.getMonth() + i * iv); if (c.getDate() !== d0.getDate()) continue; }
+    else if (P.FREQ === 'YEARLY') { c = new Date(d0); c.setFullYear(d0.getFullYear() + i * iv); }
+    else return [e.d];
+    const s = ymd(c); if (s > until || s > tz) break; n++; if (s >= f) res.push(s);
+  }
+  return res;
 }
 async function exportICS() {
   const c = cfg(), sig = e => [e.t, e.d, e.s, e.e, remOf(e, c), e.note || ''].join('|'), sent = rd('sm.dev.evx', {});
@@ -94,6 +115,33 @@ async function importICS(after) {
   const all = events(), byUid = new Map(all.filter(e => e.uid).map(e => [e.uid, e])); let n = 0;
   got.forEach(g => { if (g.uid && byUid.has(g.uid)) Object.assign(byUid.get(g.uid), { t: g.t, d: g.d, s: g.s, e: g.e, note: g.note }); else { all.push({ id: uid(), src: 'imp', uid: g.uid, t: g.t, d: g.d, s: g.s || '', e: g.e || '', note: g.note }); n++; } });
   saveEv(all); toast('Đã nhập ' + got.length + ' việc' + (n < got.length ? ' (' + (got.length - n) + ' việc cập nhật)' : '')); after && after();
+}
+
+/* ---------- tự đồng bộ với Lịch iPhone (qua máy chủ Supabase của tài khoản ☁) ---------- */
+const FN = () => (window.BM_SYNC && BM_SYNC.url || 'https://jkycaykxxiqzwvcvzcme.supabase.co') + '/functions/v1/somay-cal';
+const logged = () => !!(window.BM_SYNC && BM_SYNC.state && BM_SYNC.state().auth);
+export function feedUrl() {
+  let t = rd('sm.evtok', '');
+  if (!/^[A-Za-z0-9]{32}$/.test(t)) { const a = new Uint8Array(32), C = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'; crypto.getRandomValues(a); t = Array.from(a, x => C[x % 62]).join(''); wr('sm.evtok', t); }
+  return FN().replace(/^https:/, 'webcal:') + '?feed=' + t;
+}
+// kéo lịch iPhone (Lịch công cộng iCloud / Google) về sổ; các việc nhập từ nguồn này được thay mới mỗi lần kéo
+export async function pullSource(force) {
+  const src = rd('sm.evsrc', ''); if (!src || !logged()) return false;
+  const last = +(localStorage.getItem('sm.dev.evpull') || 0); if (!force && Date.now() - last < 10 * 60000) return false;
+  try {
+    const at = await BM_SYNC.token();
+    const r = await fetch(FN() + '?src=' + encodeURIComponent(src), { headers: { Authorization: 'Bearer ' + at } });
+    if (!r.ok) throw new Error(await r.text());
+    const got = parseICS(await r.text());
+    localStorage.setItem('sm.dev.evpull', String(Date.now()));
+    const all = events(), old = new Map(all.filter(e => e.src === 'imp' && e.from === 'src').map(e => [e.uid, e]));
+    const keep = all.filter(e => !(e.src === 'imp' && e.from === 'src'));
+    got.forEach(g => { const o = old.get(g.uid); keep.push({ id: o ? o.id : uid(), src: 'imp', from: 'src', uid: g.uid, t: g.t, d: g.d, s: g.s || '', e: g.e || '', note: g.note, rem: o ? o.rem : undefined }); });
+    const before = JSON.stringify(all.filter(e => e.from === 'src').map(e => [e.uid, e.t, e.d, e.s, e.e])), after = JSON.stringify(keep.filter(e => e.from === 'src').map(e => [e.uid, e.t, e.d, e.s, e.e]));
+    if (before !== after) saveEv(keep);
+    return true;
+  } catch (e) { if (force) toast('Chưa lấy được lịch: ' + String(e.message || e).slice(0, 80)); return false; }
 }
 
 /* ---------- nhắc giờ khi đang mở Sổ Mây ---------- */
@@ -118,7 +166,7 @@ function tick() {
   });
   if (ch) { Object.keys(done).forEach(k => { if (now - done[k] > 7 * 864e5) delete done[k]; }); wr(KN, done); }
 }
-export function startReminders() { if (timer) return; timer = setInterval(tick, 30000); setTimeout(tick, 3000); }
+export function startReminders() { if (timer) return; timer = setInterval(tick, 30000); setTimeout(tick, 3000); setTimeout(() => pullSource(), 4000); }
 
 /* ---------- giao diện ---------- */
 const tg = (on, attr) => `<button type="button" class="tgl ${on ? 'on' : ''}" ${attr} role="switch" aria-checked="${on}"><i></i></button>`;
@@ -135,15 +183,23 @@ export function openCalendar(opt = {}) {
         <div class="cal-sw"><span>🔔</span><div><b>Nhắc giờ</b><small>${c.on ? 'Nhắc trước ' + remLabel(c.def).replace(' trước', '') : 'Đang tắt cho mọi việc'}</small></div>${tg(c.on, 'data-gon')}</div>
         ${c.on ? `<div class="cal-def">${REMS.filter(r => r[0]).map(r => `<button type="button" class="pk ${c.def === r[0] ? 'on' : ''}" data-def="${r[0]}">${r[1]}</button>`).join('')}</div>` : ''}
       </div>
+      ${linkCard()}
       <div class="cal-acts">
         <button type="button" class="cal-a pri" data-add><span>＋</span>Thêm việc</button>
-        <button type="button" class="cal-a" data-exp><span>📲</span>Đưa sang Lịch máy</button>
+        <button type="button" class="cal-a" data-exp><span>📄</span>Tải tệp .ics</button>
         <button type="button" class="cal-a" data-imp><span>📥</span>Nhập lịch (.ics)</button>
         ${opt.insert ? '<button type="button" class="cal-a" data-ins><span>📝</span>Chèn tuần này vào trang</button>' : ''}
       </div>
       ${up.length ? Object.keys(groups).map(d => `<div class="cal-day"><h4>${esc(dayLabel(d))}</h4>${groups[d].map(row).join('')}</div>`).join('') : '<div class="cal-empty"><div>🗓️</div><b>Chưa có việc nào sắp tới</b><small>Thêm việc ở đây, hoặc nhập lịch từ máy</small></div>'}
       ${past.length ? `<button type="button" class="cal-past" data-past>${showPast ? 'Ẩn' : 'Xem'} việc đã qua (${past.length})</button>${showPast ? past.slice(0, 60).map(e => `<div class="cal-day old"><h4>${esc(dayLabel(e.d))}</h4>${row(e)}</div>`).join('') : ''}` : ''}
-      <p class="cal-tip">📲 Đưa sang Lịch máy: mở tệp vừa tải và chọn “Thêm tất cả”. Việc sẽ hiện ở widget Lịch trên màn hình khoá, và máy tự nhắc đúng giờ kể cả khi không mở Sổ Mây.</p>`;
+      <p class="cal-tip">Việc trong sổ hiện ở widget Lịch trên màn hình khoá. Để iPhone tự báo giờ: Cài đặt › Lịch › Tài khoản › Lịch đã đăng ký › Sổ Mây › tắt “Xoá cảnh báo”.</p>`;
+    function linkCard() {
+      if (!logged()) return `<div class="cal-link"><span>☁️</span><div><b>Tự đồng bộ với Lịch iPhone</b><small>Đăng nhập ☁ một lần để bật</small></div><button type="button" class="btn pri" data-login>Đăng nhập</button></div>`;
+      const src = rd('sm.evsrc', ''), sub = !!localStorage.getItem('sm.dev.evsub');
+      return `<div class="cal-link on"><span>🔄</span><div><b>Tự đồng bộ với Lịch iPhone</b>
+        <small>${sub ? '✓ Sổ → iPhone đã bật' : 'Sổ → iPhone: bấm Đăng ký trên iPhone/iPad'} · ${src ? '✓ iPhone → Sổ đã nối' : 'iPhone → Sổ: dán đường dẫn lịch'}</small></div></div>
+        <div class="cal-link-b"><a class="btn" data-sub href="${esc(feedUrl())}">📲 Đăng ký vào Lịch</a><button type="button" class="btn" data-src>${src ? '🔗 Đổi lịch nguồn' : '🔗 Nối lịch iPhone'}</button>${src ? '<button type="button" class="btn" data-pull>↻ Lấy ngay</button>' : ''}</div>`;
+    }
     function row(e) {
       const r = remOf(e, c);
       return `<div class="cal-row ${e.src === 'imp' ? 'imp' : ''}" data-ev="${e.id}"><div class="cal-tm">${e.s ? esc(e.s) + (e.e ? '<small>' + esc(e.e) + '</small>' : '') : '<small>Cả ngày</small>'}</div>
@@ -152,7 +208,7 @@ export function openCalendar(opt = {}) {
     }
   }
   box.onclick = async ev => {
-    const b = ev.target.closest('button,[data-ev]'); if (!b) return;
+    const b = ev.target.closest('button,a[data-sub],[data-ev]'); if (!b) return;
     const c = cfg();
     if (b.dataset.gon != null) {
       c.on = !c.on; saveCfg(c);
@@ -160,6 +216,16 @@ export function openCalendar(opt = {}) {
       toast(c.on ? 'Đã bật nhắc giờ' : 'Đã tắt nhắc giờ cho mọi việc'); paint();
     } else if (b.dataset.def) { c.def = +b.dataset.def; saveCfg(c); paint(); }
     else if (b.dataset.ion) { const all = events(), e = all.find(x => x.id === b.dataset.ion); if (!e) return; const on = remOf(e, c) != null; e.rem = on ? false : (e.src === 'imp' ? c.def : null); saveEv(all); paint(); }
+    else if (b.dataset.login != null) { window.BM_SYNC && BM_SYNC.open && BM_SYNC.open(); sh.close(); }
+    else if (b.dataset.sub != null) { localStorage.setItem('sm.dev.evsub', '1'); setTimeout(paint, 800); return; }
+    else if (b.dataset.src != null) {
+      const cur = rd('sm.evsrc', ''), v = prompt('Dán đường dẫn “Lịch công cộng” của iPhone (webcal://…icloud.com/published/…) hoặc địa chỉ iCal bí mật của Google Calendar. Để trống để ngắt.', cur);
+      if (v == null) return; const t = v.trim();
+      if (t && !/^(webcals?|https):\/\/[^\s]+$/i.test(t)) { toast('Đường dẫn không hợp lệ'); return; }
+      if (!t) { wr('sm.evsrc', ''); saveEv(events().filter(e => e.from !== 'src')); toast('Đã ngắt lịch iPhone'); paint(); return; }
+      wr('sm.evsrc', t); toast('Đang lấy lịch…'); if (await pullSource(true)) toast('Đã nối lịch iPhone ✓'); paint();
+    }
+    else if (b.dataset.pull != null) { toast('Đang lấy lịch…'); if (await pullSource(true)) toast('Đã cập nhật ✓'); paint(); }
     else if (b.dataset.add != null) editEvent(null, paint);
     else if (b.dataset.exp != null) exportICS();
     else if (b.dataset.imp != null) importICS(paint);
@@ -167,7 +233,7 @@ export function openCalendar(opt = {}) {
     else if (b.dataset.ins != null) { opt.insert(weekText()); sh.close(); }
     else if (b.dataset.ev) editEvent(b.dataset.ev, paint);
   };
-  paint();
+  paint(); pullSource().then(ok => ok && paint());
   return sh;
 }
 function weekText() {

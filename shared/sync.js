@@ -732,5 +732,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
   setTimeout(mount, 0); // nav.js chạy sau body mở
 
-  window.BM_SYNC = { fetchRec: fetchRec, run: run, login: login, logout: logout, open: openPanel, state: function () { return { on: ON, auth: !!auth, name: auth && auth.name, busy: busy, err: lastErr, last: lastOk, pending: Object.keys(dirtyKV).length + Object.keys(dirtyRec).length }; } };
+  window.BM_SYNC = { fetchRec: fetchRec, run: run, token: token, url: CFG.url, login: login, logout: logout, open: openPanel, state: function () { return { on: ON, auth: !!auth, name: auth && auth.name, busy: busy, err: lastErr, last: lastOk, pending: Object.keys(dirtyKV).length + Object.keys(dirtyRec).length }; } };
 })();
