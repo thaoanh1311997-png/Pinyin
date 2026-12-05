@@ -251,6 +251,7 @@ input, select, textarea { font: inherit; color: inherit; }
 @media (max-width: 600px) {
   .sheet-wrap { align-items: flex-end; padding: 0; }
   .sheet, .sheet.wide, .sheet-wrap.small .sheet { width: 100%; border-radius: 26px 26px 0 0; max-height: 92vh; transform: translateY(100%); }
+  .sheet-wrap.on .sheet, .sheet-wrap.small.on .sheet { transform: none; }
   .sh-grab { display: block; width: 44px; height: 5px; border-radius: 5px; background: var(--line); margin: 8px auto 0; touch-action: none; padding: 6px 0; background-clip: content-box; height: 17px; }
 }
 .pop { position: fixed; z-index: 120; min-width: 240px; max-width: min(340px, calc(100vw - 16px)); padding: 6px; border-radius: 18px; background: var(--bg2); box-shadow: var(--sh2); border: 1px solid var(--line); opacity: 0; transform: translateY(-4px) scale(.98); transform-origin: top right; transition: opacity .14s, transform .14s; max-height: 80vh; overflow-y: auto; }
@@ -447,3 +448,26 @@ input, select, textarea { font: inherit; color: inherit; }
 .lbks { display: flex; flex-wrap: wrap; gap: 6px; }
 .lbk { padding: 7px 11px; border-radius: 999px; background: var(--soft); font-weight: 800; font-size: 13px; }
 .lbk.on { background: var(--pri); color: #fff; }
+/* ---------- Lịch & nhắc giờ ---------- */
+.tgl { width: 50px; height: 30px; border-radius: 99px; background: var(--line); position: relative; flex: none; transition: background .18s; }
+.tgl i { position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .18s; }
+.tgl.on { background: var(--ok); } .tgl.on i { transform: translateX(20px); }
+.cal-top { background: var(--soft); border-radius: 18px; padding: 12px 14px; margin-bottom: 12px; }
+.cal-sw { display: flex; align-items: center; gap: 12px; } .cal-sw > span { font-size: 24px; } .cal-sw > div { flex: 1; } .cal-sw b { display: block; } .cal-sw small { color: var(--muted); font-size: 12.5px; }
+.cal-def { display: flex; gap: 6px; overflow-x: auto; margin-top: 10px; padding-bottom: 2px; scrollbar-width: none; } .cal-def .pk { background: var(--bg2); height: 32px; }
+.cal-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.cal-a { min-height: 64px; border-radius: 16px; background: var(--card); box-shadow: var(--sh1); font-weight: 800; font-size: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 8px; }
+.cal-a span { font-size: 20px; line-height: 1; } .cal-a.pri { background: linear-gradient(180deg, var(--pri2), var(--pri)); color: #fff; }
+.cal-day h4 { margin: 12px 2px 6px; font-size: 13px; color: var(--muted); font-weight: 800; }
+.cal-day.old { opacity: .6; }
+.cal-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--card); box-shadow: var(--sh1); margin-bottom: 6px; cursor: pointer; border-left: 4px solid var(--pri); }
+.cal-row.imp { border-left-color: var(--acc); }
+.cal-tm { width: 46px; font-weight: 900; font-variant-numeric: tabular-nums; text-align: center; line-height: 1.15; } .cal-tm small { display: block; font-weight: 700; color: var(--muted); font-size: 11px; }
+.cal-tx { flex: 1; min-width: 0; } .cal-tx b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cal-tx small { color: var(--muted); font-size: 12px; }
+.cal-empty { text-align: center; padding: 26px 10px; color: var(--muted); } .cal-empty div { font-size: 40px; } .cal-empty b { display: block; color: var(--ink); margin: 4px 0; }
+.cal-past { width: 100%; height: 38px; border-radius: 12px; color: var(--muted); font-weight: 800; margin-top: 10px; background: var(--soft); }
+.cal-tip { font-size: 12px; color: var(--muted); margin: 14px 2px 2px; line-height: 1.5; }
+.cal-form { display: flex; flex-direction: column; gap: 10px; } .cal-form label { display: flex; flex-direction: column; gap: 4px; font-weight: 800; font-size: 13px; color: var(--muted); }
+.cal-form input, .cal-form select, .cal-form textarea { height: 44px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg2); padding: 0 12px; font-weight: 700; color: var(--ink); width: 100%; -webkit-appearance: none; appearance: none; }
+.cal-form textarea { height: auto; padding: 10px 12px; resize: vertical; }
+.cal-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
