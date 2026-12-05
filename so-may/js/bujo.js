@@ -522,7 +522,7 @@ export async function buildHoc(doc) {
     groups.slice(t * PER, t * PER + PER).forEach((g, k) => {
       const yy = top + k * 40, l = doc.lessons.find(x => 'Bài ' + x.n === g.h);
       toc.items.push({ id: id(), t: 'ln', r: 1, x: X0, y: yy, w: XW, h: 24, to: g.p.id, tx: short(g.h + (l ? ' · ' + l.zh + (l.vi ? ' · ' + l.vi : '') : ''), 52), n: pno(g.p) });
-      if (g.subs.length) toc.items.push(T([...new Map(g.subs.map(([s, p]) => [/^(Từ mới|Luyện viết|Bài tập|Ngữ pháp|Chú thích)/.test(s) ? s.replace(/ [\u4e00-\u9fff]+$/, '') : 'Bài khóa', p]).reverse()).entries()].reverse().map(([s, p]) => s + ' ' + pno(p)).join('  ·  '), X0 + 16, yy + 25, XW - 20, 10.5, { hand: true, c: SAGE }));
+      if (g.subs.length) { const pl = [...new Map(g.subs.map(([s, p]) => [/^(Từ mới|Luyện viết|Bài tập|Ngữ pháp|Chú thích)/.test(s) ? s.replace(/ [\u4e00-\u9fff]+$/, '') : 'Bài khóa', p]).reverse()).entries()].reverse(); const tt = T(pl.map(([s, p]) => s + ' ' + pno(p)).join('  ·  '), X0 + 16, yy + 25, XW - 20, 10.5, { hand: true, c: SAGE }); tt.pl = pl.map(([s, p]) => [s, p.id]); toc.items.push(tt); }
     });
     tocs.push(toc);
   }

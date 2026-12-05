@@ -32,6 +32,7 @@ const TOOLS = [['pen', 'Bút'], ['hl', 'Dạ quang'], ['eraser', 'Tẩy'], ['las
 
 export function isOpen() { return !!E; }
 export function _st() { return E; } // dùng khi kiểm thử
+export const _t = { delPage: i => delPage(i), movePage: (a, b) => movePage(a, b), insertToc: a => insertToc(a) };
 export function currentNb() { return E && E.nb; }
 
 /* ===================================================================== */
@@ -117,6 +118,7 @@ function mount() {
   bindPointers();
   bindSel();
   paintTools(); paintOpts(); paintUndo();
+  refreshTocs();
   resize();
 }
 function onBarClick(e) {
@@ -956,7 +958,7 @@ function applyOp(op, dir) {
     gone.forEach(p => S.del('pg', p.id).catch(() => {}));
     E.pages.forEach(p => { if (!E.dirty.has(p.id) && !gone.includes(p)) {} });
     st.forEach(id => { const p = keep.get(id); if (p) markDirty(p); });
-    layout(); clampView(); renderThumbs();
+    refreshTocs(); layout(); clampView(); renderThumbs();
   }
   clearSel(); draw();
 }
@@ -971,6 +973,7 @@ const idxPend = new Map(); let idxT = 0; // chỉ mục chữ viết tay: chạy
 export function flush() {
   if (!E) return Promise.resolve();
   clearTimeout(saveT);
+  if (refreshTocs()) draw(); // tên trang đổi theo chữ đầu trang → mục lục cập nhật
   const ids = [...E.dirty]; E.dirty.clear();
   const now = Date.now(), ps = [];
   ids.forEach(id => { const p = E.pages.find(x => x.id === id); if (p) { p.at = now; ps.push(S.put('pg', S.pageOut(p))); idxPend.set(p.id, [p, E.nb]); } });
@@ -1000,7 +1003,40 @@ async function onRemote() { // máy khác vừa gửi thay đổi về
 /* ===================================================================== */
 /*                                 TRANG                                  */
 /* ===================================================================== */
-function pagesOp(before, mut, objs) { const after = E.pages.map(p => p.id); E.nb.pages = after; pushUndo({ pages: 1, before, after, objs }); layout(); clampView(); draw(); renderThumbs(); void mut; flush(); }
+
+/* ---------- mục lục tự cập nhật ---------- */
+const TOC_HINT = 'Chạm một dòng để tới trang đó';
+function isAutoToc(p) { return p.toc === 1 || (p.name === 'Mục lục' && p.items.some(it => it.t === 'x' && it.v === TOC_HINT)); }
+/** dựng lại các dòng của trang mục lục tự động (mọi trang trừ trang mục lục) */
+function tocRows(p, list) {
+  const top = 132, bot = p.h - 40, rh0 = 30, n = list.length;
+  let cols = 1, rh = rh0;
+  if (n * rh0 > bot - top) { cols = 2; rh = Math.max(18, Math.min(rh0, (bot - top) / Math.ceil(n / cols))); }
+  const per = Math.ceil(n / cols), cw = cols > 1 ? 235 : 483, h = Math.min(24, rh - 4);
+  return list.map(([q, k], j) => ({ id: uid(), t: 'ln', r: 1, x: 56 + Math.floor(j / per) * 248, y: top + (j % per) * rh, w: cw, h, to: q.id, tx: pageLabel(q, k, true), n: k + 1 }));
+}
+export function refreshTocs() {
+  if (!E) return false;
+  const idx = new Map(E.pages.map((q, i) => [q.id, i])); let any = false;
+  const autos = E.pages.filter(isAutoToc);
+  const list = E.pages.map((q, k) => [q, k]).filter(([q]) => !autos.includes(q));
+  E.pages.forEach(p => {
+    const before = JSON.stringify(p.items.filter(it => it.t === 'ln' && it.r || it.pl).map(it => [it.to, it.tx, it.v, it.x, it.y]));
+    if (isAutoToc(p)) {
+      p.toc = 1;
+      // chỉ trang mục lục đầu tiên liệt kê; các trang mục lục cũ khác để trống dòng
+      const rows = p === autos[0] ? tocRows(p, list) : [], sig = r => JSON.stringify(r.map(it => [it.to, it.tx, it.x, it.y, it.w, it.h]));
+      if (sig(rows) !== sig(p.items.filter(it => it.t === 'ln' && it.r))) p.items = p.items.filter(it => !(it.t === 'ln' && it.r)).concat(rows);
+    } else {
+      p.items = p.items.filter(it => !(it.t === 'ln' && it.r && !idx.has(it.to)));
+      p.items.forEach(it => { if (it.pl) it.v = it.pl.filter(([, id]) => idx.has(id)).map(([l, id]) => l + ' ' + (idx.get(id) + 1)).join('  ·  '); });
+    }
+    const after = JSON.stringify(p.items.filter(it => it.t === 'ln' && it.r || it.pl).map(it => [it.to, it.tx, it.v, it.x, it.y]));
+    if (after !== before) { markDirty(p); any = true; }
+  });
+  return any;
+}
+function pagesOp(before, mut, objs) { const after = E.pages.map(p => p.id); E.nb.pages = after; pushUndo({ pages: 1, before, after, objs }); refreshTocs(); layout(); clampView(); draw(); renderThumbs(); void mut; flush(); }
 export function addPage(after, spec, scroll) {
   const ref = E.pages[clamp(after, 0, E.pages.length - 1)];
   const sp = spec || { tpl: ref.bg ? 'blank' : ref.tpl, paper: ref.paper, w: ref.bg ? 595 : ref.w, h: ref.bg ? 842 : ref.h, opt: ref.tpl === 'ws' ? {} : Object.assign({}, ref.opt, ref.opt && ref.opt.d ? { d: nextDate(ref.tpl, ref.opt.d) } : {}) };
@@ -1283,7 +1319,7 @@ function namePage(i) {
   ask('Tên trang ' + (i + 1), p.name || '', { ph: 'Ví dụ: Bài 15 · Từ mới', max: 60 }).then(t => {
     if (t == null || !E) return; const v = t.trim().slice(0, 60);
     if (v) p.name = v; else delete p.name;
-    markDirty(p); renderThumbs(); draw();
+    markDirty(p); refreshTocs(); renderThumbs(); draw();
   });
 }
 function pageListHtml(skip) {
@@ -1327,7 +1363,8 @@ function insertToc(after) {
     specs.push({ tpl: 'blank', paper: 'white', items, name: 'Mục lục' });
   }
   const ps = insertPages(after, specs);
-  ps.forEach(p => { p.name = 'Mục lục'; });
+  ps.forEach(p => { p.name = 'Mục lục'; p.toc = 1; markDirty(p); });
+  refreshTocs(); draw();
   renderThumbs();
   toast('📑 Đã thêm mục lục · chạm một dòng để tới trang');
 }
