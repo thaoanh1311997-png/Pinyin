@@ -58,6 +58,7 @@ export const ST = {
   note: { n: 'Giấy nhớ', tx: 'Hay sai', c: '#FFE066', f: h => `${h * 0.5}px ${HAND}`, pad: 0.55 },
   line: { n: 'Gạch hoa', tx: 'Chủ đề', c: '#2EB67D', f: h => `700 ${h * 0.6}px ${SCRIPT}`, pad: 0.3, ex: 2.6 },
   stamp: { n: 'Con dấu', tx: '重点', c: '#E5484D', f: h => `900 ${h * 0.34}px ${NU}`, pad: 0.45 },
+  zhcal: { n: 'Thư pháp', tx: '学汉语', c: '#8A5A3C', f: h => `${h * 0.7}px ${ZH}`, pad: 0.25 },
   seal: { n: 'Ấn triện', tx: '汉语', c: '#D92B3A', f: h => `${h * 0.5}px ${ZH}`, pad: 0.3 },
   // ---- giấy xé cổ điển ----
   torn: { n: 'Giấy xé', tx: 'Ý chính', c: '#F3E6CC', f: h => `700 ${h * 0.6}px ${SCRIPT}`, pad: 0.6 },
@@ -263,6 +264,7 @@ export function drawLabel(c, it) {
       if (st === 'oldtitle') { c.strokeStyle = 'rgba(91,58,30,.35)'; c.lineWidth = lw * 0.6; c.beginPath(); c.moveTo(x + h * 0.4, y + h * 0.2); c.lineTo(x + w - h * 0.4, y + h * 0.2); c.moveTo(x + h * 0.4, y + h * 0.8); c.lineTo(x + w - h * 0.4, y + h * 0.8); c.stroke(); }
       txt(c, t, cx, cy + h * 0.02, w - h * 0.9, tc, font); break;
     }
+    case 'zhcal': { txt(c, t, cx, cy + h * 0.02, w - h * 0.2, col, font); break; }
     case 'vibes': {
       txt(c, t, cx, cy - h * 0.06, w - h * 0.4, col, font);
       c.strokeStyle = col; c.lineWidth = lw * 1.1; c.beginPath(); const yy = y + h * 0.86;

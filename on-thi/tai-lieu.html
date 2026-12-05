@@ -31,7 +31,7 @@ input,textarea,select{font:inherit;color:inherit}
 .back{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:18px;flex:none;display:grid;place-items:center;text-decoration:none;color:var(--ink)}
 .bar .t{font-weight:700;font-size:17px;line-height:1.2}
 .bar .s{font-size:12px;color:var(--muted)}
-.printbtn{margin-left:auto;background:var(--ink);color:#fff;border-radius:12px;padding:9px 14px;font-weight:700;font-size:14px;white-space:nowrap}
+.printbtn{margin-left:auto;}.printbtn+.printbtn{margin-left:8px}.sobtn{background:linear-gradient(135deg,#E8A39A,#D98C7E)!important}.printbtn{background:var(--ink);color:#fff;border-radius:12px;padding:9px 14px;font-weight:700;font-size:14px;white-space:nowrap}
 
 .docs{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px}
 .chip{padding:8px 14px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);font-weight:600;font-size:14px;white-space:nowrap;flex:none}
@@ -379,6 +379,7 @@ html[data-theme="dark"] .esc{background:#18243a}
 <div class="bar"><div class="in">
   <a class="back" href="./" aria-label="Về trang ra đề">←</a>
   <div><div class="t">Tài liệu ôn</div><div class="s" id="barSub">Dịch song ngữ · Luyện dịch · Ngữ pháp</div></div>
+  <button class="printbtn sobtn" id="soBtn" title="Biến bài đang chọn thành sổ ghi chép xinh trong Sổ Mây">📒 Tạo sổ học</button>
   <button class="printbtn" id="printBtn">🖨 In</button>
 </div></div>
 
@@ -472,7 +473,7 @@ $("#docs").onclick=function(e){ var t=e.target.closest("button"); if(!t) return;
 
 function otSet(v){ try{ if(v===undefined){ var x=localStorage.getItem("ot.set"); return x?JSON.parse(x):null; } localStorage.setItem("ot.set",JSON.stringify(v)); }catch(e){ return null; } }
 function openDoc(d){
-  cur=d; ls("tl.doc",d.id); if(d.builtin&&!d.noset) otSet(d.id); $("#upView").classList.add("hidden"); $("#viewer").classList.remove("hidden"); $("#printBtn").classList.remove("hidden");
+  cur=d; ls("tl.doc",d.id); if(d.builtin&&!d.noset) otSet(d.id); $("#upView").classList.add("hidden"); $("#viewer").classList.remove("hidden"); $("#printBtn").classList.remove("hidden"); $("#soBtn").classList.remove("hidden");
   var saved=ls("tl.sel."+d.id); sel=saved?JSON.parse(saved):d.lessons.map(function(l){return l.n});
   sel=sel.filter(function(n){return d.lessons.some(function(l){return l.n===n})}); if(!sel.length) sel=d.lessons.map(function(l){return l.n});
   $("#barSub").textContent=d.name;
@@ -790,10 +791,14 @@ function bindPad(pad){
   fit();
 }
 $("#printBtn").onclick=function(){ window.print(); };
+$("#soBtn").onclick=function(){ var L=lessonsSel(); if(!cur||!L.length) return;
+  var nm=cur.name+(rangeText()&&sel.length<cur.lessons.length?' · '+rangeText():'');
+  try{ sessionStorage.setItem("sm.hoc",JSON.stringify({name:nm,lessons:L.map(function(l){return {n:l.n,zh:l.zh,vi:l.vi,py:l.py,sub:l.sub,texts:l.texts||[],vocab:l.vocab||[],notes:l.notes||[],grammar:l.grammar||[],ex:l.ex||[]};})})); }catch(e){ alert("Tài liệu quá lớn, chọn ít bài hơn nhé"); return; }
+  location.href="../so-may/#hoc"; };
 
 /* ---------- thêm tài liệu ---------- */
 var RAW=null; // {name, text}
-function showUpload(){ $("#viewer").classList.add("hidden"); $("#upView").classList.remove("hidden"); $("#printBtn").classList.add("hidden"); $("#barSub").textContent="Thêm tài liệu mới"; drawDocs(); }
+function showUpload(){ $("#viewer").classList.add("hidden"); $("#upView").classList.remove("hidden"); $("#printBtn").classList.add("hidden"); $("#soBtn").classList.add("hidden"); $("#barSub").textContent="Thêm tài liệu mới"; drawDocs(); }
 function loadScript(src){ return new Promise(function(res,rej){ var s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=function(){rej(new Error("Không tải được thư viện, kiểm tra mạng"))}; document.head.appendChild(s); }); }
 var LIB={
   pdf:"https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js",

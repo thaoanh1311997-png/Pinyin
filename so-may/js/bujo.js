@@ -335,106 +335,153 @@ export async function buildBujo(k) {
 
 /* ===================== Sổ học từ tài liệu Ôn thi (Bánh Mì) ===================== */
 // doc = { name, lessons:[{ n, zh, vi, py?, sub?, texts:[{zh,vi,pairs}], vocab:[[zh,py,loai,nghia]], notes:[[t,giai]], grammar:[{title,f,note,ex,warn}], ex:[{no,h,hv,items}] }] }
-// Mỗi phần (mở bài, từ mới, bài khóa, ngữ pháp, bài tập, đáp án) có bố cục riêng; nền trang vẽ tay (ChatGPT) + màu + sticker bốc ngẫu nhiên mỗi lần tạo.
-const PBG = [
-  { k: 'sakura', acc: '#B84D6E', pc: [312, 128] },
-  { k: 'hydra', acc: '#3F5E9A', pc: [300, 124] },
-  { k: 'meadow', acc: '#4E7340', pc: [310, 124] },
-  { k: 'lemon', acc: '#9A6A12', pc: [288, 126] }
+// Trang giấy kem sạch, trang trí vừa phải: khung tiêu đề + 1 sticker nhỏ hợp chủ đề ở trang mở phần; trang viết tiếp để trơn.
+// Mỗi lần tạo bốc ngẫu nhiên màu nhấn, kiểu khung tiêu đề, màu giấy dán.
+// nền giấy vẽ tay (ChatGPT): khung tiêu đề ở giữa + 1 góc hoa lá; top/bot = vùng viết tránh góc trang trí
+const BGS = [
+  { k: 'plum', acc: '#B84D6E', pan: 'pPink', top: 142, bot: 792, stx: PW - 62 },
+  { k: 'brush', acc: '#8A5A2B', pan: 'pYellow', top: 154, bot: 792, stx: 62 },
+  { k: 'lantern', acc: '#B5452F', pan: 'pTeal', top: 184, bot: 792, stx: PW - 62 }
 ];
-const pbgSrc = k => 'img/pbg/' + k + '.webp';
-const PANELS = ['pBlue', 'pPink', 'pYellow', 'pTeal'];
-const FLOW = ['hydra', 'peony', 'sakura', 'lavender', 'daisy', 'rose', 'baby', 'butter', 'books', 'coffee', 'teapot', 'tag', 'stampLotus', 'stampLand', 'moon', 'camera', 'bow', 'notebook', 'clock', 'boba', 'globe', 'lamp', 'fan', 'lantern'];
+const PQ = [302, 52]; // tâm khung tiêu đề trên nền
+const bgSrc = k => 'img/pbg/' + k + '.webp';
+const HSTYLES = ['vibes', 'lobster', 'script'];
+// tên Trung của từng phần (chữ thư pháp trong khung)
+const BANK = { 'Từ mới': 2, 'Bài khóa': 3, 'Ngữ pháp': 4, 'Chú thích': 4, 'Bài tập': 5, 'Đáp án': 6 };
+const ZHN = { 'Từ mới': '生词', 'Luyện viết': '练字', 'Bài khóa': '课文', 'Ngữ pháp': '语法', 'Chú thích': '注释', 'Bài tập': '练习', 'Đáp án': '答案', 'Mục lục': '目录' };
+const TOPIC = [
+  [/年|春节|福|吉利|节/, ['lantern', 'fan']],
+  [/婚|礼|生日|爱情|恋/, ['bow', 'envelope']],
+  [/旅|机票|护照|爬山|山|寒假|暑假|出发|飞机|火车/, ['globe', 'camera', 'stampLand', 'ticket']],
+  [/钱|买|超市|银行|人民币|数字|价|商店/, ['calc', 'tag']],
+  [/茶|吃|喝|饭|菜|餐/, ['teapot', 'boba']],
+  [/京剧|太极|旗袍|舞|音乐|唱|画/, ['fan', 'lantern']],
+  [/听|电话|广播/, ['headphones']],
+  [/电影|照片|拍/, ['camera', 'polaroid']],
+  [/警察|撞|车|路/, ['key', 'clock']],
+  [/家|妈|爸|亲戚|妇|老人|父|母|弟|妹|孩子|宴/, ['teapot', 'coffee', 'envelope']],
+  [/学|汉语|老师|图书馆|留学生|书|课|考|会议/, ['books', 'notebook', 'glasses']]
+];
+const TAPES = ['washiFloral', 'washiGing'];
+const FLOW = ['baby', 'euca', 'butter', 'fern', 'lavender', 'daisy', 'sakura'];
+const DEF_TOPIC = ['books', 'notebook', 'lamp', 'quill', 'clock'];
+const PLANTS = ['sakura', 'euca', 'fern', 'lavender', 'baby', 'bamboo', 'daisy'];
+// sticker theo phần
+const SEC_STK = { vocab: ['quill', 'brush', 'notebook'], gram: ['glasses', 'clip', 'sticky'], ex: ['eraser', 'sticky', 'clock'], ans: ['stampLotus', 'key'], toc: ['books', 'bow'] };
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-// vùng viết trên tờ giấy kem đặt giữa trang (nền hoa lá chừa ra ở viền)
-const X0 = 92, XW = 411, TOP = 214, BOT = 708;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const topicOf = l => { const s = (l.zh || '') + ' ' + (l.vi || ''); for (const [re, k] of TOPIC) if (re.test(s)) return k; return DEF_TOPIC; };
+// vùng viết rộng trên giấy kem
+const X0 = 62, XW = 471;
 const hTxt = it => textH(it);
 const short = (s, n) => (s = String(s || '')).length > n ? s.slice(0, n - 1) + '…' : s;
-function hocPages(doc, ctx) {
-  const pages = [], th = ctx.th, pan = ctx.pan, stk = ctx.stk, paperK = ctx.paper;
-  let pg = null, y = 0, sec = '', les = null, si = -1, cur = th[0], sk = 0;
-  const nextStk = () => stk[sk++ % stk.length];
-  function page(name, newSec, plain) {
-    if (newSec || si < 0) si++;
-    cur = th[si % th.length];
-    if (plain) { // trang luyện viết: lưới ô 田 phủ cả trang
-      pg = { id: id().replace('bj', 'pg'), tpl: 'tian', paper: 'cream', w: PW, h: PH, opt: {}, items: [], name }; pages.push(pg);
-      pg.items.push(L('torn', sec, 44, 18, { left: true, h: 36, c: '#E8D3AE' }), V(nextStk(), 548, 40, 58));
-      y = 80; return pg;
-    }
-    pg = { id: id().replace('bj', 'pg'), tpl: 'blank', paper: 'cream', w: PW, h: PH, opt: { art: pbgSrc(cur.k) }, items: [], name }; pages.push(pg);
-    pg.items.push(P(paperK, X0 - 24, TOP - 22, XW + 48, BOT - TOP + 48));
-    const [cx, cy] = cur.pc;
-    pg.items.push(T(sec, cx - 115, cy - 20, 230, 19, { b: true, c: cur.acc, al: 'c' }));
-    if (les) pg.items.push(T(short(les.zh + (les.vi ? ' · ' + les.vi : ''), 34), cx - 115, cy + 6, 230, 11, { hand: true, c: SAGE, al: 'c' }));
-    y = TOP; return pg;
+const newPage = (name, tpl = 'blank', art) => ({ id: id().replace('bj', 'pg'), tpl, paper: 'cream', w: PW, h: PH, opt: art ? { art: bgSrc(art) } : {}, items: [], name });
+// đầu trang: chữ Trung thư pháp trong khung; big = tiêu đề lớn chữ uốn (trang mở phần)
+// khung tiêu đề hoa lá vẽ tay (ChatGPT, img/ban): cx, cy = tâm vùng trống để viết chữ (tỉ lệ)
+const BANS = [
+  { k: 'plum', w: 400, h: 158, cx: 0.5, cy: 0.5 }, { k: 'euca', w: 407, h: 182, cx: 0.57, cy: 0.5 },
+  { k: 'peony', w: 396, h: 190, cx: 0.55, cy: 0.5 }, { k: 'lavender', w: 383, h: 191, cx: 0.5, cy: 0.5 },
+  { k: 'daisy', w: 406, h: 170, cx: 0.5, cy: 0.52 }, { k: 'scroll', w: 389, h: 160, cx: 0.5, cy: 0.5 },
+  { k: 'lemon', w: 415, h: 180, cx: 0.48, cy: 0.52 }, { k: 'ribbon', w: 432, h: 181, cx: 0.5, cy: 0.5 }
+];
+// đầu trang: chữ Trung thư pháp trong khung nền; big = khung hoa lá + tiêu đề chữ uốn (trang mở phần)
+function header(items, bg, hs, zh, title, sub, big, ban) {
+  items.push(L('zhcal', zh, PQ[0], PQ[1] - 17, { h: 34, c: bg.acc }));
+  if (big) {
+    const bw = 270, bh = Math.round(bw * ban.h / ban.w), bx = PW / 2 - bw / 2, by = 86;
+    items.push({ id: id(), t: 'k', src: 'img/ban/' + ban.k + '.webp', x: bx, y: by, w: bw, h: bh });
+    const lh = hs === 'vibes' ? 66 : 56;
+    items.push(L(hs, title, bx + bw * ban.cx, by + bh * ban.cy - lh / 2, { h: lh, c: bg.acc, w: Math.min(bw * 0.66, labelW(hs, title, lh)) }));
+    if (sub) items.push(T(sub, X0, by + bh + 4, XW, 11.5, { hand: true, c: SAGE, al: 'c' }));
+    return Math.max(bg.top, by + bh + 32);
   }
+  items.push(T(title + (sub ? '  ·  ' + sub : ''), X0 + 60, 86, XW - 120, 11, { c: bg.acc, b: true, al: 'c' }));
+  return bg.top;
+}
+function hocPages(doc, ctx) {
+  const pages = [];
+  let pg = null, y = 0, BOT = 792, sec = '', zh = '', les = null, bg = ctx.bgs[0], li = 0;
+  // newSec: trang mở phần (tiêu đề chữ uốn lớn + 1 sticker nhỏ); còn lại: trang viết tiếp (chỉ khung + dòng nhỏ)
+  function page(name, newSec, stkKey) {
+    pg = newPage(name, 'blank', bg.k); pages.push(pg); BOT = bg.bot;
+    const sub = les ? short(les.zh + (les.vi ? ' · ' + les.vi : ''), 50) : '';
+    y = header(pg.items, bg, ctx.hs, zh, sec, newSec ? sub : (les ? 'Bài ' + les.n : ''), newSec, ctx.ban[(BANK[sec] ?? 1) % ctx.ban.length]);
+    if (newSec && stkKey) pg.items.push(V(stkKey, bg.stx, 60, 62));
+    return pg;
+  }
+  const tape = (x, yy) => pg.items.push(V(pick(TAPES), x, yy, 56));
   const need = h => { if (!pg || y + h > BOT) page(pg ? pg.name : sec, false); };
-  // khối chữ, có thể có nền giấy xé
-  function block(parts, bg, pad = 12, gap = 6) {
-    let hh = pad; const its = parts.map(p => { const it = T(p.v, X0 + pad + (p.ind || 0), 0, XW - pad * 2 - (p.ind || 0), p.s, p); it._h = hTxt(it); hh += it._h + (p.g ?? gap); return it; }); hh += pad - gap;
-    if (hh > BOT - TOP) { its.forEach((it, k) => { need(it._h + gap); it.y = y; delete it._h; pg.items.push(it); y += hTxt(it) + (parts[k].g ?? gap); }); y += 8; return; }
-    need(hh); if (bg) pg.items.push(P(bg, X0 - 4, y - 3, XW + 8, hh + 6));
+  // khối chữ; bg = mảnh giấy màu (dùng tiết chế), bar = vạch màu nhấn bên trái
+  function block(parts, panel, pad = 12, gap = 6, bar) {
+    const ind0 = bar ? 12 : 0;
+    let hh = pad; const its = parts.map(p => { const it = T(p.v, X0 + pad + ind0 + (p.ind || 0), 0, XW - pad * 2 - ind0 - (p.ind || 0), p.s, p); it._h = hTxt(it); hh += it._h + (p.g ?? gap); return it; }); hh += pad - gap;
+    if (hh > BOT - 190) { its.forEach((it, k) => { need(it._h + gap); it.y = y; delete it._h; pg.items.push(it); y += hTxt(it) + (parts[k].g ?? gap); }); y += 8; return; }
+    need(hh); if (panel) { pg.items.push(P(panel, X0 - 4, y - 3, XW + 8, hh + 6)); tape(X0 + 30, y - 2); if (!pg._fl && hh > 70) { pg._fl = 1; pg.items.push(V(pick(FLOW), X0 + XW - 4, y + hh - 4, 40)); } }
+    if (bar) pg.items.push(Ln(X0 + pad, y + pad - 2, X0 + pad, y + hh - pad + 2, bg.acc, 2));
     let yy = y + pad; its.forEach((it, k) => { it.y = yy; yy += it._h + (parts[k].g ?? gap); delete it._h; pg.items.push(it); }); y += hh + 12;
   }
   const head = (txt, st = 'tornolive') => { need(60); pg.items.push(L(st, short(txt, 40), X0 - 2, y, { left: true, h: 32 })); y += 44; };
   const answers = [];
   for (const l of doc.lessons) {
-    les = l;
-    // 1) mở bài
-    sec = 'Bài ' + l.n; page(`Bài ${l.n} · Mở bài`, true);
-    const s1 = nextStk(), s2 = nextStk();
-    pg.items.push(T(l.zh, X0, TOP + 6, XW, 38, { b: true, c: INKV, al: 'c' }));
-    let oy = TOP + 6 + hTxt(pg.items[pg.items.length - 1]) + 6;
+    les = l; const tp = shuffle(topicOf(l)); bg = ctx.bgs[li++ % ctx.bgs.length];
+    // 1) mở bài: tên bài to, mục tiêu, ghi chú; 1 sticker chủ đề + 1 cành lá nhỏ
+    sec = 'Bài ' + l.n; zh = '第' + l.n + '课'; les = null; page(`Bài ${l.n} · Mở bài`, true, null); les = l; // khung "Bài n", tên bài viết to bên dưới
+    let oy = y - 6;
+    { const t1 = T(l.zh, X0, oy, XW, 36, { b: true, c: INKV, al: 'c' }); pg.items.push(t1); oy += hTxt(t1) + 6; }
     { const t2 = T(((l.py ? l.py + ' · ' : '') + (l.vi || '')).trim(), X0, oy, XW, 16, { hand: true, c: SAGE, al: 'c' }); pg.items.push(t2); oy += hTxt(t2) + 8; }
-    if (l.sub) { pg.items.push(T(l.sub, X0, oy, XW, 11, { c: BR, al: 'c' })); oy += 20; }
+    if (l.sub) { const t3 = T(l.sub, X0, oy, XW, 11, { c: BR, al: 'c' }); pg.items.push(t3); oy += hTxt(t3) + 6; }
     const goals = [(l.vocab || []).length && `Thuộc ${l.vocab.length} từ mới`, (l.texts || []).length && 'Đọc hiểu bài khóa', (l.grammar || []).length && `Nắm ${l.grammar.length} điểm ngữ pháp`, (l.notes || []).length && 'Nhớ các chú thích', (l.ex || []).length && 'Làm hết bài tập', 'Ôn lại sau 3 ngày'].filter(Boolean);
-    oy += 14; const gh = 30 + goals.length * 32;
-    pg.items.push(P(pan[0], X0 - 4, oy, XW + 8, gh), L('torn', 'Mục tiêu', X0 + 6, oy - 14, { left: true, h: 32, c: '#F1E3C4' }));
+    oy += 26; const gh = 30 + goals.length * 32;
+    pg.items.push(P(bg.pan, X0 - 4, oy, XW + 8, gh), V(pick(TAPES), X0 + XW - 40, oy + 1, 56), L('torn', 'Mục tiêu', X0 + 6, oy - 14, { left: true, h: 32, c: '#F1E3C4' }));
     goals.forEach((g, i) => { const yy = oy + 28 + i * 32; pg.items.push(Box(X0 + 18, yy, 15, 15, BR, 1.1, 3), T(g, X0 + 44, yy - 1, XW - 60, 14, { hand: true, c: INKV })); });
-    oy += gh + 30;
-    if (BOT - oy > 70) pg.items.push(L('tornk', 'Ghi chú', X0 + 6, oy - 14, { left: true, h: 30 }), ...rows(X0 + 12, X0 + XW - 12, oy + 34, 30, Math.floor((BOT - oy - 30) / 30), LN));
-    pg.items.push(V(s1, X0 + XW - 10, TOP + 26, 66), V(s2, X0 + 14, TOP + 30, 56));
-    // 2) từ mới
+    oy += gh + 36;
+    if (BOT - oy > 90) pg.items.push(L('tornk', 'Ghi chú', X0 + 6, oy - 14, { left: true, h: 30 }), ...rows(X0 + 12, X0 + XW - 12, oy + 34, 30, Math.floor((BOT - 40 - oy - 30) / 30), LN));
+    pg.items.push(V(tp[0], bg.stx, 62, 70));
+    // 2) từ mới: bảng 3 cột, kẻ dòng mảnh
     if ((l.vocab || []).length) {
-      sec = 'Từ mới 生词'; page(`Bài ${l.n} · Từ mới`, true);
-      const C = [X0 + 4, X0 + 104, X0 + 214], CW = [96, 106, XW - 218];
-      const hdr = () => { ['Chữ Hán', 'Pinyin', 'Nghĩa'].forEach((t, i) => pg.items.push(T(t, C[i], y, CW[i], 12, { b: true, c: cur.acc }))); y += 20; pg.items.push(Ln(X0, y, X0 + XW, y, BR, 1)); y += 6; };
-      hdr(); let k = 0;
-      for (const v of l.vocab) {
-        const a = T(v[0], C[0], 0, CW[0], 19, { b: true, c: INKV }), b = T(v[1], C[1], 0, CW[1], 13.5, { hand: true, c: SAGE }), c = T(v[3] + (v[2] ? ' (' + v[2] + ')' : ''), C[2], 0, CW[2], 13, { hand: true, c: INKV });
-        const hh = Math.max(hTxt(a), hTxt(b) + 3, hTxt(c) + 3) + 10;
-        if (y + hh > BOT) { page(pg.name, false); hdr(); }
-        if (k++ % 2 === 0) pg.items.push(P(pan[1], X0 - 2, y - 3, XW + 4, hh));
-        a.y = y; b.y = y + 4; c.y = y + 4; pg.items.push(a, b, c); y += hh;
+      sec = 'Từ mới'; zh = '生词'; page(`Bài ${l.n} · Từ mới`, true, pick(SEC_STK.vocab));
+      const C = [X0 + 4, X0 + 112, X0 + 232], CW = [104, 116, XW - 236];
+      const hdr = () => { ['Chữ Hán', 'Pinyin', 'Nghĩa'].forEach((t, i) => pg.items.push(T(t, C[i], y, CW[i], 12, { b: true, c: bg.acc }))); y += 20; pg.items.push(Ln(X0, y, X0 + XW, y, bg.acc, 1)); y += 7; };
+      let cs = null; const cardOn = () => { cs = { i: pg.items.length, y }; y += 12; hdr(); };
+      const cardOff = () => { pg.items.splice(cs.i, 0, P('pCream', X0 - 12, cs.y, XW + 24, y - cs.y + 8)); tape(X0 + 34, cs.y + 1); tape(X0 + XW - 34, cs.y + 1); };
+      cardOn();
+      const rowsV = l.vocab.map(v => { const a = T(v[0], C[0], 0, CW[0], 19, { b: true, c: INKV }), b = T(v[1], C[1], 0, CW[1], 13.5, { hand: true, c: SAGE }), c = T(v[3] + (v[2] ? ' (' + v[2] + ')' : ''), C[2], 0, CW[2], 13, { hand: true, c: INKV }); return [a, b, c, Math.max(hTxt(a), hTxt(b) + 3, hTxt(c) + 3)]; });
+      // nếu chỉ dư vài dòng sang trang mới thì xếp khít lại cho vừa một trang
+      const sumV = rowsV.reduce((s, r) => s + r[3], 0), room = BOT - 10 - y, padV = sumV + rowsV.length * 10 > room && sumV + rowsV.length * 5 <= room ? Math.floor((room - sumV) / rowsV.length) : 10;
+      for (const [a, b, c, h0] of rowsV) {
+        const hh = h0 + padV;
+        if (y + hh > BOT - 10) { cardOff(); page(pg.name, false); cardOn(); }
+        a.y = y; b.y = y + 4; c.y = y + 4; pg.items.push(a, b, c); y += hh; pg.items.push(Ln(X0, y - 4, X0 + XW, y - 4, LN, 0.6));
       }
-      sec = 'Luyện viết'; page(`Bài ${l.n} · Luyện viết`, false, true);
-      pg.items.push(T('Viết mỗi từ mới vài lần vào ô 田 ✍️', 200, 28, 300, 12, { hand: true, c: SAGE }));
+      cardOff();
+      // luyện viết: lưới 田 cả trang, chỉ một nhãn nhỏ
+      sec = 'Luyện viết'; pg = newPage(`Bài ${l.n} · Luyện viết`, 'tian'); pages.push(pg);
+      pg.items.push(L('torn', 'Luyện viết', 44, 18, { left: true, h: 36, c: '#E8D3AE' }), T('Viết mỗi từ mới vài lần vào ô 田', 200, 28, 300, 12, { hand: true, c: SAGE }));
     }
-    // 3) bài khóa: mỗi đoạn một mảnh giấy màu, dịch bên dưới
-    for (const t of l.texts || []) {
-      sec = 'Bài khóa 课文'; page(`Bài ${l.n} · ${short(t.vi || 'Bài khóa', 24)}`, true);
-      if (t.zh && t.zh !== '课文') { const it = T(t.zh + (t.vi ? '  ·  ' + t.vi : ''), X0, y, XW, 15, { b: true, c: cur.acc }); pg.items.push(it); y += hTxt(it) + 12; }
-      t.pairs.forEach((p, i) => block([{ v: p[0], s: 15.5, c: INKV, g: 5 }, { v: p[1], s: 12.5, hand: true, c: SAGE }], pan[i % pan.length], 12));
-    }
+    // 3) bài khóa: đoạn chẵn trên giấy màu, đoạn lẻ để trơn có vạch nhấn
+    (l.texts || []).forEach((t, ti) => {
+      sec = 'Bài khóa'; zh = '课文'; if (ti === 0 || BOT - y < 260) page(`Bài ${l.n} · ${short(t.vi || 'Bài khóa', 24)}`, true, ti === 0 ? tp[1 % tp.length] : null); else { y += 14; pg.items.push(Ln(X0 + 120, y, X0 + XW - 120, y, LN, 0.8)); y += 22; }
+      if (t.zh && t.zh !== '课文') { const it = T(t.zh + (t.vi ? '  ·  ' + t.vi : ''), X0, y, XW, 15, { b: true, c: bg.acc }); pg.items.push(it); y += hTxt(it) + 12; }
+      t.pairs.forEach((p, i) => block([{ v: p[0], s: 15.5, c: INKV, g: 5 }, { v: p[1], s: 12.5, hand: true, c: SAGE }], i % 2 ? 'pCream' : bg.pan, 12, 6));
+    });
     // 4) chú thích + ngữ pháp
     if ((l.notes || []).length || (l.grammar || []).length) {
-      sec = (l.grammar || []).length ? 'Ngữ pháp 语法' : 'Chú thích 注释'; page(`Bài ${l.n} · ${sec}`, true);
+      sec = (l.grammar || []).length ? 'Ngữ pháp' : 'Chú thích'; zh = ZHN[sec]; page(`Bài ${l.n} · ${sec}`, true, pick(SEC_STK.gram));
       if ((l.notes || []).length) { head('Chú thích', 'tornk'); l.notes.forEach(nt => block([{ v: '✦ ' + nt[0], s: 14.5, b: true, c: INKV, g: 3 }, { v: nt[1], s: 12.5, hand: true, c: INKV, ind: 14 }], null, 2, 4)); y += 6; }
       (l.grammar || []).forEach((g, gi) => {
         need(110); head(`${gi + 1}. ${g.title}`, 'tornolive');
-        if ((g.f || []).length) block(g.f.map(f => ({ v: '• ' + f, s: 13.5, b: true, c: INKV })), pan[2], 12);
+        if ((g.f || []).length) block(g.f.map(f => ({ v: '• ' + f, s: 13.5, b: true, c: INKV })), bg.pan, 12);
         if (g.note) block([{ v: g.note, s: 12.5, hand: true, c: INKV }], null, 2);
-        if ((g.ex || []).length) block(g.ex.flatMap(e => [{ v: e[0], s: 15, c: INKV, g: 2 }, { v: e[1], s: 12, hand: true, c: SAGE, g: 9 }]), pan[3], 12);
-        if ((g.warn || []).length) block(g.warn.map(w => ({ v: '⚠ ' + w, s: 12.5, hand: true, c: '#A0522D' })), 'pYellow', 12);
+        if ((g.ex || []).length) block(g.ex.flatMap(e => [{ v: e[0], s: 15, c: INKV, g: 2 }, { v: e[1], s: 12, hand: true, c: SAGE, g: 9 }]), 'pCream', 12, 6, true);
+        if ((g.warn || []).length) block(g.warn.map(w => ({ v: '⚠ ' + w, s: 12.5, hand: true, c: '#A0522D' })), null, 10, 6);
       });
     }
     // 5) bài tập (đáp án dồn về cuối sổ)
     if ((l.ex || []).length) {
-      sec = 'Bài tập 练习'; page(`Bài ${l.n} · Bài tập`, true);
+      sec = 'Bài tập'; zh = '练习'; page(`Bài ${l.n} · Bài tập`, true, pick(SEC_STK.ex));
       const ans = [];
       l.ex.forEach(e => {
-        block([{ v: `（${e.no}）${e.h}`, s: 13.5, b: true, c: INKV, g: 3 }, { v: e.hv || '', s: 12, hand: true, c: SAGE }], pan[(ans.length + 1) % pan.length], 10);
+        block([{ v: `（${e.no}）${e.h}`, s: 13.5, b: true, c: INKV, g: 3 }, { v: e.hv || '', s: 12, hand: true, c: SAGE }], bg.pan, 10);
         const a = [];
         e.items.forEach((it, i) => {
           const no = (i + 1) + '. ';
@@ -452,24 +499,32 @@ function hocPages(doc, ctx) {
     }
   }
   if (answers.length) {
-    les = null; sec = 'Đáp án 答案'; page('Đáp án', true);
-    answers.forEach(([l, ans]) => { head(`Bài ${l.n} · ${l.zh}`, 'tornk'); block(ans.map(a => ({ v: a, s: 12.5, c: INKV, g: 7 })), pan[0], 12); });
+    les = null; sec = 'Đáp án'; zh = '答案'; bg = ctx.bgs[li++ % ctx.bgs.length]; page('Đáp án', true, pick(SEC_STK.ans));
+    answers.forEach(([l, ans]) => { head(`Bài ${l.n} · ${l.zh}`, 'tornk'); block(ans.map(a => ({ v: a, s: 12.5, c: INKV, g: 7 })), 'pCream', 12, 6); });
   }
   return pages;
 }
 /** dựng sổ học: mục lục (có liên kết) + các trang */
 export async function buildHoc(doc) {
-  const fonts = ['torn', 'tornk', 'tornolive'].map(st => want(fontFor(st, 40, 'Bài Ôn'), 'Bài Ôn 课文'));
+  const fonts = ['torn', 'tornk', 'tornolive', 'zhcal', ...HSTYLES].map(st => want(fontFor(st, 40, 'Bài Ôn'), 'Bài Ôn 课文'));
   await Promise.race([Promise.all(fonts), new Promise(r => setTimeout(r, 2500))]);
-  const ctx = { th: shuffle(PBG), pan: shuffle(PANELS), stk: shuffle(FLOW), paper: Math.random() < 0.5 ? 'pCream' : 'pGrid' };
+  const ctx = { bgs: shuffle(BGS), hs: pick(HSTYLES), ban: shuffle(BANS) };
   vi = 0; const pages = hocPages(doc, ctx);
-  const seen = new Set(), firsts = pages.filter(p => !seen.has(p.name) && seen.add(p.name));
-  const PER = 16, nToc = Math.max(1, Math.ceil(firsts.length / PER)), tocs = [];
+  // mục lục: mỗi bài 1 dòng (bấm để tới trang mở bài), bên dưới ghi số trang từng phần
+  const groups = []; let gcur = null; const seen = new Set();
+  pages.forEach(p => { if (seen.has(p.name)) return; seen.add(p.name); const [h, sub] = p.name.split(' · ');
+    if (!sub || sub === 'Mở bài' || !gcur || gcur.h !== h) { gcur = { h, p, subs: [] }; groups.push(gcur); } else gcur.subs.push([sub, p]); });
+  const nToc = Math.max(1, Math.ceil(groups.length / 13)), PER = Math.ceil(groups.length / nToc), tocs = [];
+  const pno = p => pages.indexOf(p) + nToc + 1;
   for (let t = 0; t < nToc; t++) {
-    const c = ctx.th[(t + 1) % ctx.th.length], [cx, cy] = c.pc;
-    const toc = { id: id().replace('bj', 'pg'), tpl: 'blank', paper: 'cream', w: PW, h: PH, opt: { art: pbgSrc(c.k) }, name: nToc > 1 ? 'Mục lục ' + (t + 1) : 'Mục lục', items: [] };
-    toc.items.push(P(ctx.paper, X0 - 24, TOP - 22, XW + 48, BOT - TOP + 48), T('Mục lục', cx - 115, cy - 20, 230, 20, { b: true, c: c.acc, al: 'c' }), T(short(doc.name, 36), cx - 115, cy + 6, 230, 11, { hand: true, c: SAGE, al: 'c' }));
-    firsts.slice(t * PER, t * PER + PER).forEach((p, k) => toc.items.push({ id: id(), t: 'ln', r: 1, x: X0, y: TOP + 6 + k * 29, w: XW, h: 26, to: p.id, tx: p.name, n: pages.indexOf(p) + nToc + 1 }));
+    const toc = newPage(nToc > 1 ? 'Mục lục ' + (t + 1) : 'Mục lục', 'blank', ctx.bgs[(t + 1) % ctx.bgs.length].k);
+    const bg0 = ctx.bgs[(t + 1) % ctx.bgs.length], top = header(toc.items, bg0, ctx.hs, '目录', 'Mục lục', short(doc.name, 50), true, ctx.ban[0]);
+    if (t === 0) toc.items.push(V(pick(SEC_STK.toc), bg0.stx, 60, 62));
+    groups.slice(t * PER, t * PER + PER).forEach((g, k) => {
+      const yy = top + k * 40, l = doc.lessons.find(x => 'Bài ' + x.n === g.h);
+      toc.items.push({ id: id(), t: 'ln', r: 1, x: X0, y: yy, w: XW, h: 24, to: g.p.id, tx: short(g.h + (l ? ' · ' + l.zh + (l.vi ? ' · ' + l.vi : '') : ''), 52), n: pno(g.p) });
+      if (g.subs.length) toc.items.push(T([...new Map(g.subs.map(([s, p]) => [/^(Từ mới|Luyện viết|Bài tập|Ngữ pháp|Chú thích)/.test(s) ? s.replace(/ [\u4e00-\u9fff]+$/, '') : 'Bài khóa', p]).reverse()).entries()].reverse().map(([s, p]) => s + ' ' + pno(p)).join('  ·  '), X0 + 16, yy + 25, XW - 20, 10.5, { hand: true, c: SAGE }));
+    });
     tocs.push(toc);
   }
   return [...tocs, ...pages];
