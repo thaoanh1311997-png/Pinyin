@@ -29,6 +29,7 @@ drop policy if exists rec_own on public.rec;
 create policy rec_own on public.rec for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 revoke all on public.kv, public.rec from anon;
 grant select, insert, update, delete on public.kv, public.rec to authenticated;
+grant select on public.kv to service_role;  -- máy chủ lịch Sổ Mây (somay-cal) đọc việc để iPhone đăng ký
 
 -- thư mục file riêng tư: files/<user_id>/...
 insert into storage.buckets (id, name, public, file_size_limit)

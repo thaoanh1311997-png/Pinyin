@@ -48,7 +48,7 @@ export async function openEditor(nbId, root, onBack, goPage) {
   E = {
     nb, pages, root, onBack, z: 1, ox: 0, oy: 0, dpr: Math.min(window.devicePixelRatio || 1, 3), tool: dev('tool', 'pen'), T: loadTools(),
     undo: [], redo: [], dirty: new Set(), sel: null, clip: null, act: null, nav: null, ptrs: new Map(), lay: [], maxW: 595, totalH: 0,
-    penOnly: dev('penOnly', 'auto'), penSeen: dev('penSeen', false), tap2: dev('tap2', true), playing: null, audio: null
+    penOnly: dev('penOnly', 'auto'), hand: dev('hand', false), penSeen: dev('penSeen', false), tap2: dev('tap2', true), playing: null, audio: null
   };
   if (!TOOLS.some(t => t[0] === E.tool)) E.tool = 'pen';
   mount();
@@ -106,7 +106,13 @@ function mount() {
   E.el = el; E.stage = $('#stage', el); E.cv = $('#main', el); E.lv = $('#live', el); E.ctx = E.cv.getContext('2d'); E.lctx = E.lv.getContext('2d');
   $('.ttl', el).textContent = E.nb.title;
   el.addEventListener('click', onBarClick);
-  $$('.tl[data-t]', el).forEach(b => b.onclick = () => setTool(b.dataset.t, true));
+  $$('.tl[data-t]', el).forEach(b => {
+    let lp = 0, lt = null;
+    b.addEventListener('pointerdown', () => { lp = 0; clearTimeout(lt); lt = setTimeout(() => { lp = 1; const t = b.dataset.t; if (t === 'pen' || t === 'hl' || t === 'shape') { if (E.tool !== t || E.hand) { setHand(false); setTool(t, false); } penPanel(b); } }, 500); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => b.addEventListener(k, () => clearTimeout(lt)));
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    b.onclick = () => { if (lp) { lp = 0; return; } setTool(b.dataset.t, true); };
+  });
   $('.dim', el).onclick = closeDrawer;
   bindPointers();
   bindSel();
@@ -130,10 +136,14 @@ function onBarClick(e) {
   else if (a === 'mic') toggleRec();
 }
 function setTool(t, user) {
-  if (E.tool === t && user && t !== 'lasso') { if (t === 'pen' || t === 'hl' || t === 'shape') penPanel($(`.tl[data-t="${t}"]`, E.el)); else optsPop(); return; }
+  // chạm lại công cụ đang dùng = tắt/bật bút (tắt thì vuốt để cuộn trang)
+  if (E.tool === t && user) { setHand(!E.hand); toast(E.hand ? '✋ Đã tắt bút: vuốt để cuộn trang' : '✏️ Đã bật bút'); return; }
+  if (E.hand) setHand(false);
   finishText(); if (t !== 'lasso') clearSel();
   E.tool = t; setDev('tool', t); paintTools(); paintOpts();
 }
+/** tắt bút: ngón tay / bút chỉ để cuộn & phóng to, không viết */
+function setHand(on) { finishText(); if (on) { if (E.act) cancelAct(); clearSel(); } E.hand = !!on; setDev('hand', E.hand); paintTools(); E.el.classList.toggle('hand', E.hand); }
 function optsPop() { const o = $('.opts', E.el); o.classList.remove('hide'); }
 function paintTools() {
   $$('.tl[data-t]', E.el).forEach(b => {
@@ -141,6 +151,7 @@ function paintTools() {
     const col = cfg && cfg.cols ? cfg.cols[cfg.ci] : '#888';
     b.innerHTML = TOOL_SVG[t](col);
     b.classList.toggle('on', t === E.tool);
+    b.classList.toggle('off', t === E.tool && !!E.hand);
   });
 }
 function saveTools() { try { localStorage.setItem(LSK, JSON.stringify(E.T)); } catch (e) {} }
@@ -385,6 +396,7 @@ function onDown(e) {
   const rec = { x, y, x0: x, y0: y, type: e.pointerType, t: performance.now() };
   E.ptrs.set(e.pointerId, rec);
   if (e.pointerType === 'touch' && palmNow()) { rec.ig = 1; return; } // tay đặt lên màn khi đang viết
+  if (E.hand) { stopInertia(); startNav(); return; } // bút đang tắt → chỉ cuộn
   stopInertia();
   if (e.pointerType === 'pen') { E.penAt = performance.now(); palmOff(); }
   if (e.pointerType === 'pen' && !E.penSeen) { E.penSeen = true; setDev('penSeen', true); if (E.penOnly === 'auto') toast('✍️ Đã nhận bút: ngón tay giờ chỉ để cuộn & phóng to'); }
@@ -441,7 +453,7 @@ let scrollT = 0;
 function bumpScroll() { $('.opts', E.el).classList.add('hide'); clearTimeout(scrollT); scrollT = setTimeout(() => { if (E) $('.opts', E.el).classList.remove('hide'); }, 700); }
 
 /* ---------- cuộn / phóng ---------- */
-function navPts() { return [...E.ptrs.values()].filter(p => !p.ig && p.type !== 'pen'); }
+function navPts() { return [...E.ptrs.values()].filter(p => !p.ig && (p.type !== 'pen' || E.hand)); }
 /** đang viết bằng bút (hoặc vừa nhấc bút) → mọi chạm của tay bị bỏ qua */
 function palmNow() {
   const t = performance.now();

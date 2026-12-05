@@ -180,6 +180,9 @@ input, select, textarea { font: inherit; color: inherit; }
 .tl.on { background: var(--bg2); box-shadow: var(--sh1); }
 .tl.on .tsvg { transform: translateY(-2px) scale(1.06); }
 .tl.on::after { content: ""; position: absolute; bottom: 3px; width: 14px; height: 3px; border-radius: 3px; background: var(--pri); }
+.tl.off { background: transparent; box-shadow: none; }
+.tl.off .tsvg { opacity: .4; transform: none; }
+.tl.off::after { background: var(--muted); width: 18px; height: 2px; bottom: 50%; transform: rotate(-40deg); }
 .tl.rec::before { content: ""; position: absolute; top: 6px; right: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--dan); animation: pulse 1s infinite; }
 @keyframes pulse { 50% { opacity: .3; } }
 .tdiv { width: 1px; height: 26px; background: var(--line); margin: 0 4px; }

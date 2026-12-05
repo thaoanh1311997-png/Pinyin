@@ -125,6 +125,21 @@ export function feedUrl() {
   if (!/^[A-Za-z0-9]{32}$/.test(t)) { const a = new Uint8Array(32), C = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'; crypto.getRandomValues(a); t = Array.from(a, x => C[x % 62]).join(''); wr('sm.evtok', t); }
   return FN().replace(/^https:/, 'webcal:') + '?feed=' + t;
 }
+// đảm bảo máy chủ đã nhận mã lịch (đồng bộ ☁ xong) trước khi iPhone đăng ký
+let feedOk = false;
+export async function ensureFeed() {
+  if (feedOk || !logged()) return feedOk;
+  for (let i = 0; i < 4 && !feedOk; i++) {
+    const u = feedUrl().replace(/^webcal:/, 'https:');
+    try { await (window.BM_SYNC && BM_SYNC.run ? BM_SYNC.run() : null); } catch (e) {}
+    try { const t = await fetch(u + '&_=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); feedOk = /X-SOMAY-OK:1/.test(t); } catch (e) {}
+    if (!feedOk) {
+      if (i === 1) localStorage.removeItem('sm.evtok'); // mã cũ không lên được → tạo mã mới để gửi lại
+      await new Promise(r => setTimeout(r, 1500));
+    }
+  }
+  return feedOk;
+}
 // kéo lịch iPhone (Lịch công cộng iCloud / Google) về sổ; các việc nhập từ nguồn này được thay mới mỗi lần kéo
 export async function pullSource(force) {
   const src = rd('sm.evsrc', ''); if (!src || !logged()) return false;
@@ -217,7 +232,10 @@ export function openCalendar(opt = {}) {
     } else if (b.dataset.def) { c.def = +b.dataset.def; saveCfg(c); paint(); }
     else if (b.dataset.ion) { const all = events(), e = all.find(x => x.id === b.dataset.ion); if (!e) return; const on = remOf(e, c) != null; e.rem = on ? false : (e.src === 'imp' ? c.def : null); saveEv(all); paint(); }
     else if (b.dataset.login != null) { window.BM_SYNC && BM_SYNC.open && BM_SYNC.open(); sh.close(); }
-    else if (b.dataset.sub != null) { localStorage.setItem('sm.dev.evsub', '1'); setTimeout(paint, 800); return; }
+    else if (b.dataset.sub != null) {
+      if (!feedOk) { ev.preventDefault(); toast('Đang chuẩn bị lịch…'); if (await ensureFeed()) { paint(); toast('Xong, bấm lại “Đăng ký vào Lịch” nhé'); } else toast('Chưa đồng bộ được ☁, kiểm tra mạng rồi thử lại'); return; }
+      localStorage.setItem('sm.dev.evsub', '1'); setTimeout(paint, 800); return;
+    }
     else if (b.dataset.src != null) {
       const cur = rd('sm.evsrc', ''), v = prompt('Dán đường dẫn “Lịch công cộng” của iPhone (webcal://…icloud.com/published/…) hoặc địa chỉ iCal bí mật của Google Calendar. Để trống để ngắt.', cur);
       if (v == null) return; const t = v.trim();
@@ -233,7 +251,7 @@ export function openCalendar(opt = {}) {
     else if (b.dataset.ins != null) { opt.insert(weekText()); sh.close(); }
     else if (b.dataset.ev) editEvent(b.dataset.ev, paint);
   };
-  paint(); pullSource().then(ok => ok && paint());
+  paint(); pullSource().then(ok => ok && paint()); ensureFeed();
   return sh;
 }
 function weekText() {

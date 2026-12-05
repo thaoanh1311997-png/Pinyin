@@ -16,15 +16,17 @@ const dt = (d: string, t: string) => d.replace(/-/g, '') + 'T' + t.replace(':', 
 function plus(d: string, t: string, m: number) { const x = new Date(d + 'T' + t + ':00Z'); x.setUTCMinutes(x.getUTCMinutes() + m); return [x.toISOString().slice(0, 10), pad(x.getUTCHours()) + ':' + pad(x.getUTCMinutes())]; }
 function nextDay(d: string) { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); }
 
-function toICS(list: any[], cfg: any) {
+function toICS(list: any[], cfg: any, mine = false) {
   const on = cfg.on !== false, def = typeof cfg.def === 'number' ? cfg.def : 15;
   const st = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const from = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//So May//Lich//VI', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Sổ Mây', 'X-WR-TIMEZONE:Asia/Ho_Chi_Minh', 'REFRESH-INTERVAL;VALUE=DURATION:PT15M', 'X-PUBLISHED-TTL:PT15M'];
+  if (mine) L.push('X-SOMAY-OK:1');
+  L.push('BEGIN:VTIMEZONE', 'TZID:Asia/Ho_Chi_Minh', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0700', 'TZOFFSETTO:+0700', 'TZNAME:ICT', 'END:STANDARD', 'END:VTIMEZONE');
   for (const e of list) {
     if (!e || e.src === 'imp' || !e.d || !e.t || e.d < from) continue;
     L.push('BEGIN:VEVENT', 'UID:' + e.id + '@so-may', 'DTSTAMP:' + st, 'SUMMARY:' + esc(e.t));
-    if (e.s) { const [d2, t2] = e.e ? [e.d, e.e] : plus(e.d, e.s, 60); L.push('DTSTART:' + dt(e.d, e.s), 'DTEND:' + dt(d2, t2)); }
+    if (e.s) { const [d2, t2] = e.e ? [e.d, e.e] : plus(e.d, e.s, 60); L.push('DTSTART;TZID=Asia/Ho_Chi_Minh:' + dt(e.d, e.s), 'DTEND;TZID=Asia/Ho_Chi_Minh:' + dt(d2, t2)); }
     else L.push('DTSTART;VALUE=DATE:' + e.d.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + nextDay(e.d).replace(/-/g, ''));
     if (e.note) L.push('DESCRIPTION:' + esc(e.note));
     const r = !on || e.rem === false ? null : e.rem == null ? def : e.rem;
@@ -42,11 +44,14 @@ Deno.serve(async (req) => {
   const feed = u.searchParams.get('feed');
   if (feed) {
     if (!/^[A-Za-z0-9]{24,64}$/.test(feed)) return say('Mã không hợp lệ');
-    const { data: row } = await db.from('kv').select('user_id').eq('k', 'sm.evtok').eq('v', JSON.stringify(feed)).eq('del', false).limit(1).maybeSingle();
-    if (!row) return say('Không tìm thấy lịch', 404);
-    const { data: rows } = await db.from('kv').select('k,v').eq('user_id', row.user_id).in('k', ['sm.ev', 'sm.evcfg']).eq('del', false);
-    const get = (k: string, d: any) => parse((rows || []).find((x: any) => x.k === k)?.v ?? null, d);
-    return new Response(toICS(get('sm.ev', []), get('sm.evcfg', {})), { headers: { ...CORS, 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'no-cache' } });
+    const H = { ...CORS, 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'no-cache' };
+    const { data: row, error } = await db.from('kv').select('user_id').eq('k', 'sm.evtok').eq('v', JSON.stringify(feed)).limit(1).maybeSingle();
+    if (error) console.error('feed lookup', error.message);
+    // chưa thấy mã (máy chưa kịp đồng bộ) → vẫn trả lịch rỗng hợp lệ để iPhone đăng ký được; lần làm mới sau sẽ có việc
+    if (!row) return new Response(toICS([], {}), { headers: H });
+    const { data: rows } = await db.from('kv').select('k,v,del').eq('user_id', row.user_id).in('k', ['sm.ev', 'sm.evcfg']);
+    const get = (k: string, d: any) => { const x = (rows || []).find((r: any) => r.k === k && !r.del); return parse(x ? x.v : null, d); };
+    return new Response(toICS(get('sm.ev', []), get('sm.evcfg', {}), true), { headers: H });
   }
   const src = u.searchParams.get('src');
   if (src) {
