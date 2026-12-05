@@ -115,6 +115,7 @@ function paintLib() {
     const nw = $('[data-new]', body); if (nw) nw.onclick = newNotebook;
     $$('[data-open]', body).forEach(b => b.onclick = () => go(b.dataset.open));
     $$('[data-m]', body).forEach(b => b.onclick = () => nbMenu(b, NBS.find(n => n.id === b.dataset.m)));
+    $$('.nb[data-id]', body).forEach(longPress);
   } else if (L.tab === 'tpl') {
     body.innerHTML = `<div class="tiles">${STARTERS.map((s, i) => { const c = COVERS[s.cover]; return `<button class="tile" data-st="${i}" style="--a:${c.a};--b:${c.b}"><span class="ti">${s.ico}</span><b>${esc(s.name)}</b><small>${s.make(fmtD(new Date())).length} trang · bấm là dùng</small><span class="pv"><canvas width="184" height="248"></canvas></span></button>`; }).join('')}</div>
       <div class="sec-h">🧾 Mẫu giấy <small>${TPLS.length} loại, chọn khi tạo sổ hoặc thêm trang</small></div><div class="tgrid" id="tplall"></div>`;
@@ -144,6 +145,25 @@ async function killNb(n) {
   await S.del('nb', n.id); NBS = NBS.filter(x => x.id !== n.id);
 }
 function purgeOld() { const lim = Date.now() - 30 * 864e5; NBS.filter(n => n.del && n.del < lim).forEach(n => killNb(n)); }
+/** ấn giữ ~0,5 giây trên một sổ → mở bảng tuỳ chọn (xoá, đổi tên…) */
+function longPress(el) {
+  let t = 0, x = 0, y = 0, fired = false;
+  const stop = () => { clearTimeout(t); t = 0; el.classList.remove('lp'); };
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('pointerdown', e => {
+    if (e.button > 0 || e.target.closest('.mb')) return;
+    fired = false; x = e.clientX; y = e.clientY; stop(); el.classList.add('lp');
+    t = setTimeout(() => {
+      t = 0; fired = true; el.classList.remove('lp');
+      if (navigator.vibrate) navigator.vibrate(12);
+      const n = NBS.find(n => n.id === el.dataset.id); if (n) nbMenu(el.querySelector('.mb') || el, n);
+    }, 480);
+  });
+  el.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 10) stop(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => el.addEventListener(k, stop));
+  el.addEventListener('touchend', e => { if (fired && e.cancelable) e.preventDefault(); });
+  el.addEventListener('click', e => { if (fired) { e.preventDefault(); e.stopPropagation(); fired = false; } }, true);
+}
 function nbMenu(b, n) {
   menu(b, [
     { emoji: '✏️', label: 'Đổi tên', fn: async () => { const t = await ask('Đổi tên sổ', n.title); if (t) { n.title = t; n.at = Date.now(); await S.put('nb', n); paintLib(); } } },
