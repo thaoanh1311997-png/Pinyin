@@ -178,6 +178,35 @@ function drawAudio(c, it, playing) {
   c.font = '800 10px ' + FONT; c.textAlign = 'left'; c.textBaseline = 'middle';
   const d = Math.round(it.d || 0); c.fillText(Math.floor(d / 60) + ':' + String(d % 60).padStart(2, '0'), it.x + 58, it.y + 15.5);
 }
+/* ---------- liên kết trang (mục lục) ---------- */
+let LINKN = null; // id trang → số trang (trình viết đặt)
+export function setLinkResolver(f) { LINKN = f; }
+function linkNo(it) { const n = LINKN ? LINKN(it.to) : 0; return n || it.n || ''; }
+function drawLink(c, it) {
+  const { x, y, w, h } = it, n = linkNo(it);
+  c.save(); c.textBaseline = 'middle';
+  if (it.r) { // dòng mục lục
+    const fs = h * 0.5; c.font = '700 ' + fs + 'px ' + FONT;
+    c.fillStyle = '#4F7BEA'; c.beginPath(); c.arc(x + h * 0.32, y + h / 2, h * 0.13, 0, 7); c.fill();
+    const tx = fit(c, it.tx || ('Trang ' + n), w * 0.78);
+    c.fillStyle = '#1F2A44'; c.textAlign = 'left'; c.fillText(tx, x + h * 0.7, y + h / 2);
+    const tw = c.measureText(tx).width, ns = String(n);
+    c.font = '900 ' + fs + 'px ' + FONT; const nw = c.measureText(ns).width;
+    c.fillStyle = '#4F7BEA'; c.textAlign = 'right'; c.fillText(ns, x + w - 2, y + h / 2);
+    c.fillStyle = 'rgba(79,123,234,.45)';
+    for (let dx = x + h * 0.7 + tw + fs * 0.5; dx < x + w - nw - fs * 0.5; dx += fs * 0.42) c.fillRect(dx, y + h * 0.62, fs * 0.1, fs * 0.1);
+  } else { // nút liên kết
+    rr(c, x, y, w, h, h / 2); c.fillStyle = '#E8EFFF'; c.fill(); c.strokeStyle = '#4F7BEA'; c.lineWidth = Math.max(0.8, h * 0.04); c.stroke();
+    const r = h * 0.3, cx = x + h * 0.5, cy = y + h / 2;
+    c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fillStyle = '#4F7BEA'; c.fill();
+    c.strokeStyle = '#fff'; c.lineWidth = r * 0.28; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath();
+    c.moveTo(cx - r * 0.45, cy); c.lineTo(cx + r * 0.42, cy); c.moveTo(cx + r * 0.05, cy - r * 0.42); c.lineTo(cx + r * 0.45, cy); c.lineTo(cx + r * 0.05, cy + r * 0.42); c.stroke();
+    c.font = '800 ' + (h * 0.44) + 'px ' + FONT; c.fillStyle = '#2F5BD3'; c.textAlign = 'left';
+    c.fillText(fit(c, (it.tx || 'Trang') + (n && !it.tx ? ' ' + n : ''), w - h * 1.15), x + h * 0.95, y + h / 2 + 0.5);
+  }
+  c.restore();
+}
+function fit(c, s, mw) { if (c.measureText(s).width <= mw) return s; while (s.length > 1 && c.measureText(s + '…').width > mw) s = s.slice(0, -1); return s + '…'; }
 function drawSticker(c, it) {
   if (it.e) {
     c.font = (it.h * 0.86) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
@@ -220,6 +249,7 @@ export function drawItem(c, it, dark, o = {}) {
   } else if (it.t === 'k') drawSticker(c, it);
   else if (it.t === 'tp') drawTape(c, it);
   else if (it.t === 'au') drawAudio(c, it, o.playing === it.id);
+  else if (it.t === 'ln') drawLink(c, it);
 }
 
 /** vẽ trang ra canvas riêng (ảnh thu nhỏ, xuất PDF). Chờ PDF nếu cần. */

@@ -2,7 +2,7 @@
 import { $, $$, h, esc, ic, uid, clamp, isPhone, toast, sheet, menu, closeMenu, ask, confirmBox, pickFile, busy, TOOL_SVG } from './ui.js';
 import * as S from './store.js';
 import { pathOf, forget, drawStroke, recognize, strokeHit, eraseSplit, pointInPoly, PENS } from './ink.js';
-import { drawPage, drawItem, bbox, setOnReady, renderPageCanvas, renderPdfPage, AU_W, AU_H, textLines, TFONT, imageOf } from './render.js';
+import { drawPage, drawItem, bbox, setOnReady, setLinkResolver, renderPageCanvas, renderPdfPage, AU_W, AU_H, textLines, TFONT, imageOf } from './render.js';
 import { tplById, nextDate, PAPERS } from './tpl.js';
 
 export const HOOKS = {}; // nạp thêm từ app.js: lookup, card, speak, ws, pickTemplate, exportPdf, print, addPdfPages
@@ -29,6 +29,7 @@ const GAP = 22, ADD_H = 110;
 const TOOLS = [['pen', 'Bút'], ['hl', 'Dạ quang'], ['eraser', 'Tẩy'], ['lasso', 'Chọn vùng'], ['shape', 'Vẽ hình'], ['text', 'Chữ'], ['tape', 'Băng che'], ['laser', 'Bút laser']];
 
 export function isOpen() { return !!E; }
+export function _st() { return E; } // dùng khi kiểm thử
 export function currentNb() { return E && E.nb; }
 
 /* ===================================================================== */
@@ -49,6 +50,7 @@ export async function openEditor(nbId, root, onBack, goPage) {
   };
   if (!TOOLS.some(t => t[0] === E.tool)) E.tool = 'pen';
   mount();
+  setLinkResolver(id => { const k = E ? E.pages.findIndex(p => p.id === id) : -1; return k >= 0 ? k + 1 : 0; });
   layout(); fit();
   const gp = goPage != null ? goPage : (nb.last || 0);
   if (gp > 0 && gp < pages.length) scrollToPage(gp, false);
@@ -263,7 +265,7 @@ function clampView() {
   const vw = E.vw, vh = E.vh, z = E.z, W = E.maxW * z, top = topOff(), pad = 20;
   if (W <= vw - 2 * pad) E.ox = vw / 2; else E.ox = clamp(E.ox, vw - pad - W / 2, pad + W / 2);
   const H = E.totalH * z;
-  if (H <= vh - top) E.oy = top; else E.oy = clamp(E.oy, vh - H - 10, top);
+  const zh = zbH(); if (H <= vh - top - zh) E.oy = top; else E.oy = clamp(E.oy, vh - H - 10 - zh, top);
 }
 function resize() {
   const r = E.stage.getBoundingClientRect(); E.vw = r.width; E.vh = r.height; E.rect = r;
@@ -271,7 +273,20 @@ function resize() {
   [E.cv, E.lv].forEach(c => { c.width = Math.round(E.vw * E.dpr); c.height = Math.round(E.vh * E.dpr); c.style.width = E.vw + 'px'; c.style.height = E.vh + 'px'; });
 }
 function onResize() { if (!E) return; const was = E.z / fitZ(); resize(); E.z = fitZ() * (was || 1); clampView(); draw(); }
-function scrollToPage(i, anim) { E.oy = topOff() - E.lay[i].y * E.z; clampView(); draw(); void anim; }
+let scT = 0;
+function scrollToPage(i, anim) {
+  cancelAnimationFrame(scT);
+  const from = E.oy; E.oy = topOff() - E.lay[i].y * E.z; clampView(); const to = E.oy;
+  if (!anim || Math.abs(to - from) < 2) { draw(); return; }
+  E.oy = from; const t0 = performance.now(), D = 380;
+  const step = () => { if (!E) return; const k = Math.min(1, (performance.now() - t0) / D), e = 1 - Math.pow(1 - k, 3); E.oy = from + (to - from) * e; drawNow(); if (k < 1) scT = requestAnimationFrame(step); };
+  scT = requestAnimationFrame(step);
+}
+function goPageId(id) {
+  const k = E.pages.findIndex(p => p.id === id);
+  if (k < 0) { toast('Trang này đã bị xoá'); return; }
+  scrollToPage(k, true); toast('→ Trang ' + (k + 1));
+}
 export function curPage() {
   if (!E || !E.lay.length) return 0;
   const wy = (E.vh * 0.42 - E.oy) / E.z;
@@ -319,6 +334,14 @@ function drawNow() {
       E.addRect = [x, y, w, hh];
     } else E.addRect = null;
   }
+  if (E.zb && E.lay[E.zb.pi]) {
+    const zb = E.zb, L = E.lay[zb.pi], x = E.ox + (L.x + zb.x) * z, y = E.oy + (L.y + zb.y) * z, w = zb.w * z, hh = (zb.h || zb.w * 0.3) * z;
+    c.save(); c.setTransform(d, 0, 0, d, 0, 0); c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, hh, 6); else c.rect(x, y, w, hh);
+    c.fillStyle = 'rgba(79,123,234,.10)'; c.fill(); c.strokeStyle = '#4F7BEA'; c.lineWidth = 2; c.stroke();
+    const mx = x + w * (1 - ZB_M); c.fillStyle = 'rgba(79,123,234,.16)'; c.fillRect(mx, y + 2, w * ZB_M - 2, hh - 4); c.restore();
+    E.zbRect = [x, y, w, hh];
+  } else E.zbRect = null;
+  zbDraw();
   placeSel(); showPgNo();
   if (E.sel && E.sel.moving) drawLiveSel();
 }
@@ -357,11 +380,15 @@ function onDown(e) {
   try { E.stage.setPointerCapture(e.pointerId); } catch (x) {}
   E.rect = E.stage.getBoundingClientRect();
   const [x, y] = pos(e);
-  E.ptrs.set(e.pointerId, { x, y, x0: x, y0: y, type: e.pointerType, t: performance.now() });
+  const rec = { x, y, x0: x, y0: y, type: e.pointerType, t: performance.now() };
+  E.ptrs.set(e.pointerId, rec);
+  if (e.pointerType === 'touch' && palmNow()) { rec.ig = 1; return; } // tay đặt lên màn khi đang viết
   stopInertia();
+  if (e.pointerType === 'pen') { E.penAt = performance.now(); palmOff(); }
   if (e.pointerType === 'pen' && !E.penSeen) { E.penSeen = true; setDev('penSeen', true); if (E.penOnly === 'auto') toast('✍️ Đã nhận bút: ngón tay giờ chỉ để cuộn & phóng to'); }
   if (e.pointerType === 'touch') {
-    const touches = [...E.ptrs.values()].filter(p => p.type === 'touch');
+    const touches = [...E.ptrs.values()].filter(p => p.type === 'touch' && !p.ig);
+    if (touches.length === 1 && !E.nav && E.zbRect && inR(x, y, E.zbRect, 6) && !E.act) { zbDragAct(e, x, y); return; }
     if (penOnlyNow()) { startNav(); return; }
     if (touches.length >= 2) {
       if (E.act && E.act.type === 'touch') { if (performance.now() - E.act.t0 < 260) cancelAct(); else endAct(e); }
@@ -380,18 +407,24 @@ function onMove(e) {
   const p = E.ptrs.get(e.pointerId); if (!p) return;
   const [x, y] = pos(e); p.x = x; p.y = y;
   if (E.act && E.act.pid === e.pointerId) { E.act.move(e); return; }
+  if (p.ig) return;
   if (E.nav) navMove();
 }
 function onUp(e) {
   if (!E) return;
   const p = E.ptrs.get(e.pointerId);
   E.ptrs.delete(e.pointerId);
+  if (e.pointerType === 'pen') E.penUp = performance.now();
   if (E.act && E.act.pid === e.pointerId) { endAct(e); return; }
+  if (p && p.ig) return;
   if (E.nav && p) navEnd(p);
 }
 function onCancel(e) {
   if (!E) return;
+  const p0 = E.ptrs.get(e.pointerId);
   E.ptrs.delete(e.pointerId);
+  if (e.pointerType === 'pen') E.penUp = performance.now();
+  if (p0 && p0.ig) return;
   if (E.act && E.act.pid === e.pointerId) { if (E.act.type === 'pen' || performance.now() - E.act.t0 > 300) endAct(e); else cancelAct(); }
   if (E.nav) { if (!E.ptrs.size) { E.nav = null; } else startNav(); }
 }
@@ -406,15 +439,33 @@ let scrollT = 0;
 function bumpScroll() { $('.opts', E.el).classList.add('hide'); clearTimeout(scrollT); scrollT = setTimeout(() => { if (E) $('.opts', E.el).classList.remove('hide'); }, 700); }
 
 /* ---------- cuộn / phóng ---------- */
-function navPts() { return [...E.ptrs.values()].filter(p => p.type === 'touch' || E.nav || true); }
+function navPts() { return [...E.ptrs.values()].filter(p => !p.ig && p.type !== 'pen'); }
+/** đang viết bằng bút (hoặc vừa nhấc bút) → mọi chạm của tay bị bỏ qua */
+function palmNow() {
+  const t = performance.now();
+  if ([...E.ptrs.values()].some(p => p.type === 'pen')) return true;
+  if ((E.act && E.act.type === 'pen') || (E.zbAct && E.zbAct.type === 'pen')) return true;
+  return t - (E.penUp || -1e9) < 400;
+}
+/** bút vừa chạm: tay đang đặt trên màn hình là lòng bàn tay → bỏ, trả khung nhìn về như cũ */
+function palmOff() {
+  let any = false;
+  E.ptrs.forEach(p => { if (p.type === 'touch' && !p.ig) { p.ig = 1; any = true; } });
+  if (E.nav && any) {
+    const v = E.nav.v0; if (v && performance.now() - v.t < 900) { E.z = v.z; E.ox = v.ox; E.oy = v.oy; clampView(); draw(); }
+    E.nav = null; stopInertia();
+  }
+  if (E.act && E.act.type === 'touch') cancelAct();
+}
 function startNav() {
   const ps = navPts();
   if (!ps.length) { E.nav = null; return; }
-  const was = E.nav;
-  if (ps.length === 1) E.nav = { n: 1, lx: ps[0].x, ly: ps[0].y, vx: 0, vy: 0, t: performance.now(), tap2: was && was.tap2 };
+  const was = E.nav, v0 = was && was.v0 ? was.v0 : { t: performance.now(), z: E.z, ox: E.ox, oy: E.oy };
+  if (ps.length === 1) E.nav = { n: 1, lx: ps[0].x, ly: ps[0].y, vx: 0, vy: 0, t: performance.now(), tap2: was && was.tap2, v0 };
   else {
     const [a, b] = ps, d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
-    E.nav = { n: 2, d0: d, z0: E.z, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, ox0: E.ox, oy0: E.oy, tap2: was && was.tap2 ? was.tap2 : { t: performance.now(), moved: 0 } };
+    const tap2 = was && was.tap2 ? was.tap2 : { t: performance.now(), moved: 0, max: 0 }; tap2.max = Math.max(tap2.max || 0, ps.length);
+    E.nav = { n: 2, d0: d, z0: E.z, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, ox0: E.ox, oy0: E.oy, tap2, v0 };
   }
 }
 function navMove() {
@@ -434,7 +485,12 @@ function navMove() {
 }
 function navEnd(p) {
   const n = E.nav, left = navPts().length;
-  if (n && n.tap2 && left === 0 && performance.now() - n.tap2.t < 300 && n.tap2.moved < 14 && E.tap2) { E.nav = null; doUndo(); toast('↶ Hoàn tác (chạm 2 ngón)'); return; }
+  if (n && n.tap2 && left === 0 && performance.now() - n.tap2.t < (n.tap2.max >= 3 ? 400 : 300) && n.tap2.moved < (n.tap2.max >= 3 ? 24 : 14) && E.tap2) {
+    E.nav = null; const v = n.v0; if (v) { E.z = v.z; E.ox = v.ox; E.oy = v.oy; clampView(); draw(); }
+    if (n.tap2.max >= 3) { if (E.redo.length) { doRedo(); toast('↷ Làm lại (chạm 3 ngón)'); } else toast('Không còn gì để làm lại'); }
+    else { if (E.undo.length) { doUndo(); toast('↶ Hoàn tác (chạm 2 ngón)'); } else toast('Không còn gì để hoàn tác'); }
+    return;
+  }
   if (left === 0) {
     E.nav = null;
     if (n && n.n === 1) {
@@ -463,9 +519,10 @@ function tapAt(x, y) {
   if (E.addRect && x >= E.addRect[0] && x <= E.addRect[0] + E.addRect[2] && y >= E.addRect[1] && y <= E.addRect[1] + E.addRect[3]) { addPage(E.pages.length - 1, null, true); return true; }
   const i = pageAt(wx, wy); if (i < 0) return false;
   const [lx, ly] = local(i, wx, wy), it = hitInteractive(i, lx, ly);
-  if (!it) return false;
+  if (!it) { if (E.zb) { const p = E.pages[i]; E.zb.pi = i; moveZb(lx - E.zb.w * 0.15, ly - (E.zb.h || 60) / 2, true); return true; } return false; }
   if (it.t === 'tp') { const n = Object.assign({}, it, { o: !it.o }); replaceItems(i, [it], [n], true); }
   else if (it.t === 'au') playAudio(it);
+  else if (it.t === 'ln') goPageId(it.to);
   return true;
 }
 function hitInteractive(i, lx, ly) {
@@ -474,6 +531,7 @@ function hitInteractive(i, lx, ly) {
     const it = items[k];
     if (it.t === 'au') { if (lx >= it.x && lx <= it.x + AU_W && ly >= it.y && ly <= it.y + AU_H) return it; }
     else if (it.t === 'tp') { const { segDist } = INK; if (segDist(lx, ly, it.x1, it.y1, it.x2, it.y2) <= it.w / 2 + 2) return it; }
+    else if (it.t === 'ln') { if (lx >= it.x - 2 && lx <= it.x + it.w + 2 && ly >= it.y - 2 && ly <= it.y + it.h + 2) return it; }
   }
   return null;
 }
@@ -488,6 +546,7 @@ function beginAct(e, x, y) {
   if (E.addRect && x >= E.addRect[0] && x <= E.addRect[0] + E.addRect[2] && y >= E.addRect[1] && y <= E.addRect[1] + E.addRect[3]) {
     E.act = { pid: e.pointerId, type: e.pointerType, t0: performance.now(), move() {}, up() { addPage(E.pages.length - 1, null, true); } }; return;
   }
+  if (E.zbRect && inR(x, y, E.zbRect, 6)) { zbDragAct(e, x, y); return; }
   let i = pageAt(wx, wy, E.tool === 'lasso' ? 30 : 0);
   if (E.tool === 'lasso' && E.sel) { // đang có vùng chọn: kéo / co giãn
     const hd = E.hdl; E.hdl = null;
@@ -502,7 +561,7 @@ function beginAct(e, x, y) {
   const [lx, ly] = local(i, wx, wy);
   const T = E.tool, base = { pid: e.pointerId, type: e.pointerType, t0: performance.now(), pi: i, x0: x, y0: y };
   if (T === 'pen' || T === 'hl' || T === 'shape') E.act = Object.assign(base, inkAct(e, i, lx, ly));
-  else if (T === 'eraser') E.act = Object.assign(base, eraseAct(i, lx, ly));
+  else if (T === 'eraser') E.act = Object.assign(base, eraseAct(i));
   else if (T === 'lasso') E.act = Object.assign(base, lassoAct(i, lx, ly));
   else if (T === 'text') E.act = Object.assign(base, { move() {}, up() { textAt(i, lx, ly); } });
   else if (T === 'tape') E.act = Object.assign(base, tapeAct(i, lx, ly));
@@ -518,7 +577,7 @@ function cancelAct() { const a = E.act; E.act = null; if (a && a.cancel) a.cance
 function evs(e) { const l = e.getCoalescedEvents ? e.getCoalescedEvents() : null; return l && l.length ? l : [e]; }
 
 /* ---------- bút / dạ quang / hình ---------- */
-function inkAct(e, i, lx0, ly0) {
+function inkAct(e, i, lx0, ly0, M) {
   const T = E.tool, c = T === 'pen' ? E.T.pen : T === 'hl' ? E.T.hl : E.T.shape;
   const real = e.pointerType === 'pen';
   const it = { id: uid(), t: 's', k: T === 'hl' ? 'hl' : T === 'shape' ? 'ball' : c.k, c: c.cols[c.ci], w: c.ws[c.wi], P: [], live: true };
@@ -528,9 +587,12 @@ function inkAct(e, i, lx0, ly0) {
   if (T === 'hl' && c.line) it.sq = 1;
   const p = E.pages[i];
   let holdT = 0, snapped = false, lastMove = performance.now(), sx = 0, sy = 0;
-  const minD = 0.45 / E.z;
+  const T0 = performance.now(), [X0, Y0] = pos(e); sx = X0; sy = Y0;
+  let ended = false;
+  const done = () => { if (M) M.clear(); else clearLive(); };
+  const minD = 0.45 / (M ? M.s : E.z);
   function add(ev) {
-    const [x, y] = pos(ev), [wx, wy] = toWorld(x, y), [lx, ly] = local(i, wx, wy);
+    let lx, ly; if (M) [lx, ly] = M.pt(ev); else { const [x, y] = pos(ev), [wx, wy] = toWorld(x, y); [lx, ly] = local(i, wx, wy); }
     const raw = real ? ev.pressure : 0.5, pr = raw > 0.02 ? clamp(raw, 0.08, 1) : (it.P.length ? it.P[it.P.length - 1] : 0.5);
     const P = it.P, n = P.length;
     if (n && Math.hypot(P[n - 3] - lx, P[n - 2] - ly) < minD) { P[n - 1] = Math.max(P[n - 1], pr); return false; }
@@ -539,14 +601,15 @@ function inkAct(e, i, lx0, ly0) {
     return true;
   }
   function paint() {
-    clearLive(); const ctx = E.lctx; ctx.save(); pageTf(ctx, i); ctx.beginPath(); ctx.rect(0, 0, p.w, p.h); ctx.clip();
+    const ctx = M ? M.ctx : E.lctx; if (M) M.clear(); else clearLive();
+    ctx.save(); if (M) M.tf(ctx); else pageTf(ctx, i); ctx.beginPath(); ctx.rect(0, 0, p.w, p.h); ctx.clip();
     forget(it); drawStroke(ctx, it, p.paper === 'dark'); ctx.restore();
   }
   function arm() {
     clearTimeout(holdT);
     if (T === 'shape' || snapped) return;
     holdT = setTimeout(() => { // giữ yên bút → nắn thành hình / thẳng
-      if (!E || E.act !== act || it.P.length < 9) return;
+      if (!E || ended || it.P.length < 9) return;
       if (T === 'hl') { const P = it.P; it.P = [P[0], P[1], P[2], P[P.length - 3], P[P.length - 2], P[P.length - 1]]; it.sq = 1; snapped = true; paint(); return; }
       const r = recognize(it.P); if (r) { it.P = r; it.sh = 1; snapped = true; paint(); if (navigator.vibrate) navigator.vibrate(8); }
     }, 600);
@@ -560,34 +623,36 @@ function inkAct(e, i, lx0, ly0) {
       if (ch) paint();
     },
     up() {
-      clearTimeout(holdT); void lastMove;
-      const P = it.P, moved = Math.hypot((act.x0 || 0) - sx, (act.y0 || 0) - sy);
-      const isTap = performance.now() - act.t0 < 260 && P.length <= 9 && moved < 6;
-      if (isTap && (tapAtLocal(i, P[0], P[1]) || false)) { clearLive(); return; }
+      clearTimeout(holdT); void lastMove; ended = true;
+      const P = it.P, moved = Math.hypot(X0 - sx, Y0 - sy);
+      const isTap = !M && performance.now() - T0 < 260 && P.length <= 9 && moved < 6;
+      if (isTap && (tapAtLocal(i, P[0], P[1]) || false)) { done(); return; }
       if (T === 'shape' && !snapped) { const r = recognize(P); if (r) { it.P = r; it.sh = 1; } }
-      if (!P.length) { clearLive(); return; }
+      if (!P.length) { done(); return; }
       delete it.live; forget(it);
-      commitAdd(i, [it]); paintItemNow(i, it); clearLive();
+      commitAdd(i, [it]); if (M) { done(); draw(); } else { paintItemNow(i, it); clearLive(); }
+      return it;
     },
-    cancel() { clearTimeout(holdT); }
+    cancel() { clearTimeout(holdT); ended = true; }
   };
-  act.x0 = 0; act.y0 = 0;
   return act;
 }
 function tapAtLocal(i, lx, ly) {
   const it = hitInteractive(i, lx, ly); if (!it) return false;
   if (it.t === 'tp') { const n = Object.assign({}, it, { o: !it.o }); replaceItems(i, [it], [n], true); }
   else if (it.t === 'au') playAudio(it);
+  else if (it.t === 'ln') goPageId(it.to);
   return true;
 }
 
 /* ---------- tẩy ---------- */
-function eraseAct(i) {
+function eraseAct(i, M) {
   const c = E.T.eraser, p = E.pages[i], before = p.items.slice();
   let changed = false;
-  const r = () => c.ws[c.wi] / 2 / Math.min(E.z, 2.5) * 1.6;
+  const zz = () => M ? M.s : E.z, r = () => c.ws[c.wi] / 2 / Math.min(zz(), 2.5) * 1.6;
   function at(ev) {
-    const [x, y] = pos(ev), [wx, wy] = toWorld(x, y), [lx, ly] = local(i, wx, wy), rad = r();
+    let lx, ly, x, y; if (M) { [lx, ly] = M.pt(ev); [x, y] = M.sp(ev); } else { [x, y] = pos(ev); const [wx, wy] = toWorld(x, y); [lx, ly] = local(i, wx, wy); }
+    const rad = r();
     const out = [];
     for (const it of p.items) {
       if (it.t !== 's' || (c.hlOnly && it.k !== 'hl')) { out.push(it); continue; }
@@ -601,12 +666,12 @@ function eraseAct(i) {
     }
     if (out.length !== p.items.length || changed) { p.items = out; draw(); }
     // vòng tẩy
-    clearLive(); const ctx = E.lctx; ctx.setTransform(E.dpr, 0, 0, E.dpr, 0, 0);
-    ctx.beginPath(); ctx.arc(x, y, Math.max(6, rad * E.z), 0, 7); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fill(); ctx.strokeStyle = 'rgba(80,90,120,.7)'; ctx.lineWidth = 1.5; ctx.stroke();
+    if (M) M.clear(); else clearLive(); const ctx = M ? M.ctx : E.lctx; ctx.setTransform(E.dpr, 0, 0, E.dpr, 0, 0);
+    ctx.beginPath(); ctx.arc(x, y, Math.max(6, rad * zz()), 0, 7); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fill(); ctx.strokeStyle = 'rgba(80,90,120,.7)'; ctx.lineWidth = 1.5; ctx.stroke();
   }
   return {
     move(ev) { evs(ev).forEach(at); },
-    up() { clearLive(); if (changed) { pushUndo({ pg: p.id, before, after: p.items.slice() }); markDirty(p); } }
+    up() { if (M) M.clear(); else clearLive(); if (changed) { pushUndo({ pg: p.id, before, after: p.items.slice() }); markDirty(p); } }
   };
 }
 async function clearPage() {
@@ -964,6 +1029,8 @@ function addMenu(btn) {
     { emoji: '📄', label: 'Trang mới sau trang này', sub: p.bg ? 'Giấy trắng' : tplById(p.tpl === 'ws' ? 'tian' : p.tpl).name, fn: () => addPage(i, null, true) },
     { emoji: '🎨', label: 'Chọn mẫu giấy…', fn: () => HOOKS.pickTemplate && HOOKS.pickTemplate({ title: 'Thêm trang', ok: 'Thêm trang', cur: p }).then(sp => sp && addPage(i, sp, true)) },
     { emoji: '✍️', label: 'Trang luyện chữ Hán…', fn: () => HOOKS.ws && HOOKS.ws(list => insertPages(i, list)) },
+    { emoji: '📑', label: 'Trang mục lục', sub: 'Chạm để nhảy tới trang', fn: () => insertToc(-1) },
+    { emoji: '🔗', label: 'Nút đi tới trang…', fn: () => pickPage('🔗 Liên kết tới trang', k => addLink(i, k)) },
     '-',
     { emoji: '📥', label: 'Thêm từ PDF / ảnh…', fn: () => HOOKS.addFiles && HOOKS.addFiles(E.nb).then(list => list && list.length && insertPages(i, list)) }
   ]);
@@ -973,11 +1040,13 @@ function moreMenu(btn) {
   const po = E.penOnly;
   menu(btn, [
     !p.bg ? { emoji: '🎨', label: 'Đổi mẫu giấy trang này', fn: () => HOOKS.pickTemplate && HOOKS.pickTemplate({ title: 'Mẫu giấy trang ' + (i + 1), ok: 'Áp dụng', cur: p }).then(sp => sp && setPageTpl(i, { tpl: sp.tpl, paper: sp.paper, opt: sp.opt || {}, w: sp.w, h: sp.h })) } : null,
+    { emoji: '📑', label: 'Mục lục', sub: E.pages.length + ' trang', fn: () => tocSheet() },
+    { emoji: '🔎', label: 'Ô viết phóng to', on: !!E.zb, fn: () => toggleZoomBox() },
     { emoji: '🖨️', label: 'In sổ', fn: () => HOOKS.print && flush().then(() => HOOKS.print(E.nb, E.pages)) },
     { emoji: '📤', label: 'Xuất PDF', fn: () => HOOKS.exportPdf && flush().then(() => HOOKS.exportPdf(E.nb, E.pages)) },
     '-',
     { emoji: '✍️', label: 'Chỉ vẽ bằng bút (Apple Pencil)', sub: po === 'on' ? 'Luôn bật' : po === 'off' ? 'Tắt' : 'Tự động', keep: false, fn: () => { E.penOnly = po === 'auto' ? 'on' : po === 'on' ? 'off' : 'auto'; setDev('penOnly', E.penOnly); toast(E.penOnly === 'on' ? 'Ngón tay chỉ để cuộn, vẽ bằng bút' : E.penOnly === 'off' ? 'Ngón tay cũng vẽ được (2 ngón để cuộn)' : 'Tự động: có bút thì ngón tay để cuộn'); } },
-    { emoji: '👆', label: 'Chạm 2 ngón để hoàn tác', on: E.tap2, fn: () => { E.tap2 = !E.tap2; setDev('tap2', E.tap2); } },
+    { emoji: '👆', label: 'Chạm 2 ngón hoàn tác · 3 ngón làm lại', on: E.tap2, fn: () => { E.tap2 = !E.tap2; setDev('tap2', E.tap2); } },
     { emoji: '🔍', label: 'Vừa khổ màn hình', fn: () => { const k = curPage(); fit(); scrollToPage(k); } },
     { emoji: '🌓', label: 'Giao diện sáng / tối', fn: () => { HOOKS.theme && HOOKS.theme(); E.desk = null; draw(); } }
   ]);
@@ -990,7 +1059,7 @@ let thObs = null;
 function renderThumbs(force) {
   if (!E) return; const box = $('.thumbs', E.el); if (!force && !$('.drawer', E.el).classList.contains('on')) return;
   const cur = curPage();
-  box.innerHTML = E.pages.map((p, i) => `<div class="th ${i === cur ? 'on' : ''}" data-i="${i}"><canvas width="${Math.round(p.w * 0.36)}" height="${Math.round(p.h * 0.36)}" style="aspect-ratio:${p.w}/${p.h}"></canvas><div class="n"><span>${i + 1}</span><button data-pm="${i}" aria-label="Tuỳ chọn trang">${ic('more')}</button></div></div>`).join('') + '<button class="th addp" data-a="addend">＋ Trang</button>';
+  box.innerHTML = E.pages.map((p, i) => `<div class="th ${i === cur ? 'on' : ''}" data-i="${i}"><canvas width="${Math.round(p.w * 0.36)}" height="${Math.round(p.h * 0.36)}" style="aspect-ratio:${p.w}/${p.h}"></canvas><div class="n"><span>${i + 1}${p.name ? ' · ' + esc(p.name) : ''}</span><button data-pm="${i}" aria-label="Tuỳ chọn trang">${ic('more')}</button></div></div>`).join('') + '<button class="th addp" data-a="addend">＋ Trang</button>';
   if (thObs) thObs.disconnect();
   thObs = new IntersectionObserver(ents => ents.forEach(en => {
     if (!en.isIntersecting) return; const el = en.target, i = +el.dataset.i, p = E.pages[i]; thObs.unobserve(el);
@@ -1023,6 +1092,7 @@ function renderThumbs(force) {
     e.stopPropagation(); const i = +b.dataset.pm;
     menu(b, [
       { emoji: '➕', label: 'Thêm trang sau', fn: () => addPage(i) },
+      { emoji: '🏷️', label: 'Đặt tên trang', fn: () => namePage(i) },
       { emoji: '📑', label: 'Nhân đôi', fn: () => dupPage(i) },
       !E.pages[i].bg ? { emoji: '🎨', label: 'Đổi mẫu giấy', fn: () => HOOKS.pickTemplate && HOOKS.pickTemplate({ title: 'Mẫu giấy trang ' + (i + 1), ok: 'Áp dụng', cur: E.pages[i] }).then(sp => sp && setPageTpl(i, { tpl: sp.tpl, paper: sp.paper, opt: sp.opt || {}, w: sp.w, h: sp.h })) } : null,
       i > 0 ? { emoji: '⬆️', label: 'Lên trước', fn: () => movePage(i, i - 1) } : null,
@@ -1030,6 +1100,198 @@ function renderThumbs(force) {
       '-', { icon: 'trash', label: 'Xoá trang', danger: true, fn: () => delPage(i) }
     ], { align: 'left' });
   });
+}
+
+/* ===================================================================== */
+/*                     Ô VIẾT PHÓNG TO (ZOOM BOX)                          */
+/* ===================================================================== */
+const ZB_M = 0.2; // phần lề phải: viết tới đây là ô tự chạy sang
+function inR(x, y, r, s = 0) { return x >= r[0] - s && x <= r[0] + r[2] + s && y >= r[1] - s && y <= r[1] + r[3] + s; }
+function zbH() { return E && E.zb && E.zbEl ? E.zbEl.offsetHeight : 0; }
+function toggleZoomBox(on) {
+  if (on == null) on = !E.zb;
+  if (!on) { E.zb = null; clearTimeout(E.zbAdv); if (E.zbEl) E.zbEl.remove(); E.zbEl = null; E.el.classList.remove('zbon'); clampView(); draw(); return; }
+  if (!['pen', 'hl', 'shape', 'eraser'].includes(E.tool)) setTool('pen');
+  const i = curPage(), p = E.pages[i], w = clamp(dev('zbW', 170), 70, p.w);
+  const [wx, wy] = toWorld(E.vw / 2, topOff() + 30), [, ly] = local(i, wx, wy);
+  E.zb = { pi: i, x: 0, y: 0, w, left: Math.round(p.w * 0.07) };
+  mountZb();
+  moveZb(E.zb.left, clamp(ly, 24, p.h - 80), true);
+  if (!dev('zbHint', false)) { setDev('zbHint', true); toast('🔎 Viết vào ô dưới · viết tới vùng xanh là ô tự chạy sang'); }
+}
+function mountZb() {
+  const el = h(`<div class="zbox">
+    <div class="zbw"><canvas class="zb0"></canvas><canvas class="zb1"></canvas><i class="zbm" title="Sang ô kế"></i></div>
+    <div class="zbb">
+      <button data-z="prev" aria-label="Lùi">◀</button><button data-z="next" aria-label="Tới">▶</button>
+      <button data-z="nl" aria-label="Xuống dòng">↵</button><button data-z="in" aria-label="Phóng to">＋</button>
+      <button data-z="out" aria-label="Thu nhỏ">－</button><button data-z="x" aria-label="Đóng ô phóng to">✕</button>
+    </div></div>`);
+  E.el.appendChild(el); E.el.classList.add('zbon');
+  E.zbEl = el; E.zb0 = $('.zb0', el); E.zb1 = $('.zb1', el);
+  el.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-z]'); if (!b || !E || !E.zb) return;
+    const a = b.dataset.z, zb = E.zb, p = E.pages[zb.pi];
+    if (a === 'x') toggleZoomBox(false);
+    else if (a === 'next') zbNext(1);
+    else if (a === 'prev') zbNext(-1);
+    else if (a === 'nl') zbNewLine();
+    else if (a === 'in' || a === 'out') {
+      const cx = zb.x + zb.w / 2, cy = zb.y + (zb.h || 0) / 2;
+      zb.w = clamp(zb.w * (a === 'in' ? 0.8 : 1.25), 70, Math.min(420, p.w)); setDev('zbW', Math.round(zb.w));
+      zbDraw(); moveZb(cx - zb.w / 2, cy - zb.h / 2);
+    }
+  });
+  $('.zbm', el).addEventListener('pointerdown', ev => { ev.stopPropagation(); if (ev.pointerType === 'pen' || !palmNow()) zbNext(1); });
+  const c1 = E.zb1;
+  ['touchstart', 'touchmove', 'touchend'].forEach(t => el.addEventListener(t, ev => { if (ev.cancelable && !ev.target.closest('button')) ev.preventDefault(); }, { passive: false }));
+  c1.addEventListener('pointerdown', zbDown);
+  c1.addEventListener('pointermove', ev => { if (E && E.zbAct && E.zbAct.pid === ev.pointerId) E.zbAct.move(ev); });
+  c1.addEventListener('pointerup', zbUp);
+  c1.addEventListener('pointercancel', zbUp);
+  c1.addEventListener('contextmenu', ev => ev.preventDefault());
+  requestAnimationFrame(() => { if (E) { clampView(); draw(); } });
+}
+function zbMapper() {
+  const zb = E.zb, c1 = E.zb1, r = c1.getBoundingClientRect(), d = E.dpr, ctx = c1.getContext('2d');
+  return {
+    s: zb.s, ctx,
+    pt: ev => [zb.x + (ev.clientX - r.left) / zb.s, zb.y + (ev.clientY - r.top) / zb.s],
+    sp: ev => [ev.clientX - r.left, ev.clientY - r.top],
+    tf: c => c.setTransform(d * zb.s, 0, 0, d * zb.s, -zb.x * d * zb.s, -zb.y * d * zb.s),
+    clear: () => { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c1.width, c1.height); }
+  };
+}
+function zbDown(e) {
+  if (!E || !E.zb || E.zbAct) return;
+  if (e.pointerType === 'touch' && (penOnlyNow() || palmNow())) return; // ngón tay / lòng bàn tay không viết
+  if (e.pointerType === 'mouse' && e.button > 0) return;
+  closeMenu(); finishText();
+  if (e.pointerType === 'pen') { E.penAt = performance.now(); palmOff(); }
+  clearTimeout(E.zbAdv);
+  try { E.zb1.setPointerCapture(e.pointerId); } catch (x) {}
+  if (!['pen', 'hl', 'shape', 'eraser'].includes(E.tool)) setTool('pen');
+  const M = zbMapper(), i = E.zb.pi, base = { pid: e.pointerId, type: e.pointerType, t0: performance.now(), sx: M.sp(e)[0], w: E.zb1.clientWidth };
+  E.zbAct = Object.assign(base, E.tool === 'eraser' ? eraseAct(i, M) : inkAct(e, i, 0, 0, M));
+  E.zbAct.move(e);
+}
+function zbUp(e) {
+  if (!E || !E.zbAct || E.zbAct.pid !== e.pointerId) return;
+  const a = E.zbAct; E.zbAct = null;
+  if (e.pointerType === 'pen') E.penUp = performance.now();
+  const made = a.up(e);
+  // nét bắt đầu trong vùng xanh bên phải → chờ chút rồi chạy sang ô kế
+  if (made && a.sx > a.w * (1 - ZB_M)) { clearTimeout(E.zbAdv); E.zbAdv = setTimeout(() => { if (E && E.zb && !E.zbAct) zbNext(1); }, 750); }
+}
+function zbDraw() {
+  if (!E || !E.zb || !E.zbEl) return;
+  const zb = E.zb, p = E.pages[zb.pi]; if (!p) { zb.pi = Math.min(zb.pi, E.pages.length - 1); return; }
+  const wrap = E.zb0.parentNode, cw = wrap.clientWidth, chh = wrap.clientHeight, d = E.dpr; if (!cw || !chh) return;
+  const W = Math.round(cw * d), H = Math.round(chh * d);
+  [E.zb0, E.zb1].forEach(c => { if (c.width !== W || c.height !== H) { c.width = W; c.height = H; c.style.width = cw + 'px'; c.style.height = chh + 'px'; } });
+  zb.s = cw / zb.w; zb.h = chh / zb.s;
+  const c = E.zb0.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = E.desk || (E.desk = deskColor()); c.fillRect(0, 0, W, H);
+  c.setTransform(d * zb.s, 0, 0, d * zb.s, -zb.x * d * zb.s, -zb.y * d * zb.s);
+  c.save(); c.beginPath(); c.rect(0, 0, p.w, p.h); c.fillStyle = '#fff'; c.fill(); c.clip();
+  drawPage(c, p, { sc: zb.s * d, view: [zb.x, zb.y, zb.x + zb.w, zb.y + zb.h], playing: E.playing });
+  c.restore();
+}
+function zbDragAct(e, x, y) {
+  const zb = E.zb, sx = zb.x, sy = zb.y, z = E.z;
+  E.act = { pid: e.pointerId, type: e.pointerType, t0: performance.now(), move(ev) { const [mx, my] = pos(ev); moveZb(sx + (mx - x) / z, sy + (my - y) / z, true, true); }, up() { draw(); } };
+}
+function moveZb(x, y, manual, noScroll) {
+  const zb = E.zb, p = E.pages[zb.pi]; if (!p) return;
+  if (!zb.h) zbDraw();
+  zb.x = clamp(x, 0, Math.max(0, p.w - zb.w)); zb.y = clamp(y, 0, Math.max(0, p.h - (zb.h || 40)));
+  if (manual) zb.left = zb.x;
+  if (!noScroll) zbShow();
+  draw();
+}
+function zbShow() { // ô xanh luôn nằm trong phần trang còn thấy (trên bảng viết)
+  const zb = E.zb, L = E.lay[zb.pi]; if (!L) return;
+  const top = topOff() + 8, bot = E.vh - zbH() - 12, y1 = E.oy + (L.y + zb.y) * E.z, y2 = y1 + (zb.h || 40) * E.z;
+  if (y1 < top) E.oy += top - y1; else if (y2 > bot) E.oy -= y2 - bot;
+  const x1 = E.ox + (L.x + zb.x) * E.z, x2 = x1 + zb.w * E.z;
+  if (x1 < 8) E.ox += 8 - x1; else if (x2 > E.vw - 8) E.ox -= x2 - (E.vw - 8);
+  clampView();
+}
+function zbNext(dir) {
+  const zb = E.zb, p = E.pages[zb.pi], step = zb.w * (1 - ZB_M);
+  if (dir > 0) { if (zb.x + zb.w >= p.w - 1) { zbNewLine(); return; } moveZb(zb.x + step, zb.y); }
+  else { if (zb.x <= zb.left + 0.5 && zb.y > 0) { moveZb(p.w - zb.w, zb.y - zb.h); return; } moveZb(Math.max(zb.left <= zb.x - 1 ? zb.left : 0, zb.x - step), zb.y); }
+}
+function zbNewLine() {
+  const zb = E.zb, p = E.pages[zb.pi], ny = zb.y + zb.h;
+  if (ny + zb.h * 0.5 > p.h) {
+    if (zb.pi < E.pages.length - 1) { zb.pi++; zbDraw(); moveZb(zb.left, 24); toast('→ Trang ' + (zb.pi + 1)); }
+    else toast('Hết trang rồi, thêm trang mới để viết tiếp');
+    return;
+  }
+  moveZb(zb.left, ny);
+}
+
+/* ===================================================================== */
+/*                     MỤC LỤC · LIÊN KẾT · TÊN TRANG                     */
+/* ===================================================================== */
+function pageLabel(p, i, raw) {
+  if (p.name) return p.name;
+  const tx = p.items.find(it => it.t === 'x' && it.v && it.v.trim());
+  if (tx) { const l = tx.v.trim().split('\n')[0]; return l.length > 40 ? l.slice(0, 40) + '…' : l; }
+  return raw ? '' : 'Trang ' + (i + 1);
+}
+function namePage(i) {
+  const p = E.pages[i];
+  ask('Tên trang ' + (i + 1), p.name || '', { ph: 'Ví dụ: Bài 15 · Từ mới', max: 60 }).then(t => {
+    if (t == null || !E) return; const v = t.trim().slice(0, 60);
+    if (v) p.name = v; else delete p.name;
+    markDirty(p); renderThumbs(); draw();
+  });
+}
+function pageListHtml(skip) {
+  return `<div class="toc">${E.pages.map((p, i) => i === skip ? '' : `<div class="toc-r" data-i="${i}"><b>${i + 1}</b><span>${esc(pageLabel(p, i))}</span><button class="ib" data-nm="${i}" aria-label="Đặt tên trang">✎</button></div>`).join('')}</div>`;
+}
+function tocSheet() {
+  const sh = sheet({ title: '📑 Mục lục', body: pageListHtml(-1) + `<div class="toc-act"><button class="btn pri" data-tc="ins" type="button">＋ Chèn trang mục lục vào đầu sổ</button></div>`, cls: 'tocsh' });
+  sh.body.addEventListener('click', ev => {
+    const nm = ev.target.closest('[data-nm]'); if (nm) { ev.stopPropagation(); sh.close(); namePage(+nm.dataset.nm); return; }
+    if (ev.target.closest('[data-tc]')) { sh.close(); insertToc(-1); return; }
+    const r = ev.target.closest('.toc-r'); if (r) { sh.close(); scrollToPage(+r.dataset.i, true); }
+  });
+}
+function pickPage(title, cb) {
+  const cur = curPage();
+  const sh = sheet({ title, body: pageListHtml(cur), cls: 'tocsh' });
+  sh.body.addEventListener('click', ev => {
+    const nm = ev.target.closest('[data-nm]'); if (nm) { ev.stopPropagation(); sh.close(); namePage(+nm.dataset.nm); return; }
+    const r = ev.target.closest('.toc-r'); if (r) { sh.close(); cb(+r.dataset.i); }
+  });
+}
+function addLink(i, k) {
+  const p = E.pages[i], to = E.pages[k], w = 124, hh = 30;
+  const [cx, cy] = viewCenter(i);
+  const it = { id: uid(), t: 'ln', x: clamp(cx - w / 2, 4, p.w - w - 4), y: clamp(cy - hh / 2, 4, p.h - hh - 4), w, h: hh, to: to.id, tx: to.name || '' };
+  if (it.tx) { it.w = clamp(60 + it.tx.length * 7.2, 90, 260); it.x = clamp(cx - it.w / 2, 4, p.w - it.w - 4); }
+  commitAdd(i, [it]); draw();
+  toast('🔗 Chạm nút để tới trang ' + (k + 1) + ' · kéo bằng công cụ chọn vùng');
+}
+function insertToc(after) {
+  const n = E.pages.length, per = 22, specs = [], pages = E.pages.slice();
+  const nP = Math.max(1, Math.ceil(n / per));
+  for (let t = 0; t < nP; t++) {
+    const items = [];
+    items.push({ id: uid(), t: 'x', x: 56, y: 52, w: 480, s: 30, c: '#1F2A44', b: true, v: nP > 1 ? 'Mục lục (' + (t + 1) + '/' + nP + ')' : 'Mục lục' });
+    items.push({ id: uid(), t: 'x', x: 58, y: 96, w: 480, s: 12, c: '#7A86A8', v: 'Chạm một dòng để tới trang đó' });
+    pages.slice(t * per, (t + 1) * per).forEach((p, j) => {
+      const k = t * per + j;
+      items.push({ id: uid(), t: 'ln', r: 1, x: 56, y: 132 + j * 30, w: 483, h: 24, to: p.id, tx: pageLabel(p, k, true), n: k + 1 + nP });
+    });
+    specs.push({ tpl: 'blank', paper: 'white', items, name: 'Mục lục' });
+  }
+  const ps = insertPages(after, specs);
+  ps.forEach(p => { p.name = 'Mục lục'; });
+  renderThumbs();
+  toast('📑 Đã thêm mục lục · chạm một dòng để tới trang');
 }
 
 /* ===================================================================== */
