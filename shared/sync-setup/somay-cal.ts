@@ -118,10 +118,14 @@ Deno.serve(async (req) => {
     if (json) { // cho widget iPhone (Scriptable): việc từ hôm nay trở đi, cả việc lấy từ Lịch iPhone
       const today = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
       let list = (get('sm.ev', []) as any[]).filter(e => e && e.d && e.t && e.d >= today);
-      const src = get('sm.evsrc', '');
-      if (src) { // lấy thẳng lịch iPhone mới nhất; lỗi mạng thì dùng bản Sổ Mây kéo về lần trước
-        const live = await liveSource(src, today);
-        if (live) { list = list.filter(e => e.from !== 'src').concat(live.map(e => ({ t: e.t, d: e.d, s: e.s || '', e: e.e || '', src: 'imp' }))); }
+      const sv = get('sm.evsrc', ''), srcs = (Array.isArray(sv) ? sv : [sv]).filter((x: any) => typeof x === 'string' && x).slice(0, 10);
+      if (srcs.length) { // lấy thẳng các lịch iPhone mới nhất; một lịch lỗi mạng thì dùng bản Sổ Mây kéo về lần trước
+        const lives = await Promise.all(srcs.map((x: string) => liveSource(x, today)));
+        if (lives.every(x => x)) {
+          const seen = new Set(), live: any[] = [];
+          lives.forEach(a => a!.forEach((e: any) => { const k = e.uid || e.t + e.d + (e.s || ''); if (!seen.has(k)) { seen.add(k); live.push(e); } }));
+          list = list.filter(e => e.from !== 'src').concat(live.map(e => ({ t: e.t, d: e.d, s: e.s || '', e: e.e || '', src: 'imp' })));
+        }
       }
       const ev = list.sort((a, b) => (a.d + (a.s || '')).localeCompare(b.d + (b.s || ''))).slice(0, 60).map(e => ({ t: e.t, d: e.d, s: e.s || '', e: e.e || '', imp: e.src === 'imp' }));
       return new Response(JSON.stringify({ ok: 1, ev }), { headers: J });

@@ -148,15 +148,46 @@ export async function restoreFeed(tok) {
   wr('sm.evtok', tok); feedOk = false;
   toast((await ensureFeed()) ? 'Đã khôi phục ✓ Widget sẽ hiện việc sau vài phút' : 'Chưa đồng bộ được ☁, kiểm tra mạng rồi thử lại');
 }
+// quản lý các lịch iPhone đã nối: thêm / bỏ từng lịch
+function srcSheet(after) {
+  const body = h('<div class="srcs"></div>');
+  const draw = () => {
+    const L = srcList();
+    body.innerHTML = (L.length ? L.map((u, i) => `<div class="cal-row"><div class="cal-tx"><b>📅 Lịch ${i + 1}</b><small>${esc(srcName(u))}</small></div><button type="button" class="btn" data-rm="${i}">Bỏ</button></div>`).join('') : '<p class="muted">Chưa nối lịch nào.</p>')
+      + '<p class="cal-tip">Trên iPhone: Lịch › chạm ⓘ cạnh tên lịch › bật “Lịch công cộng” › Chia sẻ liên kết › Sao chép, rồi bấm “＋ Thêm lịch” và dán vào. Mỗi lịch muốn hiện thì làm một lần.</p>'
+      + '<button type="button" class="btn pri" data-addsrc>＋ Thêm lịch</button>';
+    $$('[data-rm]', body).forEach(x => x.onclick = async () => {
+      const L2 = srcList(); L2.splice(+x.dataset.rm, 1); wr('sm.evsrc', L2);
+      if (!L2.length) saveEv(events().filter(e => e.from !== 'src')); else await pullSource(true);
+      toast('Đã bỏ lịch'); draw(); after && after();
+    });
+    $('[data-addsrc]', body).onclick = async () => {
+      const v = prompt('Dán đường dẫn “Lịch công cộng” của iPhone (webcal://…icloud.com/published/…) hoặc địa chỉ iCal bí mật của Google Calendar.', '');
+      if (v == null) return; const t = v.trim(); if (!t) return;
+      if (!/^(webcals?|https):\/\/[^\s]+$/i.test(t)) { toast('Đường dẫn không hợp lệ'); return; }
+      const L2 = srcList(); if (L2.includes(t)) { toast('Lịch này đã nối rồi'); return; }
+      L2.push(t); wr('sm.evsrc', L2); toast('Đang lấy lịch…');
+      if (await pullSource(true)) toast('Đã nối thêm lịch ✓'); else wr('sm.evsrc', srcList().filter(x => x !== t));
+      draw(); after && after();
+    };
+  };
+  draw(); sheet({ title: '🔗 Lịch iPhone đã nối', body });
+}
+// các lịch nguồn (mỗi lịch iPhone công khai có 1 đường dẫn riêng); bản cũ lưu 1 chuỗi
+export const srcList = () => { const v = rd('sm.evsrc', ''); return (Array.isArray(v) ? v : [v]).filter(x => typeof x === 'string' && x); };
+const srcName = u => { const m = String(u).match(/([A-Za-z0-9_-]{8})[^\/]*$/); return m ? '…' + m[1] : String(u).slice(0, 24); };
 // kéo lịch iPhone (Lịch công cộng iCloud / Google) về sổ; các việc nhập từ nguồn này được thay mới mỗi lần kéo
 export async function pullSource(force) {
-  const src = rd('sm.evsrc', ''); if (!src || !logged()) return false;
+  const srcs = srcList(); if (!srcs.length || !logged()) return false;
   const last = +(localStorage.getItem('sm.dev.evpull') || 0); if (!force && Date.now() - last < 10 * 60000) return false;
   try {
     const at = await BM_SYNC.token();
-    const r = await fetch(FN() + '?src=' + encodeURIComponent(src), { headers: { Authorization: 'Bearer ' + at } });
-    if (!r.ok) throw new Error(await r.text());
-    const got = parseICS(await r.text());
+    const got = [], seen = new Set();
+    for (const src of srcs) {
+      const r = await fetch(FN() + '?src=' + encodeURIComponent(src), { headers: { Authorization: 'Bearer ' + at } });
+      if (!r.ok) throw new Error(await r.text());
+      parseICS(await r.text()).forEach(g => { const k = g.uid || g.t + g.d + g.s; if (!seen.has(k)) { seen.add(k); got.push(g); } });
+    }
     localStorage.setItem('sm.dev.evpull', String(Date.now()));
     const all = events(), old = new Map(all.filter(e => e.src === 'imp' && e.from === 'src').map(e => [e.uid, e]));
     const keep = all.filter(e => !(e.src === 'imp' && e.from === 'src'));
@@ -218,10 +249,10 @@ export function openCalendar(opt = {}) {
       <p class="cal-tip">Việc trong sổ hiện ở widget Lịch trên màn hình khoá. Để iPhone tự báo giờ: Cài đặt › Lịch › Tài khoản › Lịch đã đăng ký › Sổ Mây › tắt “Xoá cảnh báo”.</p>`;
     function linkCard() {
       if (!logged()) return `<div class="cal-link"><span>☁️</span><div><b>Tự đồng bộ với Lịch iPhone</b><small>Đăng nhập ☁ một lần để bật</small></div><button type="button" class="btn pri" data-login>Đăng nhập</button></div>`;
-      const src = rd('sm.evsrc', ''), sub = !!localStorage.getItem('sm.dev.evsub');
+      const src = srcList().length, sub = !!localStorage.getItem('sm.dev.evsub');
       return `<div class="cal-link on"><span>🔄</span><div><b>Tự đồng bộ với Lịch iPhone</b>
-        <small>${sub ? '✓ Sổ → iPhone đã bật' : 'Sổ → iPhone: bấm Đăng ký trên iPhone/iPad'} · ${src ? '✓ iPhone → Sổ đã nối' : 'iPhone → Sổ: dán đường dẫn lịch'}</small></div></div>
-        <div class="cal-link-b"><a class="btn" data-sub href="${esc(feedUrl())}">📲 Đăng ký vào Lịch</a><button type="button" class="btn" data-src>${src ? '🔗 Đổi lịch nguồn' : '🔗 Nối lịch iPhone'}</button>${src ? '<button type="button" class="btn" data-pull>↻ Lấy ngay</button>' : ''}</div>`;
+        <small>${sub ? '✓ Sổ → iPhone đã bật' : 'Sổ → iPhone: bấm Đăng ký trên iPhone/iPad'} · ${src ? '✓ iPhone → Sổ: ' + src + ' lịch' : 'iPhone → Sổ: dán đường dẫn lịch'}</small></div></div>
+        <div class="cal-link-b"><a class="btn" data-sub href="${esc(feedUrl())}">📲 Đăng ký vào Lịch</a><button type="button" class="btn" data-src>${src ? '🔗 Lịch iPhone (' + src + ')' : '🔗 Nối lịch iPhone'}</button>${src ? '<button type="button" class="btn" data-pull>↻ Lấy ngay</button>' : ''}</div>`;
     }
     function row(e) {
       const r = remOf(e, c);
@@ -245,11 +276,7 @@ export function openCalendar(opt = {}) {
       localStorage.setItem('sm.dev.evsub', '1'); setTimeout(paint, 800); return;
     }
     else if (b.dataset.src != null) {
-      const cur = rd('sm.evsrc', ''), v = prompt('Dán đường dẫn “Lịch công cộng” của iPhone (webcal://…icloud.com/published/…) hoặc địa chỉ iCal bí mật của Google Calendar. Để trống để ngắt.', cur);
-      if (v == null) return; const t = v.trim();
-      if (t && !/^(webcals?|https):\/\/[^\s]+$/i.test(t)) { toast('Đường dẫn không hợp lệ'); return; }
-      if (!t) { wr('sm.evsrc', ''); saveEv(events().filter(e => e.from !== 'src')); toast('Đã ngắt lịch iPhone'); paint(); return; }
-      wr('sm.evsrc', t); toast('Đang lấy lịch…'); if (await pullSource(true)) toast('Đã nối lịch iPhone ✓'); paint();
+      srcSheet(paint);
     }
     else if (b.dataset.pull != null) { toast('Đang lấy lịch…'); if (await pullSource(true)) toast('Đã cập nhật ✓'); paint(); }
     else if (b.dataset.add != null) editEvent(null, paint);
