@@ -415,7 +415,7 @@ export { go, NBS, loadNbs, paintLib, createNb, pickTemplate, filesToSpecs };
   await loadNbs();
   if (/^#hoc/.test(location.hash)) { history.replaceState(null, '', location.pathname); await hocFromOnThi(); }
   // mở thẳng Lịch (chạm widget iPhone)
-  if (/^#lich/.test(location.hash)) { history.replaceState(null, '', location.pathname); import('./cal.js').then(m => m.openCalendar()); }
+  if (/^#lich/.test(location.hash)) { const tk = (location.hash.match(/tok=([A-Za-z0-9]{32})/) || [])[1]; history.replaceState(null, '', location.pathname); import('./cal.js').then(m => { m.openCalendar(); if (tk) m.restoreFeed(tk); }); }
   await route();
   if (!location.hash) {} // kệ sổ đã hiện
   import('./more.js').then(m => m.init && m.init()).catch(e => console.warn('more', e));

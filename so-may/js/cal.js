@@ -120,9 +120,11 @@ async function importICS(after) {
 /* ---------- tự đồng bộ với Lịch iPhone (qua máy chủ Supabase của tài khoản ☁) ---------- */
 const FN = () => (window.BM_SYNC && BM_SYNC.url || 'https://jkycaykxxiqzwvcvzcme.supabase.co') + '/functions/v1/somay-cal';
 const logged = () => !!(window.BM_SYNC && BM_SYNC.state && BM_SYNC.state().auth);
-export function feedUrl() {
+// mã lịch phải giữ cố định mãi (Lịch iPhone + widget dùng nó); chỉ tạo mã mới khi tài khoản chưa có, sau khi đã đồng bộ ☁
+export function feedUrl(gen) {
   let t = rd('sm.evtok', '');
-  if (!/^[A-Za-z0-9]{32}$/.test(t)) { const a = new Uint8Array(32), C = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'; crypto.getRandomValues(a); t = Array.from(a, x => C[x % 62]).join(''); wr('sm.evtok', t); }
+  if (!/^[A-Za-z0-9]{32}$/.test(t)) {
+    if (!gen) return '#'; const a = new Uint8Array(32), C = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'; crypto.getRandomValues(a); t = Array.from(a, x => C[x % 62]).join(''); wr('sm.evtok', t); }
   return FN().replace(/^https:/, 'webcal:') + '?feed=' + t;
 }
 // đảm bảo máy chủ đã nhận mã lịch (đồng bộ ☁ xong) trước khi iPhone đăng ký
@@ -130,15 +132,21 @@ let feedOk = false;
 export async function ensureFeed() {
   if (feedOk || !logged()) return feedOk;
   for (let i = 0; i < 4 && !feedOk; i++) {
-    const u = feedUrl().replace(/^webcal:/, 'https:');
     try { await (window.BM_SYNC && BM_SYNC.run ? BM_SYNC.run() : null); } catch (e) {}
+    const u = feedUrl(true).replace(/^webcal:/, 'https:');
     try { const t = await fetch(u + '&_=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); feedOk = /X-SOMAY-OK:1/.test(t); } catch (e) {}
-    if (!feedOk) {
-      if (i === 1) localStorage.removeItem('sm.evtok'); // mã cũ không lên được → tạo mã mới để gửi lại
-      await new Promise(r => setTimeout(r, 1500));
-    }
+    if (!feedOk) await new Promise(r => setTimeout(r, 1500));
   }
   return feedOk;
+}
+// khôi phục mã lịch cũ (link #lich&tok=… gửi riêng cho chủ tài khoản) để Lịch iPhone + widget chạy lại mà không phải cài lại
+export async function restoreFeed(tok) {
+  if (!/^[A-Za-z0-9]{32}$/.test(tok) || rd('sm.evtok', '') === tok) return;
+  for (let i = 0; i < 10 && !logged(); i++) await new Promise(r => setTimeout(r, 500));
+  if (!logged()) { toast('Đăng nhập ☁ trước rồi mở lại link nhé'); return; }
+  if (!(await confirmBox('Khôi phục mã lịch?', 'Lịch iPhone và widget đang dùng mã này sẽ hiện việc lại như cũ.', 'Khôi phục'))) return;
+  wr('sm.evtok', tok); feedOk = false;
+  toast((await ensureFeed()) ? 'Đã khôi phục ✓ Widget sẽ hiện việc sau vài phút' : 'Chưa đồng bộ được ☁, kiểm tra mạng rồi thử lại');
 }
 // kéo lịch iPhone (Lịch công cộng iCloud / Google) về sổ; các việc nhập từ nguồn này được thay mới mỗi lần kéo
 export async function pullSource(force) {
