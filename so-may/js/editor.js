@@ -131,7 +131,7 @@ function onBarClick(e) {
   else if (a === 'undo') doUndo();
   else if (a === 'redo') doRedo();
   else if (a === 'add') addMenu(b);
-  else if (a === 'addend') addPage(E.pages.length - 1, null, true);
+  else if (a === 'addend') addChooser(E.pages.length - 1, true);
   else if (a === 'more') moreMenu(b);
   else if (a === 'sticker') stickerPicker();
   else if (a === 'image') insertImage();
@@ -532,7 +532,7 @@ function inertia(vx, vy) {
 function stopInertia() { if (inT) cancelAnimationFrame(inT); inT = 0; }
 function tapAt(x, y) {
   const [wx, wy] = toWorld(x, y);
-  if (E.addRect && x >= E.addRect[0] && x <= E.addRect[0] + E.addRect[2] && y >= E.addRect[1] && y <= E.addRect[1] + E.addRect[3]) { addPage(E.pages.length - 1, null, true); return true; }
+  if (E.addRect && x >= E.addRect[0] && x <= E.addRect[0] + E.addRect[2] && y >= E.addRect[1] && y <= E.addRect[1] + E.addRect[3]) { addChooser(E.pages.length - 1, true); return true; }
   const i = pageAt(wx, wy); if (i < 0) return false;
   const [lx, ly] = local(i, wx, wy), it = hitInteractive(i, lx, ly);
   if (!it) { if (E.zb) { const p = E.pages[i]; E.zb.pi = i; moveZb(lx - E.zb.w * 0.15, ly - (E.zb.h || 60) / 2, true); return true; } return false; }
@@ -560,7 +560,7 @@ function beginAct(e, x, y) {
   const [wx, wy] = toWorld(x, y);
   // ô "thêm trang"
   if (E.addRect && x >= E.addRect[0] && x <= E.addRect[0] + E.addRect[2] && y >= E.addRect[1] && y <= E.addRect[1] + E.addRect[3]) {
-    E.act = { pid: e.pointerId, type: e.pointerType, t0: performance.now(), move() {}, up() { addPage(E.pages.length - 1, null, true); } }; return;
+    E.act = { pid: e.pointerId, type: e.pointerType, t0: performance.now(), move() {}, up() { addChooser(E.pages.length - 1, true); } }; return;
   }
   if (E.zbRect && inR(x, y, E.zbRect, 6)) { zbDragAct(e, x, y); return; }
   let i = pageAt(wx, wy, E.tool === 'lasso' ? 30 : 0);
@@ -1075,10 +1075,10 @@ export function setPageTpl(i, spec) {
   pushUndo({ tplc: p.id, before, after });
   layout(); clampView(); draw(); renderThumbs();
 }
-function addMenu(btn) {
-  const i = curPage(), p = E.pages[i];
-  menu(btn, [
-    { emoji: '📄', label: 'Trang mới sau trang này', sub: p.bg ? 'Giấy trắng' : tplById(p.tpl === 'ws' ? 'tian' : p.tpl).name, fn: () => addPage(i, null, true) },
+function addItems(i, end) {
+  const p = E.pages[i];
+  return [
+    { emoji: '📄', label: end ? 'Giống trang cuối' : 'Trang mới sau trang này', sub: p.bg ? 'Giấy trắng' : tplById(p.tpl === 'ws' ? 'tian' : p.tpl).name, fn: () => addPage(i, null, true) },
     { emoji: '🎨', label: 'Chọn mẫu giấy…', fn: () => HOOKS.pickTemplate && HOOKS.pickTemplate({ title: 'Thêm trang', ok: 'Thêm trang', cur: p }).then(sp => sp && addPage(i, sp, true)) },
     { emoji: '✍️', label: 'Trang luyện chữ Hán…', fn: () => HOOKS.ws && HOOKS.ws(list => insertPages(i, list)) },
     { emoji: '🌸', label: 'Trang mẫu trang trí…', fn: () => bujoPicker(i) },
@@ -1086,7 +1086,15 @@ function addMenu(btn) {
     { emoji: '🔗', label: 'Nút đi tới trang…', fn: () => pickPage('🔗 Liên kết tới trang', k => addLink(i, k)) },
     '-',
     { emoji: '📥', label: 'Thêm từ PDF / ảnh…', fn: () => HOOKS.addFiles && HOOKS.addFiles(E.nb).then(list => list && list.length && insertPages(i, list)) }
-  ]);
+  ];
+}
+function addMenu(btn) { menu(btn, addItems(curPage())); }
+// thêm trang (nút cuối sổ, bảng trang): cho chọn kiểu trang thay vì chép trang trước
+function addChooser(i, end) {
+  const L = addItems(i, end).filter(x => x && x !== '-' && x.emoji !== '🔗');
+  const body = h(`<div class="addch">${L.map((x, k) => `<button type="button" class="addt ${k ? '' : 'pri'}" data-k="${k}"><span class="em">${x.emoji}</span><b>${esc(x.label.replace('…', ''))}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</button>`).join('')}</div>`);
+  const sh = sheet({ title: '➕ Thêm trang', body, cls: 'small' });
+  body.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; sh.close(); setTimeout(() => L[+b.dataset.k].fn(), 120); };
 }
 function moreMenu(btn) {
   const i = curPage(), p = E.pages[i];
@@ -1146,7 +1154,7 @@ function renderThumbs(force) {
   $$('[data-pm]', box).forEach(b => b.onclick = e => {
     e.stopPropagation(); const i = +b.dataset.pm;
     menu(b, [
-      { emoji: '➕', label: 'Thêm trang sau', fn: () => addPage(i) },
+      { emoji: '➕', label: 'Thêm trang sau', fn: () => addChooser(i) },
       { emoji: '🏷️', label: 'Đặt tên trang', fn: () => namePage(i) },
       { emoji: '📑', label: 'Nhân đôi', fn: () => dupPage(i) },
       !E.pages[i].bg ? { emoji: '🎨', label: 'Đổi mẫu giấy', fn: () => HOOKS.pickTemplate && HOOKS.pickTemplate({ title: 'Mẫu giấy trang ' + (i + 1), ok: 'Áp dụng', cur: E.pages[i] }).then(sp => sp && setPageTpl(i, { tpl: sp.tpl, paper: sp.paper, opt: sp.opt || {}, w: sp.w, h: sp.h })) } : null,
