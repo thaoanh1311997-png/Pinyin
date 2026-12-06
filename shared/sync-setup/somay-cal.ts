@@ -38,6 +38,69 @@ function toICS(list: any[], cfg: any, mine = false) {
 }
 const parse = (v: string | null, d: any) => { try { const x = JSON.parse(v || ''); return x == null ? d : x; } catch { return d; } };
 
+// ---- đọc lịch iPhone (iCloud/Google/Outlook công khai) ngay trên máy chủ, để widget có việc mới mà không cần mở Sổ Mây ----
+// mọi ngày giờ tính theo giờ Việt Nam (UTC+7), dùng hàm UTC để không phụ thuộc múi giờ máy chủ
+const VN = 7 * 36e5;
+const ymdU = (x: Date) => x.getUTCFullYear() + '-' + pad(x.getUTCMonth() + 1) + '-' + pad(x.getUTCDate());
+function parseICS(txt: string, f: string, tz: string) {
+  const lines = txt.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/), out: any[] = [];
+  const un = (s: string) => s.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1');
+  const dtp = (k: string, v: string) => {
+    if (/VALUE=DATE(?!-)/.test(k) || /^\d{8}$/.test(v)) return [v.slice(0, 4) + '-' + v.slice(4, 6) + '-' + v.slice(6, 8), ''];
+    const m = v.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?(Z)?$/); if (!m) return null;
+    const x = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) + (m[7] ? VN : 0));
+    return [ymdU(x), pad(x.getUTCHours()) + ':' + pad(x.getUTCMinutes())];
+  };
+  let cur: any = null;
+  for (const ln of lines) {
+    if (ln === 'BEGIN:VEVENT') cur = {};
+    else if (ln === 'END:VEVENT') { if (cur && cur.d && cur.t) out.push(cur); cur = null; }
+    else if (cur && !cur._al) {
+      if (ln === 'BEGIN:VALARM') { cur._al = 1; continue; }
+      const i = ln.indexOf(':'); if (i < 0) continue; const k = ln.slice(0, i), v = ln.slice(i + 1), key = k.split(';')[0];
+      if (key === 'SUMMARY') cur.t = un(v).trim();
+      else if (key === 'UID') cur.uid = v.trim();
+      else if (key === 'DTSTART') { const r = dtp(k, v.trim()); if (r) [cur.d, cur.s] = r; }
+      else if (key === 'DTEND') { const r = dtp(k, v.trim()); if (r && r[1]) cur.e = r[1]; }
+      else if (key === 'RRULE') cur.rr = v.trim();
+      else if (key === 'RECURRENCE-ID') { const r = dtp(k, v.trim()); if (r) cur.rid = r[0]; }
+    } else if (cur && ln === 'END:VALARM') delete cur._al;
+  }
+  const all: any[] = [];
+  out.filter(e => !e.rid).forEach(e => { if (e.rr) expand(e, f, tz).forEach(d => all.push({ ...e, rr: undefined, d, uid: (e.uid || e.t) + '#' + d })); else all.push(e); });
+  // buổi bị sửa riêng trong chuỗi lặp (RECURRENCE-ID) thay cho buổi gốc cùng ngày
+  out.filter(e => e.rid).forEach(e => all.push({ ...e, uid: (e.uid || e.t) + '#' + e.rid }));
+  const by = new Map(); all.forEach(e => by.set(e.uid || e.t + e.d, e));
+  return [...by.values()].filter(e => e.d >= f && e.d <= tz);
+}
+function expand(e: any, f: string, tz: string) {
+  const P: any = {}; e.rr.split(';').forEach((x: string) => { const [k, v] = x.split('='); P[k] = v; });
+  const iv = Math.max(1, +(P.INTERVAL || 1)), cnt = P.COUNT ? +P.COUNT : 1e9;
+  const until = P.UNTIL ? P.UNTIL.slice(0, 4) + '-' + P.UNTIL.slice(4, 6) + '-' + P.UNTIL.slice(6, 8) : tz;
+  const BD: any = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 }, days = P.BYDAY ? P.BYDAY.split(',').map((x: string) => BD[x.slice(-2)]).filter((x: any) => x != null) : null;
+  const res: string[] = [], d0 = new Date(e.d + 'T00:00:00Z'); let n = 0;
+  for (let i = 0; i < 1500 && n < cnt; i++) {
+    let c: Date;
+    if (P.FREQ === 'DAILY') { c = new Date(d0); c.setUTCDate(d0.getUTCDate() + i * iv); }
+    else if (P.FREQ === 'WEEKLY') { c = new Date(d0); c.setUTCDate(d0.getUTCDate() + i); if (Math.floor(i / 7) % iv) continue; if (days ? !days.includes(c.getUTCDay()) : c.getUTCDay() !== d0.getUTCDay()) continue; }
+    else if (P.FREQ === 'MONTHLY') { c = new Date(d0); c.setUTCMonth(d0.getUTCMonth() + i * iv); if (c.getUTCDate() !== d0.getUTCDate()) continue; }
+    else if (P.FREQ === 'YEARLY') { c = new Date(d0); c.setUTCFullYear(d0.getUTCFullYear() + i * iv); }
+    else return [e.d];
+    const s = ymdU(c); if (s > until || s > tz) break; n++; if (s >= f) res.push(s);
+  }
+  return res;
+}
+async function liveSource(src: string, today: string) {
+  try {
+    const url = new URL(String(src).replace(/^webcals?:/i, 'https:'));
+    if (url.protocol !== 'https:' || !OK_HOST.test(url.hostname)) return null;
+    const r = await fetch(url.toString(), { redirect: 'follow', headers: { 'User-Agent': 'SoMay-Calendar/1.0' }, signal: AbortSignal.timeout(7000) });
+    const t = await r.text(); if (!r.ok || !/BEGIN:VCALENDAR/.test(t)) return null;
+    const to = ymdU(new Date(Date.now() + VN + 90 * 864e5));
+    return parseICS(t, today, to);
+  } catch { return null; }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   const u = new URL(req.url);
@@ -50,11 +113,17 @@ Deno.serve(async (req) => {
     // chưa thấy mã (máy chưa kịp đồng bộ) → vẫn trả lịch rỗng hợp lệ để iPhone đăng ký được; lần làm mới sau sẽ có việc
     const J = { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' }, json = u.searchParams.get('fmt') === 'json';
     if (!row) return json ? new Response(JSON.stringify({ ok: 0, ev: [] }), { headers: J }) : new Response(toICS([], {}), { headers: H });
-    const { data: rows } = await db.from('kv').select('k,v,del').eq('user_id', row.user_id).in('k', ['sm.ev', 'sm.evcfg']);
+    const { data: rows } = await db.from('kv').select('k,v,del').eq('user_id', row.user_id).in('k', ['sm.ev', 'sm.evcfg', 'sm.evsrc']);
     const get = (k: string, d: any) => { const x = (rows || []).find((r: any) => r.k === k && !r.del); return parse(x ? x.v : null, d); };
     if (json) { // cho widget iPhone (Scriptable): việc từ hôm nay trở đi, cả việc lấy từ Lịch iPhone
       const today = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
-      const ev = (get('sm.ev', []) as any[]).filter(e => e && e.d && e.t && e.d >= today).sort((a, b) => (a.d + (a.s || '')).localeCompare(b.d + (b.s || ''))).slice(0, 60).map(e => ({ t: e.t, d: e.d, s: e.s || '', e: e.e || '', imp: e.src === 'imp' }));
+      let list = (get('sm.ev', []) as any[]).filter(e => e && e.d && e.t && e.d >= today);
+      const src = get('sm.evsrc', '');
+      if (src) { // lấy thẳng lịch iPhone mới nhất; lỗi mạng thì dùng bản Sổ Mây kéo về lần trước
+        const live = await liveSource(src, today);
+        if (live) { list = list.filter(e => e.from !== 'src').concat(live.map(e => ({ t: e.t, d: e.d, s: e.s || '', e: e.e || '', src: 'imp' }))); }
+      }
+      const ev = list.sort((a, b) => (a.d + (a.s || '')).localeCompare(b.d + (b.s || ''))).slice(0, 60).map(e => ({ t: e.t, d: e.d, s: e.s || '', e: e.e || '', imp: e.src === 'imp' }));
       return new Response(JSON.stringify({ ok: 1, ev }), { headers: J });
     }
     return new Response(toICS(get('sm.ev', []), get('sm.evcfg', {}), true), { headers: H });
