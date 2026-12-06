@@ -27,6 +27,7 @@ export function fontsFor(items) {
   items.forEach(it => {
     if (it.t === 'k' && it.lb) ps.push(want(fontFor(it.st || 'pill', 20, it.lb), it.lb));
     if (it.t === 'x' && it.ff === 'hand') ps.push(want('20px ' + HAND, it.v || ''));
+    if (it.t === 'x' && it.ff === 'serif') ps.push(want('700 20px "Playfair Display"', it.v || ''));
   });
   return Promise.all(ps).then(() => document.fonts && document.fonts.ready);
 }

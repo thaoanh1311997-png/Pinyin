@@ -1,6 +1,7 @@
 // Sổ Mây · Lịch (Supabase Edge Function "somay-cal", tắt "Verify JWT")
 // 1) ?feed=<mã>   → lịch .ics từ các việc trong Sổ Mây của tài khoản có mã đó (để Lịch iPhone "đăng ký" và tự cập nhật)
 // 2) ?src=<url>   → (cần đăng nhập) lấy hộ tệp .ics từ lịch iCloud / Google / Outlook của chính người dùng (trình duyệt không tự lấy được vì CORS)
+// 3) ?share=<mã> → trang được gửi link xem (xem.html)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const SKEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || (() => { try { return Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}'))[0] as string; } catch { return ''; } })();
@@ -104,6 +105,20 @@ async function liveSource(src: string, today: string) {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   const u = new URL(req.url);
+  // 3) ?share=<mã> → trang người dùng gửi link xem (ảnh trong files/<id>/share/<mã>/, link ảnh tạm 2 giờ)
+  const share = u.searchParams.get('share');
+  if (share) {
+    const J = { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' };
+    if (!/^[A-Za-z0-9]{20,64}$/.test(share)) return new Response(JSON.stringify({ ok: 0 }), { status: 404, headers: J });
+    const { data: row } = await db.from('kv').select('user_id').eq('k', 'sm.sh').eq('del', false).like('v', '%"' + share + '"%').limit(1).maybeSingle();
+    if (!row) return new Response(JSON.stringify({ ok: 0 }), { status: 404, headers: J });
+    const dir = row.user_id + '/share/' + share + '/';
+    const { data: mf } = await db.storage.from('files').download(dir + 'meta.json');
+    if (!mf) return new Response(JSON.stringify({ ok: 0 }), { status: 404, headers: J });
+    const meta = parse(await mf.text(), {}), ps = Array.isArray(meta.p) ? meta.p.slice(0, 80) : [];
+    const { data: urls } = await db.storage.from('files').createSignedUrls(ps.map((x: any) => dir + x.f), 7200);
+    return new Response(JSON.stringify({ ok: 1, t: meta.t || 'Sổ Mây', at: meta.at || 0, p: ps.map((x: any, i: number) => ({ u: urls && urls[i] && urls[i].signedUrl || '', w: x.w, h: x.h })) }), { headers: J });
+  }
   const feed = u.searchParams.get('feed');
   if (feed) {
     if (!/^[A-Za-z0-9]{24,64}$/.test(feed)) return say('Mã không hợp lệ');

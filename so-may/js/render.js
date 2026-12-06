@@ -111,7 +111,8 @@ export const AU_W = 92, AU_H = 30;
 /* ---------- chữ đánh máy ---------- */
 const TL = new WeakMap(); let mctx = null;
 export const TFONT = '"Be Vietnam Pro", "Noto Sans SC", "PingFang SC", system-ui, sans-serif';
-export function tfont(it) { return it.ff === 'hand' ? HAND : TFONT; }
+export const SERIF = '"Playfair Display", "Noto Serif SC", "Songti SC", serif';
+export function tfont(it) { return it.ff === 'hand' ? HAND : it.ff === 'serif' ? SERIF : TFONT; }
 function measure() { if (!mctx) mctx = document.createElement('canvas').getContext('2d'); return mctx; }
 export function textLines(it) {
   let L = TL.get(it); if (L) return L;
@@ -219,10 +220,52 @@ function drawSticker(c, it) {
   if (it.src) { const im = builtin(it.src); if (im) c.drawImage(im, it.x, it.y, it.w, it.h); }
 }
 
+/* ---------- hình nền dựng sẵn (CV): khối màu, đường, icon — nằm trong pg.opt.sh ---------- */
+const ICONS = {
+  phone: 'M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z',
+  mail: 'M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z',
+  pin: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
+  link: 'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z',
+  person: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+  work: 'M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z',
+  school: 'M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3L1 9l11 6 9-4.91V17h2V9L12 3z',
+  star: 'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
+  lang: 'M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z',
+  heart: 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
+  award: 'M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z',
+  folder: 'M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z'
+};
+const P2D = new Map();
+const path2d = d => { let p = P2D.get(d); if (!p) { p = new Path2D(d); P2D.set(d, p); } return p; };
+function paint(c, f, x, y, w, h) {
+  if (!Array.isArray(f)) return f;
+  const g = f[2] === 'h' ? c.createLinearGradient(x, 0, x + w, 0) : f[2] === 'd' ? c.createLinearGradient(x, y, x + w, y + h) : c.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, f[0]); g.addColorStop(1, f[1]); return g;
+}
+export function drawShapes(c, list) {
+  c.save();
+  for (const s of list) {
+    c.globalAlpha = s.a == null ? 1 : s.a;
+    if (s.k === 'r') {
+      c.beginPath(); c.roundRect(s.x, s.y, s.w, s.h, s.r || 0); c.fillStyle = paint(c, s.f, s.x, s.y, s.w, s.h);
+      if (s.sd) { const m = c.getTransform(), z = Math.hypot(m.a, m.b) || 1; c.shadowColor = s.sd; c.shadowBlur = (s.sb || 14) * z; c.shadowOffsetY = (s.so || 4) * z; }
+      c.fill(); if (s.sd) { c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0; }
+    }
+    else if (s.k === 'rs') { c.beginPath(); c.roundRect(s.x, s.y, s.w, s.h, s.r || 0); c.setLineDash(s.d || []); c.strokeStyle = s.s; c.lineWidth = s.lw || 1; c.stroke(); c.setLineDash([]); }
+    else if (s.k === 'o') { c.beginPath(); c.arc(s.x, s.y, s.r, 0, Math.PI * 2); c.fillStyle = paint(c, s.f, s.x - s.r, s.y - s.r, s.r * 2, s.r * 2); c.fill(); }
+    else if (s.k === 'os') { c.beginPath(); c.arc(s.x, s.y, s.r, 0, Math.PI * 2); c.setLineDash(s.d || []); c.strokeStyle = s.s; c.lineWidth = s.lw || 1; c.stroke(); c.setLineDash([]); }
+    else if (s.k === 'l') { c.beginPath(); c.moveTo(s.x1, s.y1); c.lineTo(s.x2, s.y2); c.setLineDash(s.d || []); c.strokeStyle = s.s; c.lineWidth = s.lw || 1; c.lineCap = 'round'; c.stroke(); c.setLineDash([]); }
+    else if (s.k === 'p') { const p = path2d(s.d); if (s.f) { c.fillStyle = paint(c, s.f, s.bx || 0, s.by || 0, s.bw || 595, s.bh || 842); c.fill(p); } if (s.s) { c.strokeStyle = s.s; c.lineWidth = s.lw || 1; c.stroke(p); } }
+    else if (s.k === 'ic' && ICONS[s.n]) { c.save(); c.translate(s.x, s.y); c.scale(s.z / 24, s.z / 24); c.fillStyle = s.f; c.fill(path2d(ICONS[s.n])); c.restore(); }
+  }
+  c.restore();
+}
+
 /** vẽ nội dung trang lên ctx đã đặt sẵn toạ độ trang. o: {sc: px mỗi pt, hide: Set id, view: [x1,y1,x2,y2], playing, noPdf} */
 export function drawPage(c, pg, o = {}) {
   drawPaper(c, pg);
   if (pg.opt && pg.opt.art) { const im = builtin(pg.opt.art); if (im) c.drawImage(im, 0, 0, pg.w, pg.h); }
+  if (pg.opt && pg.opt.sh) drawShapes(c, pg.opt.sh);
   const dark = pg.paper === 'dark';
   if (pg.bg) {
     const want = o.sc || 1, { e, b } = bestBmp(pg.bg, want);
@@ -245,8 +288,10 @@ export function drawItem(c, it, dark, o = {}) {
     textLines(it).forEach((l, i) => c.fillText(l, ax, it.y + i * it.s * 1.35 + it.s * 0.12));
   } else if (it.t === 'i') {
     const im = imageOf(it.f);
+    if (it.rd) { c.save(); c.beginPath(); c.roundRect(it.x, it.y, it.w, it.h, Math.min(it.rd, it.w / 2, it.h / 2)); c.clip(); }
     if (im) c.drawImage(im, it.x, it.y, it.w, it.h);
     else { c.fillStyle = 'rgba(120,140,180,.12)'; c.fillRect(it.x, it.y, it.w, it.h); }
+    if (it.rd) c.restore();
   } else if (it.t === 'k') drawSticker(c, it);
   else if (it.t === 'tp') drawTape(c, it);
   else if (it.t === 'au') drawAudio(c, it, o.playing === it.id);

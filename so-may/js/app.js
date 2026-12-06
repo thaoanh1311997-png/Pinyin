@@ -57,7 +57,7 @@ async function showLib() {
       <button class="rb" data-theme-b title="Sáng / tối" aria-label="Sáng tối"></button></header>
     <main class="wrap">
       <section class="hero"><div class="txt"><span class="hi">${greet()}</span><h1>Hôm nay mình <em>ghi gì</em> nè?</h1>
-        <div class="quick"><button class="qk pri" data-q="new">${ic('plus')}Sổ mới</button><button class="qk" data-q="pdf">📄 Nhập PDF</button><button class="qk" data-q="ws">✍️ Luyện chữ Hán</button><button class="qk" data-q="cal">📅 Lịch</button><button class="qk" data-q="cards">🃏 Ôn thẻ <span class="n" hidden></span></button></div></div>
+        <div class="quick"><button class="qk pri" data-q="new">${ic('plus')}Sổ mới</button><button class="qk" data-q="pdf">📄 Nhập PDF</button><button class="qk" data-q="ws">✍️ Luyện chữ Hán</button><button class="qk" data-q="cal">📅 Lịch</button><button class="qk" data-q="cv">📄 CV</button><button class="qk" data-q="cards">🃏 Ôn thẻ <span class="n" hidden></span></button></div></div>
         <span class="bubble">写写画画!</span>${MASCOT}</section>
       <div id="syncnote"></div>
       <nav class="tabs" role="tablist">
@@ -80,6 +80,7 @@ async function showLib() {
     else if (q === 'ws') HOOKS_EXT.wsNotebook ? HOOKS_EXT.wsNotebook() : toast('Đang chuẩn bị…');
     else if (q === 'cards') { L.tab = 'cards'; paintLib(); }
     else if (q === 'cal') import('./cal.js').then(m => m.openCalendar());
+    else if (q === 'cv') import('./cv.js').then(m => m.cvSheet(makeCV));
   };
   syncUi();
   await loadNbs(); purgeOld();
@@ -199,6 +200,7 @@ function nbMenu(b, n) {
     { emoji: '📁', label: 'Chuyển thư mục', sub: n.folder || '', fn: () => folderPicker(n) },
     { emoji: '📑', label: 'Nhân đôi', fn: () => dupNb(n) },
     { emoji: '📤', label: 'Xuất PDF', fn: async () => { const ps = (await S.getMany('pg', n.pages)).filter(Boolean).map(S.pageIn); HOOKS_EXT.exportPdf && HOOKS_EXT.exportPdf(n, ps); } },
+    { emoji: '🔗', label: 'Gửi link xem', fn: async () => { const ps = (await S.getMany('pg', n.pages)).filter(Boolean).map(S.pageIn); (await import('./share.js')).shareSheet(n, ps, Math.min(n.last || 0, ps.length - 1)); } },
     '-', { icon: 'trash', label: 'Bỏ vào thùng rác', danger: true, fn: async () => { n.del = Date.now(); await S.put('nb', n); paintLib(); toast('Đã bỏ “' + n.title + '” vào thùng rác', 'Hoàn tác', async () => { delete n.del; await S.put('nb', n); paintLib(); }); } }
   ]);
 }
@@ -244,6 +246,22 @@ async function createNb(title, cover, specs, extra = {}) {
   for (const sp of specs) { const p = ED.blankPage(nb, sp); if (sp.name) p.name = sp.name; nb.pages.push(p.id); await S.put('pg', S.pageOut(p)); }
   await S.put('nb', nb); NBS.push(nb);
   return nb;
+}
+// CV & Portfolio: dựng trang từ form rồi mở / in / xuất PDF
+async function makeCV(d, mode) {
+  busy('Đang tạo CV…');
+  try {
+    const M = await import('./cv.js');
+    // đo chữ bằng đúng phông (tiếng Việt) trước khi xếp dòng
+    try { await Promise.race([Promise.all(['500', '700'].map(w => document.fonts.load(w + ' 12px "Be Vietnam Pro"', 'Ạ ữ ộ Nguyễn ẫ')).concat(document.fonts.load('700 12px "Playfair Display"', 'Ạ ữ ộ Nguyễn ẫ'))), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+    const specs = M.buildCV(d), title = 'CV · ' + (d.name || '').trim();
+    const ci = COVERS.findIndex(c => !c.art && c.a.toLowerCase() === '#2f3a57'), nb = await createNb(title, { c: ci >= 0 ? ci : 0, e: '📄' }, specs);
+    const pages = (await S.getMany('pg', nb.pages)).filter(Boolean).map(S.pageIn);
+    busy(false);
+    if (mode === 'print') { await ED.HOOKS.print(nb, pages); paintLib(); }
+    else if (mode === 'pdf') { await HOOKS_EXT.exportPdf(nb, pages); paintLib(); }
+    else go(nb.id);
+  } catch (e) { busy(false); toast('Chưa tạo được CV: ' + e.message); }
 }
 async function makeStarter(s) {
   busy('Đang tạo “' + s.name + '”…');

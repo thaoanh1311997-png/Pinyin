@@ -477,3 +477,48 @@ input, select, textarea { font: inherit; color: inherit; }
 .cal-link { display: flex; align-items: center; gap: 12px; background: var(--soft); border-radius: 18px; padding: 12px 14px; margin-bottom: 8px; } .cal-link > span { font-size: 24px; } .cal-link > div { flex: 1; min-width: 0; } .cal-link b { display: block; } .cal-link small { color: var(--muted); font-size: 12.5px; }
 .cal-link .btn { height: 38px; padding: 0 14px; }
 .cal-link-b { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; } .cal-link-b .btn { height: 40px; padding: 0 14px; font-size: 13.5px; flex: 1 1 auto; text-decoration: none; color: var(--ink); }
+/* CV & Portfolio */
+.cvg .seg { margin-bottom: 10px; }
+.cvchips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; scrollbar-width: none; }
+.cvchips .chip { flex: none; }
+.cvtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; }
+.cvt { display: flex; flex-direction: column; gap: 6px; align-items: stretch; text-align: left; }
+.cvt .pv { aspect-ratio: 595 / 842; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: var(--sh1); border: 2px solid transparent; }
+.cvt.on .pv { border-color: var(--pri); }
+.cvt .pv canvas { width: 100%; height: 100%; display: block; }
+.cvt b { font-size: 13.5px; font-weight: 800; }
+.cvf .cvpick { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cvacc { display: flex; gap: 10px; flex-wrap: wrap; }
+.cvacc button { width: 34px; height: 34px; border-radius: 50%; border: 3px solid transparent; box-shadow: 0 0 0 2px var(--bg2) inset; }
+.cvacc button.on { border-color: var(--ink); }
+.cvshow { display: flex; flex-wrap: wrap; gap: 8px; }
+.cvhint { margin: 14px 0 4px; padding: 12px 14px; border-radius: 14px; background: var(--soft); font-size: 13.5px; line-height: 1.5; }
+.cvhint ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
+.cvl { display: block; margin-top: 12px; }
+.cvl > span { display: block; font-weight: 800; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.cvl textarea.inp { height: auto; min-height: 64px; padding: 10px 14px; line-height: 1.5; resize: vertical; font-weight: 600; }
+.cvph { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.cvph small { color: var(--muted); }
+.cvf .off { display: none; }
+.cvf [data-sample] { margin-top: 16px; }
+/* ---------- gửi link xem ---------- */
+.shs { display: flex; flex-direction: column; gap: 14px; }
+.shs-tip { color: var(--muted); font-size: 13.5px; }
+.shs-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.shp { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 8px; border-radius: 18px; border: 2px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+.shp span { font-size: 30px; line-height: 1.1; }
+.shp b { font-size: 15px; font-weight: 900; }
+.shp small { color: var(--muted); font-size: 12.5px; }
+.shp:active { transform: scale(.97); border-color: var(--pri); }
+.shl { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 18px; background: var(--soft); }
+.shl-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+.shl-h span { color: var(--muted); font-size: 12px; }
+.shl-u { height: 40px; font-size: 12.5px; color: var(--muted); }
+.shl-b { display: flex; gap: 8px; }
+.shl-b .btn { flex: 1; min-width: 0; }
+.shl-b.sm .btn { height: 36px; font-size: 13px; }
+.shl .btn:not(.pri) { background: var(--card); }
+.shl .btn.dan { color: var(--dan); }
+.cvpimg { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -2px 0 10px; }
+.cvpimg span { width: 100%; color: var(--muted); font-size: 12.5px; font-weight: 700; }
+.cvpimg:empty { display: none; }

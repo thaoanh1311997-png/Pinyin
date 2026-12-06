@@ -1098,6 +1098,7 @@ function moreMenu(btn) {
     { emoji: '📅', label: 'Lịch & nhắc giờ', fn: () => HOOKS.calendar && HOOKS.calendar({ insert: v => { const k = curPage(), pp = E.pages[k]; commitAdd(k, [{ id: uid(), t: 'x', x: 56, y: 70, w: Math.min(440, pp.w - 112), s: 13, c: '#1F2A44', v }]); draw(); toast('Đã chèn lịch tuần này'); } }) },
     { emoji: '🖨️', label: 'In sổ', fn: () => HOOKS.print && flush().then(() => HOOKS.print(E.nb, E.pages)) },
     { emoji: '📤', label: 'Xuất PDF', fn: () => HOOKS.exportPdf && flush().then(() => HOOKS.exportPdf(E.nb, E.pages)) },
+    { emoji: '🔗', label: 'Gửi link xem', fn: () => import('./share.js').then(m => m.shareSheet(E.nb, E.pages, curPage(), flush)) },
     '-',
     { emoji: '✍️', label: 'Chỉ vẽ bằng bút', sub: po === 'on' ? 'Luôn bật' : po === 'off' ? 'Tắt' : 'Tự động', keep: false, fn: () => { E.penOnly = po === 'auto' ? 'on' : po === 'on' ? 'off' : 'auto'; setDev('penOnly', E.penOnly); toast(E.penOnly === 'on' ? 'Ngón tay chỉ để cuộn, vẽ bằng bút' : E.penOnly === 'off' ? 'Ngón tay cũng vẽ được (2 ngón để cuộn)' : 'Tự động: có bút thì ngón tay để cuộn'); } },
     { emoji: '👆', label: 'Chạm ngón hoàn tác', on: E.tap2, fn: () => { E.tap2 = !E.tap2; setDev('tap2', E.tap2); } },
