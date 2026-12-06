@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-05T22:24:37.638Z",
+ "updated": "2026-12-06T22:26:34.828Z",
  "channels": [
   {
    "key": "supersimple",
@@ -695,6 +695,11 @@
    "title": "Sesame Street",
    "videos": [
     {
+     "id": "sWmoI02HvTY",
+     "t": "NEW Christmas Songs with Elmo & Friends 🎄 ☃️ 🎁 | 1 HOUR | Sesame Street",
+     "d": "58:42"
+    },
+    {
      "id": "8UAz2rMJGhM",
      "t": "Celebrate the Winter Season with Elmo! ❄️ 🌨️ ☃️ | FOUR Sesame Street Full Episodes",
      "d": "1:42:15"
@@ -808,11 +813,6 @@
      "id": "L_Few-yESmo",
      "t": "Halloween Costume Ideas with Elmo, Cookie Monster, and Abby! 👻 🦇  | 50 Mins | Sesame Street",
      "d": "50:45"
-    },
-    {
-     "id": "sPrUy1Ya50U",
-     "t": "Elmo & Abby Costumes! 🧑‍⚕️🧑‍🚀🦸‍♀️| FOUR Sesame Street Full Episodes",
-     "d": "1:42:14"
     }
    ]
   },
@@ -830,6 +830,11 @@
    "id": "UCPlwvN0w4qFSP1FllALB92w",
    "title": "Numberblocks",
    "videos": [
+    {
+     "id": "6gX1p2ayT4c",
+     "t": "The Amazing Nine Enders - What Comes Next? | Learn to Count for Kids | Number Cartoon | Numberblocks",
+     "d": "1:03:26"
+    },
     {
      "id": "grg2RYdqsN0",
      "t": "The Happy Holidays Numberblocks Special | Learn to Count for Kids | Number Cartoon | Numberblocks",
@@ -944,11 +949,6 @@
      "id": "wZFiRar-_sg",
      "t": "The Great Halloween Circus | Halloween Math for Kids Compilation | Numberblocks",
      "d": "1:02:47"
-    },
-    {
-     "id": "Z40NJQhjqNk",
-     "t": "The Terrible Two's Spooky Adventure | Halloween Math for Kids Compilation | Numberblocks",
-     "d": "1:25:06"
     }
    ]
   },
