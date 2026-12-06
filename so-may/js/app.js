@@ -427,6 +427,14 @@ async function route() {
   } else { if (ED.isOpen() || !$('#lib')) { await showLib(); } }
 }
 addEventListener('hashchange', route);
+// có bản web mới (service worker báo): mới mở, chưa đụng gì thì tải lại luôn; đang dùng thì chỉ hiện nút
+const T0 = Date.now(); let touched = false;
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { touched = true; }, { once: true, capture: true }));
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => {
+  if (e.data !== 'somay-new') return;
+  if (!touched && !ED.isOpen() && Date.now() - T0 < 8000) location.reload();
+  else toast('Sổ Mây có bản mới', 'Tải lại', () => location.reload(), 10000);
+});
 Object.assign(ED.HOOKS, { pickTemplate, addFiles, theme, calendar: opt => import('./cal.js').then(m => m.openCalendar(opt)) });
 import('./cal.js').then(m => m.startReminders()).catch(() => {});
 export { go, NBS, loadNbs, paintLib, createNb, pickTemplate, filesToSpecs };
