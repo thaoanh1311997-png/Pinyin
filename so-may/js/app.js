@@ -207,6 +207,7 @@ function coverGrid(cur, id = '') {
   const btn = i => `<button class="cv ${cur && cur.c === i ? 'on' : ''}" data-c="${i}" title="${esc(COVERS[i].n || '')}" style="background:${coverBg({ c: i, p: (!COVERS[i].art && cur && cur.p) || 0 })}"></button>`;
   const idx = COVERS.map((_, i) => i);
   return `<div class="tg-h">✨ Bìa xinh</div><div class="covers" ${id ? `id="${id}"` : ''}>${idx.filter(i => COVERS[i].img).map(btn).join('')}</div>
+    <div class="tg-h">🖍️ Bìa vẽ đơn giản</div><div class="covers">${idx.filter(i => COVERS[i].art && !COVERS[i].img).map(btn).join('')}</div>
     <div class="tg-h">🎨 Màu trơn</div><div class="covers">${idx.filter(i => !COVERS[i].art).map(btn).join('')}</div>`;
 }
 function coverPicker(n) {

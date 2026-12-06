@@ -369,7 +369,10 @@ export async function init() {
   Object.assign(HOOKS_EXT, { cardsTab, exportPdf, wsNotebook: () => import('./ws.js').then(m => m.wsNotebook()) });
   ED.HOOKS.ws = cb => import('./ws.js').then(m => m.wsSheet(cb));
   // số thẻ cần ôn hôm nay trên nút "Ôn thẻ"
-  let n = 0; for (const d of DECKS) { try { n += (await deckStats(d.id)).due; } catch (e) {} } badge(n);
+  // đếm thẳng từ dữ liệu ôn tập, không tải bộ từ HSK (1MB) lúc mở app
+  const all = srsAll(), t = today(); let n = 0;
+  for (const d of DECKS) Object.values(all[d.id] || {}).forEach(r => { if (r && r.d <= t) n++; });
+  badge(n);
   const lb = $('#libbody'); if (lb && $('.tab.on[data-tab="cards"]')) cardsTab(lb);
 }
 export { DECKS, info as wordInfo, loadPinyin, loadLessons, loadVocab, loadDict, VOC, DICT, trimM };
