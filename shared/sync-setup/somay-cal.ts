@@ -48,9 +48,15 @@ Deno.serve(async (req) => {
     const { data: row, error } = await db.from('kv').select('user_id').eq('k', 'sm.evtok').eq('v', JSON.stringify(feed)).limit(1).maybeSingle();
     if (error) console.error('feed lookup', error.message);
     // chưa thấy mã (máy chưa kịp đồng bộ) → vẫn trả lịch rỗng hợp lệ để iPhone đăng ký được; lần làm mới sau sẽ có việc
-    if (!row) return new Response(toICS([], {}), { headers: H });
+    const J = { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' }, json = u.searchParams.get('fmt') === 'json';
+    if (!row) return json ? new Response(JSON.stringify({ ok: 0, ev: [] }), { headers: J }) : new Response(toICS([], {}), { headers: H });
     const { data: rows } = await db.from('kv').select('k,v,del').eq('user_id', row.user_id).in('k', ['sm.ev', 'sm.evcfg']);
     const get = (k: string, d: any) => { const x = (rows || []).find((r: any) => r.k === k && !r.del); return parse(x ? x.v : null, d); };
+    if (json) { // cho widget iPhone (Scriptable): việc từ hôm nay trở đi, cả việc lấy từ Lịch iPhone
+      const today = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
+      const ev = (get('sm.ev', []) as any[]).filter(e => e && e.d && e.t && e.d >= today).sort((a, b) => (a.d + (a.s || '')).localeCompare(b.d + (b.s || ''))).slice(0, 60).map(e => ({ t: e.t, d: e.d, s: e.s || '', e: e.e || '', imp: e.src === 'imp' }));
+      return new Response(JSON.stringify({ ok: 1, ev }), { headers: J });
+    }
     return new Response(toICS(get('sm.ev', []), get('sm.evcfg', {}), true), { headers: H });
   }
   const src = u.searchParams.get('src');
