@@ -19,7 +19,7 @@ const loadDict = once(() => fetch('../dict.txt').then(r => r.text()).then(t => {
   while (i < n) { let j = t.indexOf('\n', i); if (j < 0) j = n; const tb = t.indexOf('\t', i); if (tb > i && tb < j) DICT.set(t.slice(i, tb), t.slice(tb + 1, j).replace(/\r$/, '')); i = j + 1; }
 }));
 const loadPinyin = once(() => window.pinyinPro ? Promise.resolve() : loadScript('../trasua/lib/pinyin-pro.js'));
-const loadVoice = once(() => window.BMVoice ? Promise.resolve() : loadScript('../shared/voice.js?v=1'));
+const loadVoice = once(() => window.BMVoice ? Promise.resolve() : loadScript('../shared/voice.js?v=2'));
 const loadWriter = once(() => window.HanziWriter ? Promise.resolve() : loadScript('../vo/lib/hanzi-writer.min.js'));
 const loadLessons = once(() => window.VO_LESSONS ? Promise.resolve() : loadScript('../vo/data/lessons.js'));
 export function pinyinOf(s) { try { return window.pinyinPro.pinyin(s, { toneSandhi: false }); } catch (e) { return ''; } }

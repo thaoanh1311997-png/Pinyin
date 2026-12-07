@@ -185,6 +185,7 @@ textarea.ans.para{min-height:150px}
 .doc-card .dc-go{font-size:30px;color:#e0912a;font-weight:700}
 .qn-card{background:linear-gradient(120deg,#fff0e8,#fff 60%);border-left-color:#f2643f}.qn-card .ico{background:#ffe0d2}.qn-card .dc-go{color:#f2643f}
 .kn-card{background:linear-gradient(120deg,#e8f8f0,#fff 60%);border-left-color:#1e9e6a}.kn-card .ico{background:#d3f1e2}.kn-card .dc-go{color:#1e9e6a}
+.dh-card{background:linear-gradient(120deg,#efeaff,#fff 60%);border-left-color:#6d4fd8}.dh-card .ico{background:#e2dafc}.dh-card .dc-go{color:#6d4fd8}
 .np-card{background:linear-gradient(120deg,#eef4ff,#fff 60%);border-left-color:#2f6fd0}.np-card .ico{background:#dbe7fb}.np-card .dc-go{color:#2f6fd0}
 .row2 .btn{padding:13px 8px;font-size:15px}
 .exp{margin-top:12px;padding:12px 12px 10px;border-radius:12px;background:var(--warn-soft);font-size:15px;line-height:1.6}
@@ -313,6 +314,7 @@ function renderHome(){
     (nxt?'<div class="st"><b>'+nxt.d+' ngày</b>tới '+esc(nxt.s.name)+'</div>':'')+
     '<div class="st"><b>'+allH.length+'</b>đề đã làm</div>'+
     (best!=null?'<div class="st"><b>'+fmt(Math.round(best*10)/10)+'</b>điểm cao nhất</div>':'')+'</div></div>';
+  html+='<a class="card doc-card dh-card" href="tai-lieu.html?doc=dh-de"><div class="ico">📖</div><div class="dc-t"><h2>Đề thi thử Đọc hiểu</h2><div class="meta">Thi 08/12 · 2 đề × 50 câu · chấm điểm /10</div></div><span class="dc-go">›</span></a>';
   var wN=wrongOpen().length;
   if(wN) html+='<button class="card doc-card wr-card" data-redoall="1"><div class="ico">🔁</div><div class="dc-t"><h2>Làm lại câu sai</h2><div class="meta">'+wN+' câu · làm tới khi đúng hết</div></div><span class="dc-go">›</span></button>';
   structures().forEach(function(st,i){
