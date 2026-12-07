@@ -435,6 +435,25 @@ if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',
   if (!touched && !ED.isOpen() && Date.now() - T0 < 8000) location.reload();
   else toast('Sổ Mây có bản mới', 'Tải lại', () => location.reload(), 10000);
 });
+// app trên màn hình chính iPhone/iPad mở lại từ nền KHÔNG tải lại trang → tự kiểm tra bản mới mỗi lần quay lại app.
+// Có bản mới: lưu sổ đang viết, ghi bản mới vào bộ nhớ app rồi tải lại (đang ở giữa nét bút thì không bao giờ xảy ra: app vừa được mở lại).
+const myV = (document.querySelector('script[type=importmap]') || {}).textContent?.match(/v=(\w+)/)?.[1];
+let lastChk = 0;
+async function checkNew(force) {
+  if (!myV || !navigator.onLine || (!force && Date.now() - lastChk < 60000)) return;
+  lastChk = Date.now();
+  try {
+    const url = location.origin + location.pathname, res = await fetch(url, { cache: 'no-store' }); if (!res.ok) return;
+    const txt = await res.clone().text(), nv = (txt.match(/type="importmap">[^<]*?v=(\w+)/) || [])[1];
+    if (!nv || nv === myV) return;
+    try { const c = await caches.open('somay-v1'); await c.put(new Request(url), res); } catch (e) {}
+    if (!force && ED.isOpen()) { try { await ED.flush(); } catch (e) {} }
+    if (force && touched) { toast('Sổ Mây có bản mới', 'Tải lại', async () => { if (ED.isOpen()) { try { await ED.flush(); } catch (e) {} } location.reload(); }, 15000); return; }
+    location.reload();
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkNew(); });
+setTimeout(() => checkNew(true), 4000);
 Object.assign(ED.HOOKS, { pickTemplate, addFiles, theme, calendar: opt => import('./cal.js').then(m => m.openCalendar(opt)) });
 import('./cal.js').then(m => m.startReminders()).catch(() => {});
 export { go, NBS, loadNbs, paintLib, createNb, pickTemplate, filesToSpecs };
