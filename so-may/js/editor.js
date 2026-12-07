@@ -28,7 +28,8 @@ function setDev(k, v) { try { localStorage.setItem('sm.dev.' + k, JSON.stringify
 
 let E = null; // trạng thái trình viết đang mở
 const GAP = 22, ADD_H = 110;
-const TOOLS = [['pen', 'Bút'], ['hl', 'Dạ quang'], ['eraser', 'Tẩy'], ['lasso', 'Chọn vùng'], ['shape', 'Vẽ hình'], ['text', 'Chữ'], ['tape', 'Băng che'], ['laser', 'Bút laser']];
+const TOOLS = [['pen', 'Bút', 'Bút'], ['hl', 'Dạ quang', 'Dạ quang'], ['eraser', 'Tẩy', 'Tẩy'], ['lasso', 'Chọn vùng', 'Chọn'], ['shape', 'Vẽ hình', 'Hình'], ['text', 'Gõ chữ', 'Gõ chữ'], ['tape', 'Băng che (che đáp án)', 'Băng che'], ['laser', 'Bút laser (chỉ trỏ, tự mờ)', 'Laser']];
+const TLBL = Object.fromEntries(TOOLS.map(t => [t[0], t[2]]));
 
 export function isOpen() { return !!E; }
 export function _st() { return E; } // dùng khi kiểm thử
@@ -95,7 +96,7 @@ function mount() {
     <div class="bar">
       <div class="l"><button class="ib" data-a="back" title="Về kệ sổ" aria-label="Về kệ sổ">${ic('back')}</button><button class="ib" data-a="pages" title="Các trang" aria-label="Các trang">${ic('pages')}</button><button class="ttl" data-a="rename"></button></div>
       <div class="tools">${TOOLS.map(([k, n]) => `<button class="tl" data-t="${k}" title="${n}" aria-label="${n}"></button>`).join('')}<span class="tdiv"></span>
-        <button class="tl" data-x="sticker" title="Sticker" aria-label="Sticker">${TOOL_SVG.sticker()}</button><button class="tl" data-x="image" title="Chèn ảnh" aria-label="Chèn ảnh">${TOOL_SVG.image()}</button><button class="tl" data-x="mic" title="Ghi âm" aria-label="Ghi âm">${TOOL_SVG.mic()}</button></div>
+        <button class="tl" data-x="sticker" title="Sticker" aria-label="Sticker">${TOOL_SVG.sticker()}<span class="tn">Sticker</span></button><button class="tl" data-x="image" title="Chèn ảnh" aria-label="Chèn ảnh">${TOOL_SVG.image()}<span class="tn">Ảnh</span></button><button class="tl" data-x="mic" title="Ghi âm" aria-label="Ghi âm">${TOOL_SVG.mic()}<span class="tn">Ghi âm</span></button><span class="tdiv"></span><button class="tl" data-x="hand" title="Tắt bút: vuốt để cuộn trang" aria-label="Tắt bút">${TOOL_SVG.hand()}<span class="tn">Cuộn</span></button></div>
       <div class="r"><button class="ib" data-a="undo" title="Hoàn tác" aria-label="Hoàn tác">${ic('undo')}</button><button class="ib" data-a="redo" title="Làm lại" aria-label="Làm lại">${ic('redo')}</button><button class="ib" data-a="add" title="Thêm trang" aria-label="Thêm trang">${ic('plus')}</button><button class="ib" data-a="more" title="Thêm" aria-label="Thêm">${ic('more')}</button></div>
     </div>
     <div class="opts"></div>
@@ -107,6 +108,7 @@ function mount() {
   E.el = el; E.stage = $('#stage', el); E.cv = $('#main', el); E.lv = $('#live', el); E.ctx = E.cv.getContext('2d'); E.lctx = E.lv.getContext('2d');
   $('.ttl', el).textContent = E.nb.title;
   el.addEventListener('click', onBarClick);
+  { const bar = $('.bar', el), op = $('.opts', el), fit = () => { op.style.top = (bar.offsetHeight + 8) + 'px'; }; fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(bar); }
   $$('.tl[data-t]', el).forEach(b => {
     let lp = 0, lt = null;
     b.addEventListener('pointerdown', () => { lp = 0; clearTimeout(lt); lt = setTimeout(() => { lp = 1; const t = b.dataset.t; if (t === 'pen' || t === 'hl' || t === 'shape') { if (E.tool !== t || E.hand) { setHand(false); setTool(t, false); } penPanel(b); } }, 500); });
@@ -136,10 +138,11 @@ function onBarClick(e) {
   else if (a === 'sticker') stickerPicker();
   else if (a === 'image') insertImage();
   else if (a === 'mic') toggleRec();
+  else if (a === 'hand') { setHand(!E.hand); toast(E.hand ? '✋ Đang cuộn: chạm bút để viết lại' : '✏️ Đã bật bút'); }
 }
 function setTool(t, user) {
-  // chạm lại công cụ đang dùng = tắt/bật bút (tắt thì vuốt để cuộn trang)
-  if (E.tool === t && user) { setHand(!E.hand); toast(E.hand ? '✋ Đã tắt bút: vuốt để cuộn trang' : '✏️ Đã bật bút'); return; }
+  // chạm lại công cụ đang dùng = mở bảng chỉnh (kiểu GoodNotes)
+  if (E.tool === t && user && !E.hand) { if (t === 'pen' || t === 'hl' || t === 'shape') penPanel($('.tl[data-t="' + t + '"]', E.el)); return; }
   if (E.hand) setHand(false);
   finishText(); if (t !== 'lasso') clearSel();
   E.tool = t; setDev('tool', t); paintTools(); paintOpts();
@@ -151,10 +154,11 @@ function paintTools() {
   $$('.tl[data-t]', E.el).forEach(b => {
     const t = b.dataset.t, cfg = E.T[t];
     const col = cfg && cfg.cols ? cfg.cols[cfg.ci] : '#888';
-    b.innerHTML = TOOL_SVG[t](col);
+    b.innerHTML = TOOL_SVG[t](col) + '<span class="tn">' + TLBL[t] + '</span>';
     b.classList.toggle('on', t === E.tool);
     b.classList.toggle('off', t === E.tool && !!E.hand);
   });
+  const hb = $('.tl[data-x="hand"]', E.el); if (hb) hb.classList.toggle('on', !!E.hand);
 }
 function saveTools() { try { localStorage.setItem(LSK, JSON.stringify(E.T)); } catch (e) {} }
 
@@ -165,9 +169,9 @@ function paintOpts() {
   const cols = () => '<div class="og">' + c.cols.map((x, i) => `<button class="sw ${i === c.ci ? 'on' : ''}" data-ci="${i}" style="--c:${x}" title="Màu"><i></i></button>`).join('') + '<button class="sw plus" data-ci="+" title="Màu khác"><i></i></button></div>';
   const wds = (ws, wi, max) => '<div class="og">' + ws.map((w, i) => { const d = Math.max(4, Math.min(20, w / max * 20)); return `<button class="wd ${i === wi ? 'on' : ''}" data-wi="${i}" title="Cỡ"><i style="width:${d}px;height:${d}px"></i></button>`; }).join('') + '</div>';
   if (t === 'pen') {
-    html = '<div class="og">' + Object.keys(PENS).map(k => `<button class="pk ${c.k === k ? 'on' : ''}" data-k="${k}">${PENS[k].name}</button>`).join('') + '</div><span class="osep"></span>' + wds(c.ws, c.wi, 4) + '<span class="osep"></span>' + cols() + '<span class="osep"></span><div class="og"><button class="pk" data-gear="1">⚙️ Tuỳ chỉnh</button></div>';
+    html = '<div class="og">' + Object.keys(PENS).map(k => `<button class="pk ${c.k === k ? 'on' : ''}" data-k="${k}">${PENS[k].name}</button>`).join('') + '</div><span class="osep"></span>' + wds(c.ws, c.wi, 4) + '<span class="osep"></span>' + cols();
   } else if (t === 'hl') {
-    html = `<div class="og"><button class="pk ${c.line ? 'on' : ''}" data-line="1"><span class="em">📏</span>Kẻ thẳng</button></div><span class="osep"></span>` + wds(c.ws, c.wi, 24) + '<span class="osep"></span>' + cols() + '<span class="osep"></span><div class="og"><button class="pk" data-gear="1">⚙️ Tuỳ chỉnh</button></div>';
+    html = `<div class="og"><button class="pk ${c.line ? 'on' : ''}" data-line="1"><span class="em">📏</span>Kẻ thẳng</button></div><span class="osep"></span>` + wds(c.ws, c.wi, 24) + '<span class="osep"></span>' + cols();
   } else if (t === 'eraser') {
     html = `<div class="og"><button class="pk ${c.mode === 'stroke' ? 'on' : ''}" data-mode="stroke">Cả nét</button><button class="pk ${c.mode === 'part' ? 'on' : ''}" data-mode="part">Từng phần</button></div><span class="osep"></span>` + wds(c.ws, c.wi, 30) +
       `<span class="osep"></span><div class="og"><button class="pk ${c.hlOnly ? 'on' : ''}" data-hlonly="1">Chỉ dạ quang</button><button class="pk" data-clearpage="1">🧽 Xoá trang</button></div>`;
@@ -229,7 +233,7 @@ function penPanel(anchor) {
     <label class="pp-r"><span>Độ nhạy áp lực</span><b data-v="th">${pct(v0.th)}</b><input type="range" data-r="th" min="0" max="0.95" step="0.01" value="${v0.th}"></label>` : ''}
     <div class="pp-h">Màu</div>
     <div class="pp-cols">${PALETTE.map(x => `<button class="sw ${x.toLowerCase() === String(c.cols[c.ci]).toLowerCase() ? 'on' : ''}" data-c="${x}" style="--c:${x}"><i></i></button>`).join('')}<label class="sw plus" title="Tự chọn màu"><i></i><input type="color" value="${/^#[0-9a-f]{6}$/i.test(c.cols[c.ci]) ? c.cols[c.ci] : '#1c1c1e'}"></label></div>
-    ${pen ? '<button class="pk pp-reset" data-reset="1">↺ Về mặc định</button>' : ''}</div>`;
+    ${pen ? `<button class="pk pp-scr ${c.scr !== false ? 'on' : ''}" data-scr="1">🌀 Tô xoắn lên nét sai để xoá: <b>${c.scr !== false ? 'Bật' : 'Tắt'}</b></button><button class="pk pp-reset" data-reset="1">↺ Về mặc định</button>` : ''}</div>`;
   menu(anchor, [{ html, mount: x => {
     const cv = x.querySelector('.pp-pv'), g = cv.getContext('2d');
     const prev = () => {
@@ -252,6 +256,7 @@ function penPanel(anchor) {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.k) { c.k = b.dataset.k; $$('.pp-k button', x).forEach(y => y.classList.toggle('on', y === b)); x.querySelector('.pp-t').textContent = PENS[c.k].name; const v = cur(); setV('th', v.th); setV('tp', v.tp); }
       else if (b.dataset.c) { c.cols[c.ci] = b.dataset.c; $$('.pp-cols .sw', x).forEach(y => y.classList.toggle('on', y === b)); }
+      else if (b.dataset.scr) { c.scr = c.scr === false; b.classList.toggle('on', c.scr); b.querySelector('b').textContent = c.scr ? 'Bật' : 'Tắt'; }
       else if (b.dataset.reset) { if (c.pk) c.pk[c.k] = {}; c.ws = DEF_TOOLS.pen.ws.slice(); const v = cur(); setV('th', v.th); setV('tp', v.tp); setV('w', c.ws[c.wi]); }
       else return;
       sync();
@@ -645,6 +650,8 @@ function inkAct(e, i, lx0, ly0, M) {
       if (isTap && (tapAtLocal(i, P[0], P[1]) || false)) { done(); return; }
       if (T === 'shape' && !snapped) { const r = recognize(P); if (r) { it.P = r; it.sh = 1; } }
       if (!P.length) { done(); return; }
+      // tô xoắn lên nét sai → xoá luôn cả nét bị tô (kiểu GoodNotes)
+      if (T === 'pen' && !snapped && E.T.pen.scr !== false) { const tg = scribbleTargets(p, P); if (tg) { done(); replaceItems(i, tg, [], true); if (navigator.vibrate) navigator.vibrate(10); return; } }
       delete it.live; forget(it);
       commitAdd(i, [it]); if (M) { done(); draw(); } else { paintItemNow(i, it); clearLive(); }
       return it;
@@ -659,6 +666,37 @@ function tapAtLocal(i, lx, ly) {
   else if (it.t === 'au') playAudio(it);
   else if (it.t === 'ln') goPageId(it.to);
   return true;
+}
+
+/* ---------- tô xoắn để xoá ---------- */
+// nét vừa vẽ có phải kiểu "tô xoắn / gạch qua lại" không? nếu phải và đè lên nét cũ → trả về các nét cần xoá
+function scribbleTargets(p, P) {
+  const n = P.length / 3; if (n < 12) return null;
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  for (let k = 0; k < P.length; k += 3) { const x = P[k], y = P[k + 1]; if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y; }
+  const D = Math.hypot(x2 - x1, y2 - y1); if (D < 6) return null;
+  // lấy mẫu đều để đo độ "rối"
+  const st = Math.max(0.8, D / 50), R = [[P[0], P[1]]]; let L = 0;
+  for (let k = 3; k < P.length; k += 3) { const a = R[R.length - 1], d = Math.hypot(P[k] - a[0], P[k + 1] - a[1]); if (d >= st) { R.push([P[k], P[k + 1]]); L += d; } }
+  if (R.length < 10 || L / D < 3.2) return null;
+  let turn = 0, rev = 0;
+  for (let k = 2; k < R.length; k++) {
+    const ax = R[k - 1][0] - R[k - 2][0], ay = R[k - 1][1] - R[k - 2][1], bx = R[k][0] - R[k - 1][0], by = R[k][1] - R[k - 1][1];
+    const ang = Math.abs(Math.atan2(ax * by - ay * bx, ax * bx + ay * by)); turn += ang; if (ang > 2.1) rev++;
+  }
+  if (rev < 3 && turn < Math.PI * 5) return null;
+  // ô lưới các điểm của nét tô để dò nét cũ bị đè
+  const cs = Math.max(3, D / 25), grid = new Set(), key = (x, y) => Math.floor(x / cs) + ',' + Math.floor(y / cs);
+  for (let k = 0; k < P.length; k += 3) grid.add(key(P[k], P[k + 1]));
+  const near = (x, y) => { const gx = Math.floor(x / cs), gy = Math.floor(y / cs); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (grid.has((gx + dx) + ',' + (gy + dy))) return true; return false; };
+  const pad = cs, out = [];
+  for (const it of p.items) {
+    if (it.t !== 's' || !it.P || !it.P.length) continue;
+    const Q = it.P; let inside = 0, hit = 0, m = 0;
+    for (let k = 0; k < Q.length; k += 3) { m++; const x = Q[k], y = Q[k + 1]; if (x >= x1 - pad && x <= x2 + pad && y >= y1 - pad && y <= y2 + pad) { inside++; if (near(x, y)) hit++; } }
+    if (m && inside / m >= 0.6 && hit / m >= 0.35) out.push(it);
+  }
+  return out.length ? out : null;
 }
 
 /* ---------- tẩy ---------- */
@@ -693,8 +731,9 @@ function eraseAct(i, M) {
 async function clearPage() {
   const i = curPage(), p = E.pages[i];
   if (!p.items.length) { toast('Trang này đang trống'); return; }
-  if (!await confirmBox('Xoá hết nét trên trang ' + (i + 1) + '?', 'Có thể hoàn tác ngay sau đó.', 'Xoá trang', true)) return;
+  // xoá nhanh, không hỏi; lỡ tay thì bấm Hoàn tác ngay trên thông báo
   replaceItems(i, p.items.slice(), [], true);
+  toast('🧽 Đã xoá nội dung trang ' + (i + 1), 'Hoàn tác', () => E && doUndo());
 }
 
 /* ---------- lasso ---------- */
@@ -1101,6 +1140,7 @@ function moreMenu(btn) {
   const po = E.penOnly;
   menu(btn, [
     !p.bg ? { emoji: '🎨', label: 'Đổi mẫu giấy', fn: () => HOOKS.pickTemplate && HOOKS.pickTemplate({ title: 'Mẫu giấy trang ' + (i + 1), ok: 'Áp dụng', cur: p }).then(sp => sp && setPageTpl(i, { tpl: sp.tpl, paper: sp.paper, opt: sp.opt || {}, w: sp.w, h: sp.h })) } : null,
+    { emoji: '🧽', label: 'Xoá nội dung trang', fn: clearPage },
     { emoji: '📑', label: 'Mục lục', sub: E.pages.length + ' trang', fn: () => tocSheet() },
     { emoji: '🔎', label: 'Ô viết phóng to', on: !!E.zb, fn: () => toggleZoomBox() },
     { emoji: '📅', label: 'Lịch & nhắc giờ', fn: () => HOOKS.calendar && HOOKS.calendar({ insert: v => { const k = curPage(), pp = E.pages[k]; commitAdd(k, [{ id: uid(), t: 'x', x: 56, y: 70, w: Math.min(440, pp.w - 112), s: 13, c: '#1F2A44', v }]); draw(); toast('Đã chèn lịch tuần này'); } }) },

@@ -42,6 +42,16 @@ export const TPL = [
   { k: 'cocoa', n: 'Nâu cổ điển', L: 'split', dk: ['#5E3B1C', '#A87445'], acc: '#8A5A2B', hi: '#B08850', lt: '#F3EADF', ...LT, hs: 'under', serif: 1, paper: '#FBF6EE', job: ['office', 'teach', 'zh'], vibe: ['vintage', 'mini'] },
   { k: 'blue', n: 'Xanh chuyên nghiệp', L: 'split', dk: ['#2F5FD0', '#4F7BEA'], acc: '#2F5FD0', lt: '#EEF3FE', ...LT, hs: 'icon', job: ['it', 'office', 'sales'], vibe: ['mini', 'bold'] },
   { k: 'peach', n: 'Đào dễ thương', L: 'bento', bgA: '#FFF5EF', bgB: '#FCE5D9', dk: ['#F29B7E', '#F7B79F'], acc: '#D66F4F', lt: '#FDF0EA', ...LT, hs: 'icon', job: ['teach', 'service', 'creative'], vibe: ['cute'] },
+  { k: 'editorial', n: 'Tạp chí xanh rêu', L: 'editorial', dk: ['#1E3A34', '#1E3A34'], acc: '#2F7D6B', lt: '#EEF5F2', ...LT, hs: 'under', serif: 1, job: ['office', 'zh', 'teach'], vibe: ['mini', 'vintage'] },
+  { k: 'wine', n: 'Tạp chí rượu vang', L: 'editorial', dk: ['#4A1626', '#4A1626'], acc: '#9B2C4B', lt: '#F8EEF1', ...LT, hs: 'under', serif: 1, paper: '#FFFCF8', job: ['creative', 'sales', 'service'], vibe: ['vintage', 'bold'] },
+  { k: 'framenavy', n: 'Khung xanh than', L: 'frame', dk: ['#1D2F57', '#36508A'], acc: '#2E4A86', hi: '#D9AE4E', lt: '#EEF2FA', ...LT, hs: 'icon', serif: 1, job: ['office', 'sales', 'it'], vibe: ['bold'] },
+  { k: 'framesage', n: 'Khung xô thơm', L: 'frame', dk: ['#7C9A78', '#A9C2A2'], acc: '#4F6B4B', hi: '#C8A55A', lt: '#F1F6EF', ...LT, hs: 'bar', serif: 1, paper: '#FFFEF8', job: ['teach', 'health', 'service'], vibe: ['floral', 'vintage'] },
+  { k: 'wavemint', n: 'Sóng bạc hà', L: 'wave', dk: ['#1E8C82', '#46B8A8'], acc: '#1E8C82', hi: '#D8FFF7', lt: '#EAF7F5', ...DK, hs: 'icon', job: ['health', 'service', 'teach'], vibe: ['cute', 'bold'] },
+  { k: 'wavepink', n: 'Sóng hồng đào', L: 'wave', dk: ['#E0708C', '#F3A2B4'], acc: '#C9506E', hi: '#FFFFFF', lt: '#FDEFF3', ...DK, hs: 'icon', serif: 1, job: ['service', 'creative', 'sales'], vibe: ['cute'] },
+  { k: 'ribbonindigo', n: 'Ruy băng chàm', L: 'ribbon', dk: ['#2B2E83', '#4F55C9'], acc: '#3B3FA6', hi: '#FFB547', on2: '#3A2600', lt: '#F0F1FB', ...LT, hs: 'icon', job: ['it', 'office', 'creative'], vibe: ['bold'] },
+  { k: 'ribbonforest', n: 'Ruy băng rừng thông', L: 'ribbon', dk: ['#1F4D3A', '#2F6E54'], acc: '#2F6E54', hi: '#E9C46A', on2: '#2B2205', lt: '#EFF5F1', ...LT, hs: 'bar', serif: 1, job: ['teach', 'zh', 'office'], vibe: ['vintage', 'bold'] },
+  { k: 'monoorange', n: 'Đen trắng cam', L: 'mono', dk: ['#15171C', '#15171C'], acc: '#F26B1D', lt: '#F4F4F5', ...LT, hs: 'under', job: ['creative', 'it', 'sales'], vibe: ['mini', 'bold'] },
+  { k: 'monoblue', n: 'Đen trắng xanh', L: 'mono', dk: ['#15171C', '#15171C'], acc: '#2563EB', lt: '#F3F5F9', ...LT, hs: 'under', job: ['it', 'office', 'zh'], vibe: ['mini'] },
   { k: 'navygold', n: 'Xanh vàng hoàng gia', L: 'side', bg: 'navygold', sw: 192, ph: [96, 146, 75], hb: 116, dk: ['#0C2652', '#0C2652'], acc: '#1E3F7A', hi: '#E1B54F', lt: '#EFF3FA', ...DK, hs: 'icon', serif: 1, job: ['office', 'sales', 'zh'], vibe: ['bold', 'vintage'] },
   { k: 'rosegold', n: 'Hồng mẫu đơn', L: 'side', bg: 'rosegold', nc: '#8E3A50', mb: 100, sw: 192, ph: [96, 146, 75], hb: 116, dk: ['#C27F89', '#C27F89'], acc: '#A8485F', hi: '#FFFFFF', lt: '#FCEFF2', on: '#FFFFFF', sub: 'rgba(255,255,255,.85)', hs: 'icon', serif: 1, job: ['service', 'creative', 'teach'], vibe: ['floral', 'cute'] },
   { k: 'redgold', n: 'Hồng phúc đỏ vàng', L: 'side', bg: 'redgold', sw: 193, ph: [97, 144, 72], hb: 119, mb: 84, nc: '#9E1B17', dk: ['#A3120F', '#A3120F'], acc: '#A3120F', hi: '#F1C56A', lt: '#FBF0DC', ...DK, hs: 'bar', serif: 1, job: ['zh', 'sales', 'office'], vibe: ['china', 'bold'] },
@@ -70,6 +80,7 @@ const alpha = (hex, a) => { if (!/^#/.test(hex)) return hex; const v = parseInt(
 /* ---------- khối nội dung: (C, y, k) → y mới. C = {it, sh, x, w, t (mẫu), dark} ---------- */
 function para(C, v, y, s, o) { const it = T(v, C.x + (o && o.dx || 0), y, C.w - (o && o.dx || 0), s, o); C.it.push(it); return y + textH(it); }
 function heading(C, key, y, k) {
+  if (C.nh) return y;
   const t = C.t, L = C.L, txt = (L[key] || '').toUpperCase(), s = 11 * k;
   if (C.dark) {
     const a = T(txt, C.x, y, C.w, s, { b: 1, c: t.on }); C.it.push(a); const hh = textH(a) + s * 0.25;
@@ -264,6 +275,18 @@ function fitCards(col, blocks) {
   return 0.86;
 }
 
+/* ---------- hàng có số lớn bên trái (bố cục tạp chí) ---------- */
+function numRow(key, block, num) {
+  return (C, y, k) => {
+    const GW = 104 * Math.min(1, k + 0.05), C2 = Object.assign({}, C, { x: C.x + GW, w: C.w - GW, nh: 1 });
+    const y2 = block(C2, y, k); if (y2 <= y) return y;
+    C.sh.push({ k: 'l', x1: C.x, y1: y - 12 * k, x2: C.x + C.w, y2: y - 12 * k, s: alpha(C.t.acc, 0.16), lw: 0.8 });
+    const n = T(num, C.x, y - 4 * k, GW - 10, 26 * k, { b: 1, c: C.t.acc, ff: 'serif' }); C.it.push(n);
+    const lb = T((C.L[key] || '').toUpperCase(), C.x, y - 4 * k + textH(n), GW - 14, 8.6 * k, { b: 1, c: '#5F6B86' }); C.it.push(lb);
+    return Math.max(y2, y - 4 * k + textH(n) + textH(lb));
+  };
+}
+
 /* ---------- khung trang theo bố cục ---------- */
 function photoSlot(p, d, t, cx, cy, r, ring, round = true, onDark) {
   const sh = p.opt.sh, dk = onDark != null ? onDark : (t.L === 'side' || t.L === 'rside') && t.on === '#FFFFFF';
@@ -339,6 +362,99 @@ export function buildCV(d) {
     const sideB = [B.skills(d), B.langs(d), B.cert(d), B.hobby(d)], mB = mainB.filter(b => b !== mainB[4]);
     const k = Math.min(fitK(main, mB) || 0.88, fitK(side, sideB) || 0.88);
     place(main, mB, k, p, more); place(side, sideB, k, p, null);
+  } else if (t.L === 'editorial') {
+    // kiểu tạp chí: tên rất to, liên hệ bên phải, mỗi mục 1 hàng có số 01, 02…
+    let y = 48; const x = 46, W = PW - 92, RW = 170;
+    if (showPh) { photoSlot(p, d, t, x + 44, y + 44, 44, null, false); }
+    const nx = showPh ? x + 108 : x, nw = W - RW - (nx - x) - 10;
+    let ns = 40; while (ns > 24 && tw(nm.split(' ').slice(-2).join(' '), ns, 1, true) > nw) ns--;
+    const a = T(nm, nx, y - 4, nw, ns, { b: 1, c: t.dk[0], ff: 'serif' }); p.items.push(a); let yy = y - 4 + textH(a);
+    if (d.role) { const b = T(d.role, nx, yy + 2, nw, 12, { b: 1, c: t.acc }); p.items.push(b); yy += textH(b) + 2; }
+    const cy = contactRow(p, d, t, PW - 46 - RW, y + 2, RW, { s: 9 });
+    y = Math.max(yy, cy, showPh ? y + 92 : 0) + 18;
+    sh.push({ k: 'r', x, y, w: W, h: 4, f: t.dk[0] }); y += 26;
+    const col = { x, w: W, top: y, bot: PH - 40, t, L };
+    const blocks = [B.stats(d), numRow('pf', B.about(d), '01'), numRow('ex', B.timeline('ex', d.exp), '02'), numRow('ed', B.timeline('ed', d.edu), '03'), numRow('sk', B.skills(d), '04'), numRow('lg', B.langs(d), '05'), numRow('ce', B.cert(d), '06'), numRow('hb', B.hobby(d), '07')];
+    const k = fitK(col, blocks) || 0.86; place(col, blocks, k, p, more);
+  } else if (t.L === 'frame') {
+    // khung viền màu dày, nền trong trắng, góc có chấm tròn
+    sh.push({ k: 'r', x: 0, y: 0, w: PW, h: PH, f: [t.dk[0], t.dk[1], 'd'] }, { k: 'o', x: 0, y: 0, r: 120, f: 'rgba(255,255,255,.08)' }, { k: 'o', x: PW, y: PH, r: 150, f: 'rgba(255,255,255,.08)' });
+    const F = 22; sh.push({ k: 'r', x: F, y: F, w: PW - F * 2, h: PH - F * 2, r: 18, f: t.paper || '#FFFFFF' });
+    let y = 52; const x = 50, W = PW - 100;
+    if (showPh) { sh.push({ k: 'o', x: x + 48, y: y + 48, r: 54, f: t.lt }); photoSlot(p, d, t, x + 48, y + 48, 48, t.hi || t.acc); }
+    const nx = showPh ? x + 120 : x, nw = W - (nx - x);
+    let ns = 32; while (ns > 22 && tw(nm, ns, 1, t.serif) > nw) ns--;
+    const a = T(nm, nx, y + 4, nw, ns, { b: 1, c: t.dk[0], ff: serif }); p.items.push(a); let yy = y + 4 + textH(a);
+    if (d.role) { const b = T(d.role, nx, yy + 1, nw, 12, { b: 1, c: t.acc }); p.items.push(b); yy += textH(b) + 8; }
+    yy = contactRow(p, d, t, nx, yy + 2, nw, { s: 9 });
+    y = Math.max(yy, showPh ? y + 104 : 0) + 18;
+    sh.push({ k: 'l', x1: x, y1: y, x2: x + W, y2: y, s: alpha(t.acc, 0.25), lw: 1 }, { k: 'o', x: PW / 2, y, r: 3.5, f: t.hi || t.acc });
+    y += 22;
+    const SX = PW - 50 - 158;
+    sh.push({ k: 'l', x1: SX - 16, y1: y, x2: SX - 16, y2: PH - 56, s: alpha(t.acc, 0.2), lw: 0.8 });
+    main = { x, w: SX - 16 - x - 16, top: y, bot: PH - 50, t, L };
+    side = { x: SX, w: 158, top: y, bot: PH - 50, t, L };
+    const sideB = [B.skills(d), B.langs(d), B.cert(d), B.hobby(d)], mB = mainB.filter(b => b !== mainB[4]);
+    const k = Math.min(fitK(main, mB) || 0.86, fitK(side, sideB) || 0.86);
+    place(main, mB, k, p, more); place(side, sideB, k, p, null);
+  } else if (t.L === 'wave') {
+    // cột trái mép lượn sóng
+    const SW = 196;
+    let dpath = `M0 0 L${SW} 0`; for (let i = 0; i < 8; i++) { const y1 = i * PH / 8, y2 = (i + 1) * PH / 8; dpath += ` C ${SW + 16} ${y1 + PH / 32}, ${SW + 16} ${y2 - PH / 32}, ${SW} ${y2}`; } dpath += ` L0 ${PH} Z`;
+    sh.push({ k: 'p', d: dpath, f: [t.dk[0], t.dk[1], 'v'], bx: 0, by: 0, bw: SW, bh: PH });
+    sh.push({ k: 'o', x: 30, y: 40, r: 70, f: 'rgba(255,255,255,.08)' }, { k: 'o', x: 160, y: PH - 80, r: 60, f: 'rgba(255,255,255,.07)' });
+    let top = 44;
+    if (showPh) { photoSlot(p, d, t, SW / 2, 106, 60, 'rgba(255,255,255,.9)', true, true); top = 196; }
+    side = { x: 26, w: SW - 50, top, bot: PH - 40, t, L, dark: true };
+    const x = SW + 36, w = PW - x - 34; let y = 50;
+    let ns = 30; while (ns > 22 && tw(nm, ns, 1, t.serif) > w) ns--;
+    const a = T(nm, x, y, w, ns, { b: 1, c: t.dk[0], ff: serif }); p.items.push(a); y += textH(a) + 2;
+    if (d.role) { const b = T(d.role, x, y, w, 12.5, { b: 1, c: t.acc }); p.items.push(b); y += textH(b); }
+    sh.push({ k: 'r', x, y: y + 10, w: 30, h: 4, r: 2, f: t.acc }, { k: 'r', x: x + 34, y: y + 10, w: 10, h: 4, r: 2, f: alpha(t.acc, 0.4) }); y += 32;
+    main = { x, w, top: y, bot: PH - 40, t, L };
+    const sideB = [B.contact(d), B.skills(d), B.langs(d), B.hobby(d)];
+    const k = Math.min(fitK(main, mainB) || 0.86, fitK(side, sideB) || 0.86);
+    place(side, sideB, k, p, null); place(main, mainB, k, p, more);
+  } else if (t.L === 'ribbon') {
+    // dải màu đầu trang + ảnh tròn đè mép + dải liên hệ màu nhấn; cột phụ bên TRÁI
+    const BH = 118, CH = 34;
+    sh.push({ k: 'r', x: 0, y: 0, w: PW, h: BH, f: [t.dk[0], t.dk[1], 'h'] }, { k: 'r', x: 0, y: BH, w: PW, h: CH, f: t.hi || t.acc });
+    for (let i = 0; i < 5; i++) sh.push({ k: 'o', x: PW - 40 - i * 34, y: 26, r: 3, f: 'rgba(255,255,255,.35)' });
+    const px = 112, py = BH - 6, pr = 66;
+    if (showPh) { sh.push({ k: 'o', x: px, y: py, r: pr + 6, f: '#FFFFFF' }); photoSlot(p, d, t, px, py, pr, null, true, false); }
+    const nx = showPh ? px + pr + 26 : 44, nw = PW - nx - 40; let y = 30;
+    let ns = 30; while (ns > 22 && tw(nm, ns, 1, t.serif) > nw) ns--;
+    const a = T(nm, nx, y, nw, ns, { b: 1, c: '#FFFFFF', ff: serif }); p.items.push(a); y += textH(a);
+    if (d.role) p.items.push(T(d.role, nx, y + 1, nw, 12, { b: 1, c: 'rgba(255,255,255,.9)' }));
+    contactRow(p, d, t, nx, BH + 10, PW - nx - 24, { s: 8.8, c: t.on2 || '#FFFFFF', ic: t.on2 || '#FFFFFF' });
+    const top = BH + CH + (showPh ? 70 : 26), LW = 176;
+    sh.push({ k: 'r', x: 0, y: BH + CH, w: LW + 40, h: PH - BH - CH, f: t.lt });
+    side = { x: 26, w: LW - 6, top, bot: PH - 40, t, L };
+    main = { x: LW + 64, w: PW - LW - 64 - 36, top: BH + CH + 28, bot: PH - 40, t, L };
+    const sideB = [B.skills(d), B.langs(d), B.cert(d), B.hobby(d)], mB = mainB.filter(b => b !== mainB[4]);
+    const k = Math.min(fitK(main, mB) || 0.86, fitK(side, sideB) || 0.86);
+    place(main, mB, k, p, more); place(side, sideB, k, p, null);
+  } else if (t.L === 'mono') {
+    // trắng đen + 1 màu nhấn: tên cực to, 2 cột bằng nhau
+    const x = 44, W = PW - 88; let y = 44;
+    const parts2 = nm.trim().split(/\s+/), l1 = parts2.slice(0, -1).join(' ') || nm, l2 = parts2.length > 1 ? parts2[parts2.length - 1] : '';
+    const nw = showPh ? W - 120 : W;
+    let ns = 44; while (ns > 26 && Math.max(tw(l1, ns, 1), tw(l2, ns, 1)) > nw) ns--;
+    const a = T(l1.toUpperCase(), x, y, nw, ns, { b: 1, c: '#15171C' }); p.items.push(a); y += textH(a) - ns * 0.18;
+    if (l2) { const a2 = T(l2.toUpperCase(), x, y, nw, ns, { b: 1, c: t.acc }); p.items.push(a2); y += textH(a2); }
+    if (showPh) photoSlot(p, d, t, PW - 44 - 52, 44 + 52, 52, '#15171C', false);
+    if (d.role) { const b = T(d.role.toUpperCase(), x, y + 4, nw, 11, { b: 1, c: '#15171C' }); p.items.push(b); y += textH(b) + 4; }
+    y = Math.max(y, showPh ? 44 + 112 : 0) + 12;
+    sh.push({ k: 'r', x, y, w: W, h: 7, f: '#15171C' }, { k: 'r', x, y, w: 70, h: 7, f: t.acc }); y += 20;
+    y = contactRow(p, d, t, x, y, W, { s: 9, c: '#15171C', ic: t.acc }) + 18;
+    const st = { x, w: W, top: y, bot: PH, t, L };
+    const hs = B.stats(d); const y2 = hs({ it: p.items, sh, x, w: W, t, L }, y, 1); if (y2 > y) y = y2 + 20;
+    const CW = (W - 26) / 2;
+    const c1 = { x, w: CW, top: y, bot: PH - 40, t, L }, c2 = { x: x + CW + 26, w: CW, top: y, bot: PH - 40, t, L };
+    sh.push({ k: 'l', x1: x + CW + 13, y1: y, x2: x + CW + 13, y2: PH - 50, s: '#D8DAE0', lw: 0.8 });
+    const b1 = [B.about(d), B.timeline('ex', d.exp)], b2 = [B.timeline('ed', d.edu), B.skills(d), B.langs(d), B.cert(d), B.hobby(d)];
+    const k = Math.min(fitK(c1, b1) || 0.84, fitK(c2, b2) || 0.84);
+    place(c1, b1, k, p, more); place(c2, b2, k, p, null); void st;
   } else if (t.L === 'center') {
     // cổ điển sang trọng: tên căn giữa chữ to, đường kẻ đôi, 2 cột có vạch ngăn
     const gold = t.hi || t.acc;
