@@ -2,12 +2,12 @@ name: Giọng đọc WebKit test (manual)
 on: workflow_dispatch
 jobs:
   test:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 20}
-      - run: npm i --no-save playwright && npx playwright install webkit chromium
+      - run: npm i --no-save playwright && npx playwright install --with-deps webkit chromium
       - name: Serve site and run WebKit (iPhone) + Chromium
         run: |
           mkdir -p /tmp/srv && ln -s "$PWD" /tmp/srv/Pinyin
