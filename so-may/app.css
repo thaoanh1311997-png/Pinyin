@@ -554,3 +554,10 @@ input, select, textarea { font: inherit; color: inherit; }
 .tl.on .tim { transform: scale(1.08); }
 @media (max-width: 760px) { .tl .tim { width: 28px; height: 28px; } }
 .pop-it img.emi { flex: 0 0 26px; width: 26px; height: 26px; object-fit: contain; }
+/* tab Học từ vựng */
+.vochero { width: 100%; display: flex; align-items: center; gap: 14px; text-align: left; padding: 18px; border-radius: 22px; color: #fff; background: linear-gradient(135deg, #8FD3FF, #6C8CFF); box-shadow: var(--sh1); margin: 6px 0 4px; transition: transform .15s; }
+.vochero:active { transform: scale(.98); }
+.vochero .vi { font-size: 38px; width: 58px; height: 58px; border-radius: 18px; background: rgba(255,255,255,.28); display: grid; place-items: center; flex: none; }
+.vochero b { display: block; font-size: 19px; font-weight: 900; }
+.vochero small { display: block; font-weight: 700; opacity: .92; margin-top: 3px; font-size: 13px; }
+.vochero .go { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; background: #fff; color: #6C8CFF; display: grid; place-items: center; flex: none; }

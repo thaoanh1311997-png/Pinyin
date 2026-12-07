@@ -163,7 +163,7 @@ function drawTape(c, it) {
   c.lineTo(L, w / 2); c.lineTo(0, w / 2);
   for (let y = w / 2, i = 0; y > -w / 2; y -= z, i++) c.lineTo(i % 2 ? -1.6 : 0, y);
   c.closePath();
-  c.globalAlpha = it.o ? 0.22 : 0.96; c.fillStyle = tapePattern(c, it); c.fill();
+  c.globalAlpha = it.o ? 0.22 : (it.so ? 1 : 0.96); c.fillStyle = tapePattern(c, it); c.fill();
   if (it.o) { c.globalAlpha = 0.5; c.strokeStyle = it.c; c.lineWidth = 0.8; c.setLineDash([3, 3]); c.stroke(); }
   c.restore();
 }

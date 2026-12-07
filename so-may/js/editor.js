@@ -1120,6 +1120,7 @@ function addItems(i, end) {
     { emoji: '📄', label: end ? 'Giống trang cuối' : 'Trang mới sau trang này', sub: p.bg ? 'Giấy trắng' : tplById(p.tpl === 'ws' ? 'tian' : p.tpl).name, fn: () => addPage(i, null, true) },
     { emoji: '🎨', label: 'Chọn mẫu giấy…', fn: () => HOOKS.pickTemplate && HOOKS.pickTemplate({ title: 'Thêm trang', ok: 'Thêm trang', cur: p }).then(sp => sp && addPage(i, sp, true)) },
     { emoji: '✍️', label: 'Trang luyện chữ Hán…', fn: () => HOOKS.ws && HOOKS.ws(list => insertPages(i, list)) },
+    { emoji: '📝', label: 'Giấy học từ vựng…', fn: () => import('./vocab.js').then(m => m.vocabSheet(list => insertPages(i, list))) },
     { emoji: '🌸', label: 'Trang mẫu trang trí…', fn: () => bujoPicker(i) },
     { emoji: '📑', label: 'Trang mục lục', fn: () => insertToc(-1) },
     { emoji: '🔗', label: 'Nút đi tới trang…', fn: () => pickPage('🔗 Liên kết tới trang', k => addLink(i, k)) },

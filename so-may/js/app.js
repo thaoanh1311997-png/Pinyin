@@ -61,7 +61,7 @@ async function showLib() {
         <span class="bubble">写写画画!</span>${MASCOT}</section>
       <div id="syncnote"></div>
       <nav class="tabs" role="tablist">
-        <button class="tab" data-tab="nb">📚 Sổ của tôi</button><button class="tab" data-tab="tpl">✨ Mẫu sổ</button><button class="tab" data-tab="cards">🃏 Thẻ ghi nhớ</button><button class="tab" data-tab="trash">🗑️ Thùng rác</button>
+        <button class="tab" data-tab="nb">📚 Sổ của tôi</button><button class="tab" data-tab="tpl">✨ Mẫu sổ</button><button class="tab" data-tab="cards">🃏 Thẻ ghi nhớ</button><button class="tab" data-tab="voc">📝 Học từ vựng</button><button class="tab" data-tab="trash">🗑️ Thùng rác</button>
       </nav>
       <div id="libbody"></div>
     </main></div>`);
@@ -133,6 +133,16 @@ function paintLib() {
     });
     const g = $('#tplall'); g.innerHTML = TPLS.map(t => `<button class="tp" data-t="${t.id}"><canvas width="160" height="226"></canvas>${esc(t.name)}</button>`).join('');
     $$('.tp', g).forEach(b => { const cv = b.querySelector('canvas'), c = cv.getContext('2d'); c.scale(160 / 595, 226 / 842); drawPaper(c, { w: 595, h: 842, tpl: b.dataset.t, paper: 'white', opt: {} }); b.onclick = () => newNotebook({ tpl: b.dataset.t }); });
+  } else if (L.tab === 'voc') {
+    const vl = live.filter(n => n.vocab).sort((a, b) => (b.at || 0) - (a.at || 0));
+    body.innerHTML = `<button class="vochero" data-vnew><span class="vi">📝</span><span><b>Tạo giấy học từ mới</b><small>Gõ từ cách nhau bằng dấu phẩy · tự có pinyin + nghĩa · che 1 bên để tự kiểm tra</small></span><span class="go">${ic('plus')}</span></button>
+      ${vl.length ? `<div class="sec-h">📚 Giấy từ vựng của mày <small>${vl.length} sổ</small></div>` : ''}
+      <div class="shelf">${vl.map(n => `<div class="nb" data-id="${n.id}"><button class="cvb" data-open="${n.id}" aria-label="${esc(n.title)}" style="display:block;width:100%">${coverHtml(n, '')}</button>
+        <div class="meta"><div><div class="t">${esc(n.title)}</div><div class="d">${fmtAgo(n.at || n.created || Date.now())} · ${n.n || (n.pages || []).length} trang</div></div><button class="mb" data-m="${n.id}" aria-label="Tuỳ chọn">${ic('more')}</button></div></div>`).join('')}</div>`;
+    $('[data-vnew]', body).onclick = makeVocab;
+    $$('[data-open]', body).forEach(b => b.onclick = () => go(b.dataset.open));
+    $$('[data-m]', body).forEach(b => b.onclick = () => nbMenu(b, NBS.find(n => n.id === b.dataset.m)));
+    $$('.nb[data-id]', body).forEach(longPress);
   } else if (L.tab === 'cards') {
     if (HOOKS_EXT.cardsTab) HOOKS_EXT.cardsTab(body); else body.innerHTML = '<div class="empty">Đang mở thẻ ghi nhớ…</div>';
   } else if (L.tab === 'trash') {
@@ -262,6 +272,18 @@ async function makeCV(d, mode) {
     else if (mode === 'pdf') { await HOOKS_EXT.exportPdf(nb, pages); paintLib(); }
     else go(nb.id);
   } catch (e) { busy(false); toast('Chưa tạo được CV: ' + e.message); }
+}
+// Học từ vựng: form → sổ mới chứa các trang giấy từ vựng
+async function makeVocab() {
+  const M = await import('./vocab.js');
+  M.vocabSheet(async pages => {
+    try {
+      const title = (pages[0] && pages[0].items[0] && pages[0].items[0].v) || 'Học từ vựng';
+      const ci = COVERS.findIndex(c => c.k === 'ocean');
+      const nb = await createNb(title, { c: ci >= 0 ? ci : 0, e: '📝' }, pages, { vocab: 1 });
+      go(nb.id);
+    } catch (e) { toast('Chưa tạo được: ' + e.message); }
+  });
 }
 async function makeStarter(s) {
   busy('Đang tạo “' + s.name + '”…');
