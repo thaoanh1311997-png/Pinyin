@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-06T22:26:34.828Z",
+ "updated": "2026-12-07T22:38:35.462Z",
  "channels": [
   {
    "key": "supersimple",
@@ -423,6 +423,11 @@
    "title": "Dream English Kids",
    "videos": [
     {
+     "id": "XjH2ZAUHe3I",
+     "t": "Vocabulary Boost: Christmas | Learn 20 Christmas Words | Dream English Kids",
+     "d": "2:12"
+    },
+    {
      "id": "kzq3LfEGATM",
      "t": "CHRISTMAS Clap Song | C-H-R-I-S-T-M-A-S | Learn English Kids",
      "d": "1:42"
@@ -536,11 +541,6 @@
      "id": "i6VXi_jH-lk",
      "t": "Letter A Phonics Song | Dream English Kids",
      "d": "1:02"
-    },
-    {
-     "id": "ztNDhYpQi5o",
-     "t": "Learn the Letter F | ABC Phonics Song for Kids",
-     "d": "1:59"
     }
    ]
   },
