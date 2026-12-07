@@ -13,18 +13,20 @@ const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch 
 
 /* ---------- đọc danh sách từ ---------- */
 // mỗi dòng 1 từ; "你好 = xin chào" (hoặc - : |) để tự ghi nghĩa; dòng chỉ có chữ Hán cách nhau dấu cách = nhiều từ
+const PICK = new Map(); // nghĩa lấy từ giáo trình đã chọn
 function parse(text) {
   const out = [];
-  String(text || '').split(/\n+/).forEach(line => {
-    line = line.trim(); if (!line) return;
-    const m = line.match(/^(.+?)\s*(?:=|:|：|\||\s[-–—]\s)\s*(.+)$/);
-    if (m && HAN.test(m[1])) { out.push({ zh: m[1].trim(), vi: m[2].trim() }); return; }
-    if (m && HAN.test(m[2]) && !HAN.test(m[1])) { out.push({ zh: m[2].trim(), vi: m[1].trim() }); return; }
-    if (HAN.test(line)) line.split(/[\s,，、;；]+/).filter(Boolean).forEach(w => out.push({ zh: w }));
-    else out.push({ vi: line });
+  String(text || '').split(/\s*[\n,，、;；]\s*/).forEach(tok => {
+    tok = tok.trim(); if (!tok) return;
+    const m = tok.match(/^(.+?)\s*(?:=|:|：|\||\s[-–—]\s)\s*(.+)$/);
+    if (m && HAN.test(m[1])) { out.push({ zh: m[1].trim(), vi: m[2].trim(), own: 1 }); return; }
+    if (m && HAN.test(m[2]) && !HAN.test(m[1])) { out.push({ zh: m[2].trim(), vi: m[1].trim(), own: 1 }); return; }
+    if (HAN.test(tok)) { tok.split(/\s+/).filter(Boolean).forEach(w => out.push(PICK.has(w) ? { zh: w, vi: PICK.get(w) } : { zh: w })); return; }
+    const last = out[out.length - 1]; // "学习 = học, học tập": phần sau dấu phẩy vẫn là nghĩa
+    if (last && last.own) last.vi += ', ' + tok; else out.push({ vi: tok });
   });
   const seen = new Set();
-  return out.filter(e => { const k = (e.zh || '') + '|' + (e.vi || ''); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 200);
+  return out.filter(e => { delete e.own; const k = (e.zh || '') + '|' + (e.vi || ''); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 200);
 }
 let LESS = null;
 async function lessonMap() {
@@ -104,12 +106,12 @@ function layout(ents, title) {
 }
 
 /* ---------- bảng nhập ---------- */
-const EX = '你好\n学习 = học tập\n朋友\n喜欢';
+const EX = '你好, 学习, 朋友, 喜欢, 图书馆';
 export function vocabSheet(done) {
   const seg = (k, arr) => `<div class="seg" data-k="${k}">${arr.map(([v, t]) => `<button type="button" data-v="${v}" class="${S[k] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const body = h(`<div class="wsf vcf">
     <input class="inp" id="vtt" placeholder="Tên trang (VD: Bài 15 · Từ mới)" value="${esc(S.title)}">
-    <textarea class="inp zh" id="vtx" rows="5" placeholder="Mỗi dòng 1 từ. Gõ chữ Hán là tự có pinyin + nghĩa.\nTự ghi nghĩa: 学习 = học tập">${esc(S.text)}</textarea>
+    <textarea class="inp zh" id="vtx" rows="5" placeholder="Gõ từ, cách nhau bằng dấu phẩy: 你好, 学习, 朋友\nPinyin + nghĩa tự điền.">${esc(S.text)}</textarea>
     <div class="row"><span class="lb">Lấy từ</span><select class="chip" id="vles" style="border:0;cursor:pointer"><option value="">📗 Giáo trình…</option></select><button type="button" class="chip" data-ex="1">Ví dụ</button></div>
     <div class="row"><span class="lb">Che bên</span>${seg('hide', [['zh', 'Tiếng Trung'], ['vi', 'Tiếng Việt'], ['none', 'Không che']])}</div>
     <div class="row"><span class="lb">Cách che</span>${seg('how', [['tape', '🩹 Băng che (chạm mở)'], ['blank', '✍️ Để trống tự viết']])}</div>
@@ -127,7 +129,7 @@ export function vocabSheet(done) {
     save();
   });
   loadLessons().then(() => { const sel = $('#vles', body); (window.VO_LESSONS || []).forEach((l, i) => sel.insertAdjacentHTML('beforeend', `<option value="${i}">Bài ${l.n} · ${esc(l.t)}</option>`)); }).catch(() => {});
-  $('#vles', body).onchange = e => { const l = (window.VO_LESSONS || [])[+e.target.value]; if (!l) return; tx.value = S.text = l.w.map(w => w[0] + ' = ' + w[3]).join('\n'); tt.value = S.title = 'Bài ' + l.n + ' · Từ mới'; save(); count(); };
+  $('#vles', body).onchange = e => { const l = (window.VO_LESSONS || [])[+e.target.value]; if (!l) return; l.w.forEach(w => PICK.set(w[0], w[3])); tx.value = S.text = l.w.map(w => w[0]).join(', '); tt.value = S.title = 'Bài ' + l.n + ' · Từ mới'; save(); count(); };
   count();
   sheet({ title: '📝 Giấy học từ vựng', body, wide: true, cls: 'ws-sheet', actions: [{ label: 'Huỷ', fn: c => c() }, { label: 'Tạo trang', primary: true, fn: async close => {
     const ents = parse(tx.value); if (!ents.length) { toast('Gõ ít nhất 1 từ nha'); return; }
