@@ -531,3 +531,6 @@ input, select, textarea { font: inherit; color: inherit; }
 .addt small { color: var(--muted); font-size: 12px; }
 .addt.pri { border-color: var(--pri); background: var(--soft); }
 .addt:active { transform: scale(.97); }
+
+.prs{text-align:center}.prs p{margin:10px 0 0;color:var(--muted);font-size:14px}
+.prs-th{display:flex;gap:8px;justify-content:center}.prs-th img{width:22%;max-width:90px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.18);background:#fff}

@@ -308,18 +308,35 @@ async function exportPdf(nb, pages) {
     toast('📤 Đã xuất ' + name);
   } catch (e) { busy(false); toast('Chưa xuất được PDF: ' + (e.message || '')); }
 }
+const isTouchDev = () => /iPad|iPhone|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform || navigator.userAgent));
 async function printNb(nb, pages) {
+  if (!pages || !pages.length) { toast('Sổ chưa có trang để in'); return; }
   busy('Đang chuẩn bị bản in…');
   try {
     const imgs = await pageImages(pages, 2, i => busy('Đang chuẩn bị trang ' + (i + 1) + ' / ' + pages.length));
+    const urls = imgs.map(x => { const u = x.cv.toDataURL('image/jpeg', 0.92); x.cv.width = 0; return u; });
     let box = $('#printbox'); if (box) box.remove();
     box = h('<div id="printbox"></div>'); document.body.appendChild(box);
     const land = pages[0].w > pages[0].h;
     box.innerHTML = `<style>@page{size:A4 ${land ? 'landscape' : 'portrait'};margin:0}@media print{body>*:not(#printbox){display:none!important}#printbox{display:block!important}#printbox img{display:block;width:100%;height:auto;max-height:100vh;object-fit:contain;page-break-after:always;break-after:page}#printbox img:last-child{page-break-after:auto;break-after:auto}}#printbox{display:none}</style>` +
-      imgs.map(x => `<img src="${x.cv.toDataURL('image/jpeg', 0.92)}" alt="">`).join('');
-    busy(false);
+      urls.map(u => `<img src="${u}" alt="">`).join('');
     await Promise.all($$('img', box).map(im => im.decode ? im.decode().catch(() => {}) : null));
-    setTimeout(() => { window.print(); }, 60);
+    const name = (nb.title || 'So May').replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.pdf';
+    if (!isTouchDev()) { busy(false); setTimeout(() => window.print(), 60); return; }
+    // iPhone / iPad: hộp in chỉ mở được ngay lúc chạm, nên dựng sẵn PDF rồi cho bấm
+    busy('Đang dựng PDF…'); await loadJsPdf();
+    const { jsPDF } = window.jspdf; let doc = null;
+    pages.forEach((p, i) => { const o = p.w > p.h ? 'l' : 'p'; if (!doc) doc = new jsPDF({ orientation: o, unit: 'pt', format: [p.w, p.h], compress: true }); else doc.addPage([p.w, p.h], o); doc.addImage(urls[i], 'JPEG', 0, 0, p.w, p.h, undefined, 'FAST'); });
+    const blob = doc.output('blob'), file = new File([blob], name, { type: 'application/pdf' });
+    busy(false);
+    const body = h(`<div class="prs"><div class="prs-th">${urls.slice(0, 4).map(u => `<img src="${u}" alt="">`).join('')}</div><p>${pages.length} trang · bấm <b>In</b> để chọn máy in, hoặc lưu thành PDF.</p></div>`);
+    sheet({ title: '🖨️ In sổ', body, cls: 'small', actions: [
+      { label: '📄 Lưu / gửi PDF', fn: async c => {
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); c(); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 8000); c();
+      } },
+      { label: '🖨️ In', primary: true, fn: c => { c(); window.print(); } }
+    ] });
   } catch (e) { busy(false); toast('Chưa in được: ' + (e.message || '')); }
 }
 
