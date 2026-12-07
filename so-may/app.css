@@ -538,3 +538,9 @@ input, select, textarea { font: inherit; color: inherit; }
 
 .prs{text-align:center}.prs p{margin:10px 0 0;color:var(--muted);font-size:14px}
 .prs-th{display:flex;gap:8px;justify-content:center}.prs-th img{width:22%;max-width:90px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.18);background:#fff}
+
+.tl .tsvg.ph { width: 26px; height: 26px; color: var(--ink); }
+.tl .tsvg.ph .d { opacity: .16; }
+.tl.on .tsvg.ph { color: var(--pri); }
+.tl.on .tsvg.ph .d { opacity: .22; }
+@media (max-width: 760px) { .tl .tsvg.ph { width: 25px; height: 25px; } }
