@@ -95,8 +95,8 @@ function mount() {
     <div id="selbox" hidden><i class="hd nw" data-h="nw"></i><i class="hd ne" data-h="ne"></i><i class="hd sw" data-h="sw"></i><i class="hd se" data-h="se"></i></div>
     <div class="bar">
       <div class="l"><button class="ib" data-a="back" title="Về kệ sổ" aria-label="Về kệ sổ">${ic('back')}</button><button class="ib" data-a="pages" title="Các trang" aria-label="Các trang">${ic('pages')}</button><button class="ttl" data-a="rename"></button></div>
-      <div class="tools">${TOOLS.map(([k, n]) => `<button class="tl" data-t="${k}" title="${n}" aria-label="${n}"></button>`).join('')}<span class="tdiv"></span>
-        <button class="tl" data-x="sticker" title="Sticker" aria-label="Sticker">${TOOL_SVG.sticker()}<span class="tn">Sticker</span></button><button class="tl" data-x="image" title="Chèn ảnh" aria-label="Chèn ảnh">${TOOL_SVG.image()}<span class="tn">Ảnh</span></button><button class="tl" data-x="mic" title="Ghi âm" aria-label="Ghi âm">${TOOL_SVG.mic()}<span class="tn">Ghi âm</span></button><span class="tdiv"></span><button class="tl" data-x="hand" title="Tắt bút: vuốt để cuộn trang" aria-label="Tắt bút">${TOOL_SVG.hand()}<span class="tn">Cuộn</span></button></div>
+      <div class="tools"><button class="tl" data-x="hand" title="Tắt bút: vuốt để cuộn trang" aria-label="Tắt bút">${TOOL_SVG.hand()}<span class="tn">Cuộn</span></button><span class="tdiv"></span>${TOOLS.map(([k, n]) => `<button class="tl" data-t="${k}" title="${n}" aria-label="${n}"></button>`).join('')}<span class="tdiv"></span>
+        <button class="tl" data-x="sticker" title="Sticker" aria-label="Sticker">${TOOL_SVG.sticker()}<span class="tn">Sticker</span></button><button class="tl" data-x="image" title="Chèn ảnh" aria-label="Chèn ảnh">${TOOL_SVG.image()}<span class="tn">Ảnh</span></button><button class="tl" data-x="mic" title="Ghi âm" aria-label="Ghi âm">${TOOL_SVG.mic()}<span class="tn">Ghi âm</span></button></div>
       <div class="r"><button class="ib" data-a="undo" title="Hoàn tác" aria-label="Hoàn tác">${ic('undo')}</button><button class="ib" data-a="redo" title="Làm lại" aria-label="Làm lại">${ic('redo')}</button><button class="ib" data-a="add" title="Thêm trang" aria-label="Thêm trang">${ic('plus')}</button><button class="ib" data-a="more" title="Thêm" aria-label="Thêm">${ic('more')}</button></div>
     </div>
     <div class="opts"></div>
@@ -731,8 +731,13 @@ function eraseAct(i, M) {
 async function clearPage() {
   const i = curPage(), p = E.pages[i];
   if (!p.items.length) { toast('Trang này đang trống'); return; }
+  // giấy từ vựng: chỉ xoá chữ mình viết, giữ từ đã tạo và dán lại băng che
+  const voc = /^Từ vựng/.test(p.name || '') || p.items.some(it => it.so);
+  const keep = it => it.g || (voc && (it.t === 'x' || it.t === 'tp'));
+  const del = p.items.filter(it => !keep(it)), reopen = voc ? p.items.filter(it => it.t === 'tp' && it.o) : [];
+  if (!del.length && !reopen.length) { toast('Không có gì để xoá'); return; }
   // xoá nhanh, không hỏi; lỡ tay thì bấm Hoàn tác ngay trên thông báo
-  replaceItems(i, p.items.slice(), [], true);
+  replaceItems(i, del.concat(reopen), reopen.map(it => Object.assign({}, it, { o: false })), true);
   toast('🧽 Đã xoá nội dung trang ' + (i + 1), 'Hoàn tác', () => E && doUndo());
 }
 

@@ -55,7 +55,7 @@ const C = { zh: '#2B3A67', py: '#5B7CF0', vi: '#3A3F4B', mute: '#9AA3B5', line: 
 function layout(ents, title) {
   const pages = [], colW = (PW - MX * 2 - 26) / 2, xZ = MX + 26, xV = xZ + colW;
   let p = null, y = 0, n = 0;
-  const T = (v, x, yy, w, s, o = {}) => { const it = { id: uid(), t: 'x', x, y: yy, w, s, c: o.c || C.vi, v }; if (o.b) it.b = 1; if (o.al) it.al = o.al; return it; };
+  const T = (v, x, yy, w, s, o = {}) => { const it = { id: uid(), t: 'x', x, y: yy, w, s, c: o.c || C.vi, v, g: 1 }; if (o.b) it.b = 1; if (o.al) it.al = o.al; return it; };
   const page = () => {
     p = { tpl: 'blank', paper: 'white', w: PW, h: PH, opt: { sh: [] }, items: [], name: 'Từ vựng' + (pages.length ? ' ' + (pages.length + 1) : '') };
     pages.push(p); const sh = p.opt.sh;
@@ -96,7 +96,7 @@ function layout(ents, title) {
     // băng che: dán ngang ô, chạm để mở
     if (!blank && (hideZ || hideV)) {
       const x = hideZ ? xZ + 4 : xV + 8, w = colW - 12, cyy = y + rh / 2;
-      p.items.push({ id: uid(), t: 'tp', x1: x, y1: cyy, x2: x + w, y2: cyy, w: rh - 10, c: hideZ ? '#A5D8FF' : '#FFB3C7', pat: 1, so: 1 });
+      p.items.push({ id: uid(), t: 'tp', x1: x, y1: cyy, x2: x + w, y2: cyy, w: rh - 10, c: hideZ ? '#A5D8FF' : '#FFB3C7', pat: 1, so: 1, g: 1 });
     }
     // để trống: kẻ dòng mờ cho tự viết
     if (blank && (hideZ || hideV)) { const x = hideZ ? xZ + 10 : xV + 14; sh.push({ k: 'l', x1: x, y1: y + rh - 12, x2: x + colW - 26, y2: y + rh - 12, s: '#D5DBE8', lw: 0.8, d: [2, 3] }); }
