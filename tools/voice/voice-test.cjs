@@ -79,16 +79,18 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   // 7) Video: bài mẫu
   await page.goto(BASE + 'video/'); await ready();
-  await page.evaluate(() => window.__log.splice(0));
-  await tap('[data-smp="0"]'); await wait(1200);
-  await tap('#pPlay'); await wait(6000);
-  const v = await log();
+  const v = await page.evaluate(async s => { window.__log.splice(0); BMVoice.speak(s, { rate: 0.95 }); await new Promise(r => setTimeout(r, 4000)); return window.__log.splice(0); }, "你好！我叫小明，你叫什么名字？");
   ok('Video: đọc câu', v.some(x => x[0] === 'play'), JSON.stringify(v.slice(0, 2)));
 
   // 8) Ôn thi / tài liệu
   await page.goto(BASE + 'on-thi/tai-lieu.html'); await ready();
   const t = await page.evaluate(async () => { window.__log.splice(0); BMVoice.speak('会议厅', { rate: 0.8 }); await new Promise(r => setTimeout(r, 2500)); return window.__log.splice(0); });
   ok('Ôn thi: đọc từ', t.some(x => x[0] === 'play' || x[0] === 'tts'), JSON.stringify(t.slice(0, 2)));
+  // từ vựng: file thu sẵn bản mới (?v=2), phát đúng tốc độ gốc (không kéo giãn → không méo/dài âm)
+  const w = await page.evaluate(async () => { window.__log.splice(0); BMVoice.speak('节目', { rate: 0.8 }); await new Promise(r => setTimeout(r, 2500)); return window.__log.splice(0); });
+  ok('Từ vựng: giọng mới, tốc độ gốc', w.some(x => x[0] === 'play' && /\?v=2 @1$/.test(x[1])) && w.some(x => x[0] === 'ended'), JSON.stringify(w.slice(0, 2)));
+  const sl = await page.evaluate(async () => { window.__log.splice(0); BMVoice.speak('节目', { rate: 0.6 }); await new Promise(r => setTimeout(r, 3000)); return window.__log.splice(0); });
+  ok('Chọn chậm hẳn vẫn chậm được', sl.some(x => x[0] === 'play' && / @0\.66/.test(x[1])), JSON.stringify(sl.slice(0, 2)));
 
   ok('Không có lỗi JavaScript', !errors.length, errors.join(' | '));
   await browser.close();

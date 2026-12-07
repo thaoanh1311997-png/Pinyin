@@ -363,7 +363,7 @@
   var voiceP = null;
   function voice() {
     if (window.BMVoice) return Promise.resolve(window.BMVoice);
-    if (!voiceP) voiceP = loadScript(BASE + 'shared/voice.js?v=1').then(function () { return window.BMVoice; }, function () { voiceP = null; return null; });
+    if (!voiceP) voiceP = loadScript(BASE + 'shared/voice.js?v=2').then(function () { return window.BMVoice; }, function () { voiceP = null; return null; });
     return voiceP;
   }
   var TONE = {}; 'āáǎà|ēéěè|īíǐì|ōóǒò|ūúǔù|ǖǘǚǜ'.split('|').forEach(function (g, i) { for (var k = 0; k < 4; k++) TONE[g[k]] = ['a', 'e', 'i', 'o', 'u', 'v'][i] + (k + 1); });

@@ -29,6 +29,7 @@
   var me = document.currentScript;
   var BASE = new URL('../audio/zh/', me && me.src ? me.src : location.href).href;
   var NATURAL = 0.9;        // tốc độ "vừa" của các trang ứng với tốc độ gốc của file thu sẵn
+  var AV = '2';             // đổi khi thu lại giọng → máy tải file mới, không dùng bản cũ trong bộ nhớ đệm
   var IDX = null;           // Uint32Array đã sắp xếp: có file thu sẵn hay không
   var idxP = null;
   function loadIdx() {
@@ -46,7 +47,7 @@
   function find(text, who) {
     if (!/[㐀-鿿]/.test(text || '')) return null;
     var order = who === 'm' ? ['m', 'n'] : who === 'f' ? ['f', 'n'] : ['n'];
-    for (var i = 0; i < order.length; i++) { var k = key(order[i], text); if (has(k.lo)) return BASE + k.hex.slice(0, 2) + '/' + k.hex + '.mp3'; }
+    for (var i = 0; i < order.length; i++) { var k = key(order[i], text); if (has(k.lo)) return BASE + k.hex.slice(0, 2) + '/' + k.hex + '.mp3?v=' + AV; }
     return null;
   }
 
@@ -121,7 +122,8 @@
       var a = el(), done = false, guard = null;
       var fin = function (ok) { if (done) return; done = true; clearTimeout(guard); a.onended = a.onerror = a.onloadedmetadata = a.onplaying = null; if (cur === fin) cur = null; res(ok); };
       cur = fin;
-      var pr = Math.max(0.5, Math.min(2, rate / NATURAL));
+      // tốc độ "vừa" (0.78–0.95) → phát đúng tốc độ gốc: kéo giãn file làm tiếng bị méo, dài âm. Chỉ đổi khi người học chọn chậm/nhanh hẳn.
+      var pr = rate >= 0.78 && rate <= 0.95 ? 1 : Math.max(0.5, Math.min(2, rate / NATURAL));
       var setRate = function () { try { a.defaultPlaybackRate = pr; a.playbackRate = pr; } catch (e) {} };
       a.onended = function () { fin(true); };
       a.onerror = function () { fin('err'); };
