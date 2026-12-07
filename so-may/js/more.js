@@ -330,12 +330,16 @@ async function printNb(nb, pages) {
     const blob = doc.output('blob'), file = new File([blob], name, { type: 'application/pdf' });
     busy(false);
     const body = h(`<div class="prs"><div class="prs-th">${urls.slice(0, 4).map(u => `<img src="${u}" alt="">`).join('')}</div><p>${pages.length} trang · bấm <b>In</b> để chọn máy in, hoặc lưu thành PDF.</p></div>`);
+    // app trên màn hình chính (iPhone/iPad) không mở được hộp in của trình duyệt → In = mở bảng chia sẻ của máy, có sẵn mục "In"
+    const app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    const sharePdf = async c => {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); c(); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 8000); c();
+    };
+    if (app) $('p', body).innerHTML = pages.length + ' trang · bấm <b>In</b> rồi chọn <b>In</b> (hoặc Lưu vào Tệp) trong bảng hiện ra.';
     sheet({ title: '🖨️ In sổ', body, cls: 'small', actions: [
-      { label: '📄 Lưu / gửi PDF', fn: async c => {
-        if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); c(); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 8000); c();
-      } },
-      { label: '🖨️ In', primary: true, fn: c => { c(); window.print(); } }
+      { label: '📄 Lưu / gửi PDF', fn: sharePdf },
+      { label: '🖨️ In', primary: true, fn: c => { if (app) return sharePdf(c); c(); window.print(); } }
     ] });
   } catch (e) { busy(false); toast('Chưa in được: ' + (e.message || '')); }
 }

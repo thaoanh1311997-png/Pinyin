@@ -300,6 +300,15 @@ input, select, textarea { font: inherit; color: inherit; }
 .paperc.on { box-shadow: 0 0 0 2.5px var(--bg2), 0 0 0 4.5px var(--pri); }
 .newtabs { display: flex; gap: 8px; margin-bottom: 6px; }
 
+/* iPad dọc / màn vừa: thanh công cụ có chữ quá rộng cho 1 hàng → xuống hàng thứ 2 như điện thoại */
+@media (max-width: 1100px) {
+  .bar { grid-template-columns: 1fr auto; grid-template-areas: "l r" "t t"; row-gap: 4px; padding-bottom: 5px; }
+  .bar .l { grid-area: l; } .bar .r { grid-area: r; }
+  .tools { grid-area: t; justify-self: center; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .tools::-webkit-scrollbar { display: none; }
+  .ttl { max-width: 50vw; }
+}
+
 @media (max-width: 760px) {
   .bar { grid-template-columns: 1fr auto; grid-template-areas: "l r" "t t"; row-gap: 4px; padding-bottom: 5px; }
   .bar .l { grid-area: l; } .bar .r { grid-area: r; }
