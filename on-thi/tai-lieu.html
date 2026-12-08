@@ -120,6 +120,8 @@ table.bi{width:100%;border-collapse:collapse;table-layout:fixed}
 table.bi th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:4px 8px;border-bottom:1.5px solid var(--line)}
 table.bi td{vertical-align:top;padding:8px;border-bottom:1px solid #f3ebe2;font-size:15.5px;line-height:1.6}
 table.bi td.c-zh{font-size:18px;line-height:1.7}
+.kwd{font-weight:800;color:#b4361f;background:linear-gradient(transparent 62%,#ffe1c7 62%);padding:0 1px}html[data-theme="dark"] .kwd{color:#ffb38a;background:linear-gradient(transparent 62%,#5a3420 62%)}
+@media print{.kwd{color:#000;background:none;text-decoration:underline}}
 table.bi td.c-vi{color:#3d3530}
 table.bi tr:nth-child(even) td{background:#fffaf5}
 table.bi td.c-num{width:30px;color:#c3b6a9;font-size:12px;font-family:"Be Vietnam Pro";padding-right:0}
@@ -549,7 +551,7 @@ function render(){ INKMODE=ls("tl.mode")==="ink";
   var sub=esc(cur.name)+(rangeText()&&sel.length<cur.lessons.length?' · '+rangeText():'');
   if(tab==="bi"){
     h+='<div class="doc-title"><h1>'+(cur.kind==="nghe"?'LỜI BÀI NGHE':'DỊCH BÀI KHÓA')+'</h1><p>'+sub+' · Trung – Việt'+(cur.kind==="nghe"?' · chạm số thứ tự để nghe từng câu':'')+'</p></div>';
-    L.forEach(function(l){ h+=lesHead(l); (l.texts||[]).forEach(function(t){ h+=txtHead(t,l)+'<table class="bi'+(cur.kind==="dh"?' long':'')+'"><colgroup><col class="num"><col><col></colgroup><tbody>'+t.pairs.map(function(p,i){return '<tr'+(String(p[0]).length>60?' class="lr"':'')+'><td class="c-num">'+auNum(l,p,i)+'</td><td class="c-zh zh">'+esc(p[0])+'</td><td class="c-vi">'+esc(p[1])+'</td></tr>'}).join("")+'</tbody></table>'; }); if((l.notes||[]).length) h+=notesHTML(l); if(!(l.texts||[]).length) h+='<p class="hint">Bài này chưa có phần bài khóa.</p>'; });
+    L.forEach(function(l){ h+=lesHead(l); (l.texts||[]).forEach(function(t){ h+=txtHead(t,l)+'<table class="bi'+(cur.kind==="dh"?' long':'')+'"><colgroup><col class="num"><col><col></colgroup><tbody>'+t.pairs.map(function(p,i){return '<tr'+(String(p[0]).length>60?' class="lr"':'')+'><td class="c-num">'+auNum(l,p,i)+'</td><td class="c-zh zh">'+kwMark(l,p[0])+'</td><td class="c-vi">'+esc(p[1])+'</td></tr>'}).join("")+'</tbody></table>'; }); if((l.notes||[]).length) h+=notesHTML(l); if(!(l.texts||[]).length) h+='<p class="hint">Bài này chưa có phần bài khóa.</p>'; });
   } else if(tab==="lt"){
     h+='<div class="doc-title"><h1>LUYỆN DỊCH VIỆT → TRUNG</h1><p>'+sub+' · đọc tiếng Việt, tự viết chữ Hán vào cột bên phải</p></div>';
     L.forEach(function(l){ h+=lesHead(l); (l.texts||[]).forEach(function(t,ti){ h+=txtHead(t,l)+'<table class="bi'+(cur.kind==="dh"?' long':'')+'"><colgroup><col class="num"><col><col></colgroup><tbody>'+t.pairs.map(function(p,i){ var k="tl.w."+cur.id+"."+l.n+"."+ti+"."+i, v=ls(k)||""; return '<tr'+(String(p[1]).length>140?' class="lr"':'')+'><td class="c-num">'+(i+1)+'</td><td class="c-vi">'+esc(p[1])+'</td><td class="c-write">'+(INKMODE?'<div class="pad'+(FINGER?' finger':'')+'" data-k="'+esc(k)+'"><span class="ph">✍️ Viết chữ Hán vào đây</span><canvas></canvas><div class="padtools"><button type="button" data-undo title="Xoá nét vừa viết">↶</button><button type="button" data-clr title="Xoá hết">✕</button></div></div>':'<textarea data-k="'+esc(k)+'" lang="zh" placeholder="写中文…">'+esc(v)+'</textarea>')+'<button class="peek noprint" data-peek>Xem đáp án</button><div class="ans zh hide">'+esc(p[0])+'</div></td></tr>'}).join("")+'</tbody></table>'; }); });
@@ -582,6 +584,9 @@ $("#out").addEventListener("click",function(e){ var b=e.target.closest("[data-pe
     var d=document.createElement("div"); d.className="sim "+(f>=85?"ok":f>=60?"mid":"bad"); d.textContent=(f>=85?"✓ Đúng ý ":f>=60?"≈ Gần đúng ":"✗ Còn xa ")+f+"% giống đáp án"; a.after(d); } });
 
 /* ---------- chú thích (注释) + bài tập có đáp án (Đọc hiểu) ---------- */
+/* Đọc hiểu: tô đậm trong bài khóa các từ mà bài tập "选择下列词语的正确解释 / 用汉语解释下列词语" hỏi tới */
+function kwWords(l){ if(l._kw) return l._kw; var ws=[]; (l.ex||[]).forEach(function(e){ if(!/解释/.test(e.h||"")) return; e.items.forEach(function(it){ var w=it.t==="mc"?it.q:it.t==="op"?String(it.q[0]||"").replace(/^\s*\d+[.、．]\s*/,"").replace(/[：:]\s*$/,""):""; w=String(w||"").replace(/[“”"]/g,"").trim(); if(w&&w.length<=10&&ws.indexOf(w)<0) ws.push(w); }); }); ws.sort(function(a,b){return b.length-a.length}); return (l._kw=ws); }
+function kwMark(l,t){ var ws=kwWords(l); if(!ws.length) return esc(t); var re=new RegExp("("+ws.map(function(w){return w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}).join("|")+")","g"); return String(t).split(re).map(function(x,i){ return i%2?'<b class="kwd">'+esc(x)+'</b>':esc(x); }).join(""); }
 function notesHTML(l){ return '<div class="notes"><div class="nt-h">📌 注释 · Chú thích</div>'+l.notes.map(function(x){return '<div class="nt"><span class="zh">'+esc(x[0])+'</span>'+esc(x[1])+'</div>'}).join("")+'</div>'; }
 function exKey(n){ return "tl.bt."+cur.id+"."+n; }
 function exState(n){ try{ return JSON.parse(ls(exKey(n))||"{}")||{}; }catch(e){ return {}; } }
