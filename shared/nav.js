@@ -52,7 +52,13 @@
     '@media (min-width:1180px){#bm-nav .bm-pills{display:flex}#bm-nav .bm-chip{display:none}}' +
     '#bm-nav .bm-theme{position:relative;flex:none;width:38px;height:38px;border-radius:50%;border:0;padding:0;background:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 2px 0 rgba(0,0,0,.06),0 4px 12px -6px rgba(120,60,20,.5);transition:transform .15s,background .3s}' +
     '#bm-nav .bm-theme:active{transform:scale(.9)}' +
-    '#bm-nav .bm-theme svg{position:absolute;width:22px;height:22px;transition:transform .45s cubic-bezier(.3,1.3,.5,1),opacity .3s}' +
+    '#bm-nav .bm-inst{display:none;flex:none;align-items:center;gap:6px;height:38px;padding:0 13px 0 10px;border-radius:999px;border:0;background:linear-gradient(135deg,#F08A24,#E8577E);color:#fff;font-weight:900;font-size:14px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.06),0 6px 14px -6px rgba(232,87,126,.8);transition:transform .15s}' +
+    '#bm-nav .bm-inst svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}' +
+    '#bm-nav .bm-inst:active{transform:scale(.92)}' +
+    '@media (min-width:700px){html.bm-can-inst #bm-nav .bm-inst{display:flex}}' +
+    '@media (min-width:1180px){html.bm-can-inst #bm-nav .bm-inst{width:38px;padding:0;justify-content:center}html.bm-can-inst #bm-nav .bm-inst span{display:none}html.bm-can-inst #bm-nav .bm-pill{padding:0 9px}}' +
+    '#bm-sheet .bm-ins{display:none}html.bm-can-inst #bm-sheet .bm-ins{display:flex}' +
+    '#bm-sheet .bm-ins button{height:32px;padding:0 14px;border-radius:99px;border:0;background:linear-gradient(135deg,#F08A24,#E8577E);color:#fff;font-weight:900;font-size:14px;cursor:pointer;flex:none}' +
     '#bm-nav .bm-sun{fill:#FFC233;stroke:#F08A24;stroke-width:2;stroke-linecap:round}' +
     '#bm-nav .bm-moon{fill:#8E7CF0;stroke:none;opacity:0;transform:rotate(-90deg) scale(.4)}' +
     'html[data-theme="dark"] #bm-nav .bm-sun{opacity:0;transform:rotate(90deg) scale(.4)}' +
@@ -146,6 +152,7 @@
   nav.innerHTML = '<div class="bm-in"><a class="bm-logo" data-bm-go="home" href="' + BASE + '" aria-label="Bánh Mì – trang chủ">' + mascot() + '<span>Bánh Mì</span></a><div class="bm-sp"></div>' +
     '<nav class="bm-pills" aria-label="Các mục">' + pills + '</nav>' +
     '<button class="bm-chip" type="button" aria-haspopup="dialog" aria-label="Chuyển mục học"><i>' + cur.emo + '</i><span class="bm-full">' + (cur.id === 'home' ? 'Chọn mục học' : cur.name) + '</span><span class="bm-short">' + (cur.id === 'home' ? 'Chọn mục' : cur.short) + '</span><b>▼</b></button>' +
+    '<button class="bm-inst" type="button" aria-label="Cài Bánh Mì thành app" title="Cài Bánh Mì thành app trên máy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg><span>Cài app</span></button>' +
     '<button class="bm-theme" type="button" aria-label="Đổi giao diện sáng / tối" title="Sáng / tối"><svg class="bm-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.6"/><path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M5.1 18.9l1.7-1.7M17.2 6.8l1.7-1.7"/></svg><svg class="bm-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8z"/><circle cx="16.6" cy="5.4" r="1"/><circle cx="19.6" cy="9" r=".7"/></svg></button></div>';
   var b = document.body;
   if (b) {
@@ -185,11 +192,12 @@
     }).join('');
     var h = SECS[0];
     cards += '<a class="bm-card bm-home' + (cur === h ? ' on' : '') + '" data-bm-go="home" href="' + BASE + '" style="--bmc:' + h.c + ';--bmc2:' + h.c2 + ';animation-delay:.32s"><i>🏠</i><b>Về trang chủ Bánh Mì</b></a>';
-    sheet.innerHTML = '<div class="bm-bg"></div><div class="bm-pan"><div class="bm-grab"></div><div class="bm-hd">' + mascot() + '<div><b>Học gì tiếp nè?</b><small>Chạm vào một món để chuyển nha</small></div><button class="bm-x" type="button" aria-label="Đóng">✕</button></div><div class="bm-grid">' + cards + '<div class="bm-fx"><span>✨ Hiệu ứng chuyển trang</span><button class="bm-tg" type="button" role="switch" aria-label="Hiệu ứng chuyển trang" aria-checked="' + fxOn() + '"></button></div></div></div>';
+    sheet.innerHTML = '<div class="bm-bg"></div><div class="bm-pan"><div class="bm-grab"></div><div class="bm-hd">' + mascot() + '<div><b>Học gì tiếp nè?</b><small>Chạm vào một món để chuyển nha</small></div><button class="bm-x" type="button" aria-label="Đóng">✕</button></div><div class="bm-grid">' + cards + '<div class="bm-fx bm-ins"><span>📲 Cài Bánh Mì thành app</span><button type="button" class="bm-ins-go">Cài</button></div><div class="bm-fx"><span>✨ Hiệu ứng chuyển trang</span><button class="bm-tg" type="button" role="switch" aria-label="Hiệu ứng chuyển trang" aria-checked="' + fxOn() + '"></button></div></div></div>';
     document.body.appendChild(sheet);
     sheet.querySelector('.bm-bg').onclick = closeSheet;
     sheet.querySelector('.bm-x').onclick = closeSheet;
     var tg = sheet.querySelector('.bm-tg');
+    sheet.querySelector('.bm-ins-go').onclick = function () { closeSheet(); doInst(); };
     tg.onclick = function () { var v = tg.getAttribute('aria-checked') !== 'true'; window.BM_FX.set(v); tg.setAttribute('aria-checked', String(fxOn())); };
     var y0 = null, pan = sheet.querySelector('.bm-pan');
     pan.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; }, { passive: true });
@@ -209,6 +217,19 @@
     try { window.dispatchEvent(new CustomEvent('bm-theme', { detail: now })); } catch (e) {}
   };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+
+  /* ---------- cài Bánh Mì thành app (Chrome / Edge / Android); nút chỉ hiện khi trình duyệt cho cài ---------- */
+  var instEv = window.__BM_INST || null;
+  function canInst(v) { document.documentElement.classList.toggle('bm-can-inst', !!v); }
+  canInst(instEv);
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); instEv = window.__BM_INST = e; canInst(true); });
+  window.addEventListener('appinstalled', function () { instEv = window.__BM_INST = null; canInst(false); });
+  nav.querySelector('.bm-inst').onclick = doInst;
+  function doInst() {
+    if (!instEv) return;
+    var ev = instEv; instEv = window.__BM_INST = null; canInst(false);
+    try { ev.prompt(); } catch (e) {}
+  }
 
   /* ---------- hiệu ứng chuyển mục (nhẹ, có thể tắt) ---------- */
   var FXK = 'bm.fx';
@@ -276,7 +297,7 @@
 /* ---------- nút góc: tra từ nhanh + hỏi đáp (shared/hoi.js) ---------- */
 (function () {
   var me = document.currentScript; if (!me || window.__BM_HOI) return;
-  function go() { var s = document.createElement('script'); s.src = new URL('hoi.js?v=5', me.src).href; s.async = true; document.head.appendChild(s); }
+  function go() { var s = document.createElement('script'); s.src = new URL('hoi.js?v=7', me.src).href; s.async = true; document.head.appendChild(s); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 
