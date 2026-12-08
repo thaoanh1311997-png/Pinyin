@@ -709,6 +709,7 @@ function eraseAct(i, M) {
     const rad = r();
     const out = [];
     for (const it of p.items) {
+      if (it.t === 'tp' && !c.hlOnly) { if (INK.segDist(lx, ly, it.x1, it.y1, it.x2, it.y2) <= it.w / 2 + rad) { changed = true; continue; } out.push(it); continue; } // băng che: tẩy chạm vào là gỡ cả băng
       if (it.t !== 's' || (c.hlOnly && it.k !== 'hl')) { out.push(it); continue; }
       const b = bbox(it);
       if (lx < b[0] - rad || lx > b[2] + rad || ly < b[1] - rad || ly > b[3] + rad) { out.push(it); continue; }
