@@ -601,7 +601,7 @@ function evs(e) { const l = e.getCoalescedEvents ? e.getCoalescedEvents() : null
 function inkAct(e, i, lx0, ly0, M) {
   const T = E.tool, c = T === 'pen' ? E.T.pen : T === 'hl' ? E.T.hl : E.T.shape;
   const real = e.pointerType === 'pen';
-  const it = { id: uid(), t: 's', k: T === 'hl' ? 'hl' : T === 'shape' ? 'ball' : c.k, c: c.cols[c.ci], w: c.ws[c.wi], P: [], live: true };
+  const it = { id: uid(), t: 's', k: T === 'hl' ? 'hl' : T === 'shape' ? 'ball' : c.k, c: c.cols[c.ci], w: c.ws[c.wi], P: [], live: true, v: 2 };
   if (!real && it.k !== 'hl') it.sp = 1;
   if (T === 'pen') { const pc = c.pk && c.pk[c.k]; if (pc && pc.th != null) it.th = pc.th; if (pc && pc.tp != null) it.tp = pc.tp; }
   if (T === 'shape') { it.sh = 1; it.sp = 1; }

@@ -36,11 +36,17 @@ export const PENS = {
   brush: { name: 'Bút lông', thinning: 0.86, smoothing: 0.62, streamline: 0.5, taper: 0.4 }
 };
 
+/* v2 (2026-12-08): nét bám sát đầu bút hơn (streamline thấp) và ăn lực nhấn rõ hơn; nét cũ giữ nguyên cách vẽ */
+const PENS2 = {
+  pen: { thinning: 0.68, smoothing: 0.5, streamline: 0.24 },
+  ball: { thinning: 0.3, smoothing: 0.5, streamline: 0.22 },
+  brush: { thinning: 0.88, smoothing: 0.55, streamline: 0.28 }
+};
 function outline(it) {
-  const P = it.P, pts = [];
+  const P = it.P, pts = [], v2 = it.v === 2;
   for (let i = 0; i < P.length; i += 3) pts.push([P[i], P[i + 1], P[i + 2]]);
-  if (!it.sp) smoothPressure(pts);
-  const o = PENS[it.k] || PENS.ball;
+  if (!it.sp) smoothPressure(pts, v2);
+  const o = Object.assign({}, PENS[it.k] || PENS.ball, v2 ? PENS2[it.k] || PENS2.ball : null);
   return getStroke(pts, {
     size: it.w * (it.k === 'brush' ? 1.6 : it.k === 'pen' ? 1.25 : 1), thinning: it.th != null ? it.th : o.thinning, smoothing: o.smoothing, streamline: o.streamline,
     simulatePressure: !!it.sp, last: it.live ? false : true,
@@ -48,21 +54,22 @@ function outline(it) {
   });
 }
 /** lực nhấn bút: bỏ số 0 / nhiễu (Safari gửi 0 ở sự kiện gộp) rồi làm mượt 2 chiều để nét không bị lốm đốm */
-function smoothPressure(pts) {
+function smoothPressure(pts, v2) {
   const n = pts.length; if (n < 2) return;
   let last = 0;
   for (let i = 0; i < n; i++) if (pts[i][2] > 0.08) { last = pts[i][2]; break; }
   if (!last) { pts.forEach(p => { p[2] = 0.5; }); return; }
   for (let i = 0; i < n; i++) { if (pts[i][2] > 0.08) last = pts[i][2]; else pts[i][2] = last; }
   // trung vị 5 điểm: bỏ gai nhiễu đơn lẻ
-  const raw = pts.map(p => p[2]);
-  for (let i = 0; i < n; i++) { const w = raw.slice(Math.max(0, i - 2), i + 3).sort((a, b) => a - b); pts[i][2] = w[w.length >> 1]; }
-  // làm mượt 2 chiều
-  const k = 0.22;
+  const raw = pts.map(p => p[2]), r = v2 ? 1 : 2;
+  for (let i = 0; i < n; i++) { const w = raw.slice(Math.max(0, i - r), i + r + 1).sort((a, b) => a - b); pts[i][2] = w[w.length >> 1]; }
+  // làm mượt 2 chiều (v2 nhẹ tay hơn để nét đổi dày mỏng kịp theo lực nhấn)
+  const k = v2 ? 0.45 : 0.22;
   for (let i = 1; i < n; i++) pts[i][2] = pts[i - 1][2] + (pts[i][2] - pts[i - 1][2]) * k;
   for (let i = n - 2; i >= 0; i--) pts[i][2] = pts[i + 1][2] + (pts[i][2] - pts[i + 1][2]) * k;
-  // không để nét quá mảnh giữa chừng
-  for (let i = 0; i < n; i++) pts[i][2] = 0.28 + 0.72 * pts[i][2];
+  // v2: nhấn nhẹ vẫn ra nét rõ (cong lực nhấn), dải dày mỏng rộng hơn; không để nét quá mảnh
+  if (v2) for (let i = 0; i < n; i++) pts[i][2] = 0.16 + 0.84 * Math.pow(pts[i][2], 0.8);
+  else for (let i = 0; i < n; i++) pts[i][2] = 0.28 + 0.72 * pts[i][2];
 }
 function polyPath(o) {
   const p = new Path2D(); const n = o.length;
