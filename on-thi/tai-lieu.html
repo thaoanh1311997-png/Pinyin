@@ -1502,6 +1502,29 @@ document.addEventListener("click",function(e){
 window.__tl={docs:function(){return DOCS},segs:function(){return SEGS},head:function(t){return headInfo(t)}};
 (function(){ try{ var q=new URLSearchParams(location.search).get("doc"); if(q){ ls("tl.doc",q); ls("tl.tab","bt"); tab="bt"; history.replaceState(null,"",location.pathname); } }catch(e){} })();
 initPacks().then(loadDocs);
+/* tài liệu có sẵn (đáp án, bài khóa…) vừa được sửa trên web: tự nạp bản mới, không cần tải lại trang (trang đang mở lâu / bản HTML cũ trong bộ nhớ đệm) */
+(function(){
+  function curV(){ var v=0; [].forEach.call(document.scripts,function(x){ var m=/\/data\/doc-[^/?]+\.js\?v=(\d+)/.exec(x.src||""); if(m) v=Math.max(v,+m[1]); }); return v; }
+  var V=curV(), busy=false;
+  function check(){ if(busy||!DOCS.length) return; busy=true;
+    fetch("data/docs.js?t="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.text():""; }).then(function(t){
+      var mv=/\?v=(\d+)/.exec(t), ml=/\[([^\]]+)\]\s*\.forEach/.exec(t); if(!mv||!ml||+mv[1]<=V) return;
+      var nv=+mv[1], ids=ml[1].replace(/["'\s]/g,"").split(",").filter(Boolean);
+      return Promise.all(ids.map(function(id){ return fetch("data/"+id+".js?v="+nv).then(function(r){ return r.ok?r.text():""; }); })).then(function(srcs){
+        var got=[], keep=window.ONTHI_DOCS; window.ONTHI_DOCS=got;
+        try{ srcs.forEach(function(x){ if(x) (new Function(x))(); }); } catch(e){ window.ONTHI_DOCS=keep; return; }
+        window.ONTHI_DOCS=keep; if(!got.length) return;
+        var ch=false; got.forEach(function(nd){ var i=-1; DOCS.forEach(function(d,j){ if(d.id===nd.id&&d.builtin) i=j; }); if(i<0) return; if(DOCS[i]===cur) cur=nd; DOCS[i]=nd; var k=keep.indexOf(keep.filter(function(d){return d.id===nd.id})[0]); if(k>=0) keep[k]=nd; ch=true; });
+        V=nv; if(!ch) return;
+        var a=document.activeElement, typing=a&&/^(INPUT|TEXTAREA)$/.test(a.tagName);
+        if(!typing&&$("#upView").classList.contains("hidden")&&cur){ var y=scrollY; drawTabs(); render(); window.scrollTo(0,y); }
+      });
+    }).catch(function(){}).then(function(){ busy=false; });
+  }
+  setTimeout(check,4000); setInterval(check,5*60*1000);
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden) check(); });
+  addEventListener("focus",check);
+})();
 })();
 </script>
 </body>
