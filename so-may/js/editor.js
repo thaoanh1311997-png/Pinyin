@@ -53,6 +53,7 @@ export async function openEditor(nbId, root, onBack, goPage) {
     penOnly: dev('penOnly', 'auto'), hand: dev('hand', false), penSeen: dev('penSeen', false), tap2: dev('tap2', true), playing: null, audio: null
   };
   if (!TOOLS.some(t => t[0] === E.tool)) E.tool = 'pen';
+  E.lastInk = ['pen', 'hl', 'shape'].includes(E.tool) ? E.tool : 'pen';
   mount();
   setLinkResolver(id => { const k = E ? E.pages.findIndex(p => p.id === id) : -1; return k >= 0 ? k + 1 : 0; });
   layout(); fit();
@@ -100,6 +101,7 @@ function mount() {
       <div class="r"><button class="ib" data-a="undo" title="Hoàn tác" aria-label="Hoàn tác">${ic('undo')}</button><button class="ib" data-a="redo" title="Làm lại" aria-label="Làm lại">${ic('redo')}</button><button class="ib" data-a="add" title="Thêm trang" aria-label="Thêm trang">${ic('plus')}</button><button class="ib" data-a="more" title="Thêm" aria-label="Thêm">${ic('more')}</button></div>
     </div>
     <div class="opts"></div>
+    <button class="qsw" data-a="qsw" title="Đổi nhanh Bút ⇄ Tẩy" aria-label="Đổi nhanh Bút và Tẩy"></button>
     <div class="pgno fade"></div>
     <div class="dim"></div>
     <div class="drawer"><div class="dh"><span>Các trang</span><button class="ib" data-a="addend" title="Thêm trang">${ic('plus')}</button><button class="ib" data-a="closepg" title="Đóng">${ic('x')}</button></div><div class="thumbs"></div></div>
@@ -107,6 +109,7 @@ function mount() {
   r.appendChild(el);
   E.el = el; E.stage = $('#stage', el); E.cv = $('#main', el); E.lv = $('#live', el); E.ctx = E.cv.getContext('2d'); E.lctx = E.lv.getContext('2d');
   $('.ttl', el).textContent = E.nb.title;
+  qswDrag($('.qsw', el));
   el.addEventListener('click', onBarClick);
   { const bar = $('.bar', el), op = $('.opts', el), fit = () => { op.style.top = (bar.offsetHeight + 8) + 'px'; }; fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(bar); }
   $$('.tl[data-t]', el).forEach(b => {
@@ -126,7 +129,8 @@ function mount() {
 function onBarClick(e) {
   const b = e.target.closest('[data-a],[data-x]'); if (!b || !E) return;
   const a = b.dataset.a || b.dataset.x;
-  if (a === 'back') { E.onBack(); }
+  if (a === 'qsw') { if (!E.qswMoved) quickSwap(); E.qswMoved = false; }
+  else if (a === 'back') { E.onBack(); }
   else if (a === 'pages') openDrawer();
   else if (a === 'closepg') closeDrawer();
   else if (a === 'rename') ask('Đổi tên sổ', E.nb.title).then(t => { if (t && E) { E.nb.title = t; $('.ttl', E.el).textContent = t; E.nb.at = Date.now(); S.put('nb', E.nb); } });
@@ -145,7 +149,21 @@ function setTool(t, user) {
   if (E.tool === t && user && !E.hand) { if (t === 'pen' || t === 'hl' || t === 'shape') penPanel($('.tl[data-t="' + t + '"]', E.el)); return; }
   if (E.hand) setHand(false);
   finishText(); if (t !== 'lasso') clearSel();
+  if (t === 'pen' || t === 'hl' || t === 'shape') E.lastInk = t;
   E.tool = t; setDev('tool', t); paintTools(); paintOpts();
+}
+/** nút nổi: đổi qua lại bút đang dùng ⇄ tẩy (thay cho chạm đúp Apple Pencil, Safari không cho web nhận) */
+function quickSwap() {
+  if (E.tool === 'eraser') setTool(E.lastInk || 'pen'); else setTool('eraser');
+}
+function qswDrag(b) {
+  const put = y => { const H = innerHeight; y = clamp(y, 90, H - 70); b.style.top = y + 'px'; return y; };
+  put(dev('qswY', innerHeight * 0.55));
+  let st = null;
+  b.addEventListener('pointerdown', e => { st = { y0: e.clientY, top: b.offsetTop, t: setTimeout(() => { if (st) st.drag = 1; b.classList.add('drag'); }, 280) }; try { b.setPointerCapture(e.pointerId); } catch (x) {} });
+  b.addEventListener('pointermove', e => { if (!st) return; if (!st.drag && Math.abs(e.clientY - st.y0) > 12) { st.drag = 1; b.classList.add('drag'); } if (st.drag) { put(st.top + e.clientY - st.y0); E.qswMoved = true; } });
+  const end = () => { if (!st) return; clearTimeout(st.t); if (st.drag) setDev('qswY', b.offsetTop); st = null; b.classList.remove('drag'); };
+  b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
 }
 /** tắt bút: ngón tay / bút chỉ để cuộn & phóng to, không viết */
 function setHand(on) { finishText(); if (on) { if (E.act) cancelAct(); clearSel(); } E.hand = !!on; setDev('hand', E.hand); paintTools(); E.el.classList.toggle('hand', E.hand); }
@@ -159,6 +177,7 @@ function paintTools() {
     b.classList.toggle('off', t === E.tool && !!E.hand);
   });
   const hb = $('.tl[data-x="hand"]', E.el); if (hb) hb.classList.toggle('on', !!E.hand);
+  const q = $('.qsw', E.el); if (q) { const er = E.tool === 'eraser', k = er ? 'eraser' : (E.lastInk || 'pen'), cf = E.T[k]; q.innerHTML = TOOL_SVG[k](cf && cf.cols ? cf.cols[cf.ci] : '#888') + '<i class="sw">⇄</i>'; q.classList.toggle('er', er); }
 }
 function saveTools() { try { localStorage.setItem(LSK, JSON.stringify(E.T)); } catch (e) {} }
 
@@ -174,7 +193,7 @@ function paintOpts() {
     html = `<div class="og"><button class="pk ${c.line ? 'on' : ''}" data-line="1"><span class="em">📏</span>Kẻ thẳng</button></div><span class="osep"></span>` + wds(c.ws, c.wi, 24) + '<span class="osep"></span>' + cols();
   } else if (t === 'eraser') {
     html = `<div class="og"><button class="pk ${c.mode === 'stroke' ? 'on' : ''}" data-mode="stroke">Cả nét</button><button class="pk ${c.mode === 'part' ? 'on' : ''}" data-mode="part">Từng phần</button></div><span class="osep"></span>` + wds(c.ws, c.wi, 30) +
-      `<span class="osep"></span><div class="og"><button class="pk ${c.hlOnly ? 'on' : ''}" data-hlonly="1">Chỉ dạ quang</button><button class="pk" data-clearpage="1">🧽 Xoá trang</button></div>`;
+      `<span class="osep"></span><div class="og"><button class="pk ${c.hlOnly ? 'on' : ''}" data-hlonly="1">Chỉ dạ quang</button><button class="pk" data-clearpage="1">🧽 Xoá trang</button></div><span class="osep"></span><div class="og"><button class="pk ${c.back ? 'on' : ''}" data-back="1">↩️ Tẩy xong tự về bút</button></div>`;
   } else if (t === 'lasso') {
     html = `<div class="og"><span class="pk">✂️ Khoanh vùng để chọn, di chuyển, tra chữ</span>${E.clip ? '<button class="pk on" data-paste="1">📋 Dán</button>' : ''}</div>`;
   } else if (t === 'shape') {
@@ -200,6 +219,7 @@ function paintOpts() {
     if (d.line) c.line = !c.line;
     if (d.mode) c.mode = d.mode;
     if (d.hlonly) c.hlOnly = !c.hlOnly;
+    if (d.back) { c.back = !c.back; toast(c.back ? '↩️ Tẩy xong nhấc bút lên là tự về bút' : 'Đã tắt tự về bút'); }
     if (d.si != null) c.si = +d.si;
     if (d.bold) c.b = !c.b;
     if (d.pat != null) c.pat = +d.pat;
@@ -582,7 +602,7 @@ function beginAct(e, x, y) {
   const [lx, ly] = local(i, wx, wy);
   const T = E.tool, base = { pid: e.pointerId, type: e.pointerType, t0: performance.now(), pi: i, x0: x, y0: y };
   if (T === 'pen' || T === 'hl' || T === 'shape') E.act = Object.assign(base, inkAct(e, i, lx, ly));
-  else if (T === 'eraser') E.act = Object.assign(base, eraseAct(i));
+  else if (T === 'eraser') E.act = Object.assign(base, eraseAct(i), { isEr: 1 });
   else if (T === 'lasso') E.act = Object.assign(base, lassoAct(i, lx, ly));
   else if (T === 'text') E.act = Object.assign(base, { move() {}, up() { textAt(i, lx, ly); } });
   else if (T === 'tape') E.act = Object.assign(base, tapeAct(i, lx, ly));
@@ -593,7 +613,7 @@ function startNavFromAct(e, x, y) { // chuột kéo ngoài trang = cuộn
   E.ptrs.set(e.pointerId, { x, y, x0: x, y0: y, type: 'mouse', t: performance.now() });
   E.nav = { n: 1, lx: x, ly: y, vx: 0, vy: 0, t: performance.now() };
 }
-function endAct(e) { const a = E.act; E.act = null; if (a) a.up(e); }
+function endAct(e) { const a = E.act; E.act = null; if (a) a.up(e); if (a && a.isEr && E.tool === 'eraser' && E.T.eraser.back) setTool(E.lastInk || 'pen'); }
 function cancelAct() { const a = E.act; E.act = null; if (a && a.cancel) a.cancel(); clearLive(); }
 function evs(e) { const l = e.getCoalescedEvents ? e.getCoalescedEvents() : null; return l && l.length ? l : [e]; }
 
