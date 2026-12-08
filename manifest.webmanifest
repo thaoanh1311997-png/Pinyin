@@ -1,0 +1,28 @@
+{
+  "id": "./",
+  "name": "Bánh Mì · Học tiếng Trung",
+  "short_name": "Bánh Mì",
+  "description": "Học tiếng Trung mỗi ngày: video, đọc báo, HSK, ôn thi, tập viết, mini game.",
+  "lang": "vi",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#FFF7EC",
+  "theme_color": "#FFF7EC",
+  "categories": ["education"],
+  "icons": [
+    { "src": "shared/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "shared/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "shared/app-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "shared/app-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Học qua video", "short_name": "Video", "url": "video/", "icons": [{ "src": "shared/app-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Đọc báo & HSK", "short_name": "Báo · HSK", "url": "trasua/", "icons": [{ "src": "shared/app-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Ôn thi trên lớp", "short_name": "Ôn thi", "url": "on-thi/", "icons": [{ "src": "shared/app-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Vở tập viết", "short_name": "Tập viết", "url": "vo/", "icons": [{ "src": "shared/app-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}
