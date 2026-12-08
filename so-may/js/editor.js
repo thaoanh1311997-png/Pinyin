@@ -621,7 +621,7 @@ function evs(e) { const l = e.getCoalescedEvents ? e.getCoalescedEvents() : null
 function inkAct(e, i, lx0, ly0, M) {
   const T = E.tool, c = T === 'pen' ? E.T.pen : T === 'hl' ? E.T.hl : E.T.shape;
   const real = e.pointerType === 'pen';
-  const it = { id: uid(), t: 's', k: T === 'hl' ? 'hl' : T === 'shape' ? 'ball' : c.k, c: c.cols[c.ci], w: c.ws[c.wi], P: [], live: true };
+  const it = { id: uid(), t: 's', k: T === 'hl' ? 'hl' : T === 'shape' ? 'ball' : c.k, c: c.cols[c.ci], w: c.ws[c.wi], P: [], live: true, v: 2 };
   if (!real && it.k !== 'hl') it.sp = 1;
   if (T === 'pen') { const pc = c.pk && c.pk[c.k]; if (pc && pc.th != null) it.th = pc.th; if (pc && pc.tp != null) it.tp = pc.tp; }
   if (T === 'shape') { it.sh = 1; it.sp = 1; }
@@ -729,6 +729,7 @@ function eraseAct(i, M) {
     const rad = r();
     const out = [];
     for (const it of p.items) {
+      if (it.t === 'tp' && !c.hlOnly) { if (INK.segDist(lx, ly, it.x1, it.y1, it.x2, it.y2) <= it.w / 2 + rad) { changed = true; continue; } out.push(it); continue; } // băng che: tẩy chạm vào là gỡ cả băng
       if (it.t !== 's' || (c.hlOnly && it.k !== 'hl')) { out.push(it); continue; }
       const b = bbox(it);
       if (lx < b[0] - rad || lx > b[2] + rad || ly < b[1] - rad || ly > b[3] + rad) { out.push(it); continue; }
