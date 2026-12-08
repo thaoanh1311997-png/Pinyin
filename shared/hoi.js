@@ -1088,7 +1088,8 @@
   document.addEventListener('click', function (e) {
     var sel = zoneSel(); if (!sel || e.defaultPrevented || root.classList.contains('open')) return;
     var t = e.target; if (!t || !t.closest || own(t)) return;
-    if (t.closest('button,a,input,textarea,select,label,[contenteditable="true"]')) return;
+    var bt = t.closest('button,a,input,textarea,select,label,[contenteditable="true"]');   // nút bấm thì thôi, trừ nút trang cho phép (window.BM_TAPBTN, vd. đáp án đã chọn xong)
+    if (bt) { var ok = false; try { ok = !!(window.BM_TAPBTN && bt.matches(window.BM_TAPBTN)); } catch (er) {} if (!ok) return; }
     var zone; try { zone = t.closest(sel); } catch (er) { return; }
     if (!zone) return;
     try { var s = window.getSelection(); if (s && !s.isCollapsed && String(s).trim()) return; } catch (er) {}
