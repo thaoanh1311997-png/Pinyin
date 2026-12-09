@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-07T22:38:35.462Z",
+ "updated": "2026-12-08T22:33:40.958Z",
  "channels": [
   {
    "key": "supersimple",
@@ -1239,6 +1239,11 @@
    "title": "Super Simple Play with Caitie!",
    "videos": [
     {
+     "id": "JR6xXJkkKcE",
+     "t": "Christmas in Caitie’s Classroom! | 🎁 1 Hour of Holiday Songs for Kids | Super Simple Play",
+     "d": "54:51"
+    },
+    {
      "id": "Go-pRQ8RkSo",
      "t": "Let's visit a Winter Village! 🎅 | Christmas fun for kids at @Distillery_TO  | Super Simple Play",
      "d": "7:51"
@@ -1352,11 +1357,6 @@
      "id": "GtR917QydM8",
      "t": "Warming Up Our Voices | 🎶 3 Minute Warmup Song! Sing Along! 🎤 | Super Simple Play",
      "d": "3:27"
-    },
-    {
-     "id": "xpHOHE6qMEA",
-     "t": "Let's Go For A Bike Ride! 🚲 | Learn How To Ride with Caitie! | First Experiences | Super Simple Play",
-     "d": "9:32"
     }
    ]
   }

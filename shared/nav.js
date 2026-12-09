@@ -59,6 +59,7 @@
     '@media (min-width:1180px){html.bm-can-inst #bm-nav .bm-inst{width:38px;padding:0;justify-content:center}html.bm-can-inst #bm-nav .bm-inst span{display:none}html.bm-can-inst #bm-nav .bm-pill{padding:0 9px}}' +
     '#bm-sheet .bm-ins{display:none}html.bm-can-inst #bm-sheet .bm-ins{display:flex}' +
     '#bm-sheet .bm-ins button{height:32px;padding:0 14px;border-radius:99px;border:0;background:linear-gradient(135deg,#F08A24,#E8577E);color:#fff;font-weight:900;font-size:14px;cursor:pointer;flex:none}' +
+    '#bm-nav .bm-theme svg{position:absolute;width:22px;height:22px;transition:transform .45s cubic-bezier(.3,1.3,.5,1),opacity .3s}' +
     '#bm-nav .bm-sun{fill:#FFC233;stroke:#F08A24;stroke-width:2;stroke-linecap:round}' +
     '#bm-nav .bm-moon{fill:#8E7CF0;stroke:none;opacity:0;transform:rotate(-90deg) scale(.4)}' +
     'html[data-theme="dark"] #bm-nav .bm-sun{opacity:0;transform:rotate(90deg) scale(.4)}' +
@@ -297,7 +298,7 @@
 /* ---------- nút góc: tra từ nhanh + hỏi đáp (shared/hoi.js) ---------- */
 (function () {
   var me = document.currentScript; if (!me || window.__BM_HOI) return;
-  function go() { var s = document.createElement('script'); s.src = new URL('hoi.js?v=7', me.src).href; s.async = true; document.head.appendChild(s); }
+  function go() { var s = document.createElement('script'); s.src = new URL('hoi.js?v=8', me.src).href; s.async = true; document.head.appendChild(s); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 
