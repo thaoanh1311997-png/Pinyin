@@ -225,7 +225,10 @@ function paintOpts() {
     if (d.si != null) c.si = +d.si;
     if (d.bold) c.b = !c.b;
     if (d.hl) c.hl = d.hl;
-    if (d.ffp) { fontPicker(b, c.ff || '', k => { c.ff = k; saveTools(); paintOpts(); }); return; }
+    // đang gõ dở 1 ô chữ: đổi font / cỡ / đậm / màu trên thanh là áp luôn cho ô đó
+    const edSty = (k, v) => { if (E.tool === 'text' && E.editing) { E.editing.cu[k] = v; E.editing.place(); setTimeout(() => E.editing && E.editing.ta.focus(), 0); } };
+    if (d.ffp) { fontPicker(b, c.ff || '', k => { c.ff = k; edSty('ff', k || undefined); saveTools(); paintOpts(); }); return; }
+    if (t === 'text') { if (d.si != null) edSty('s', c.ss[c.si]); if (d.bold) edSty('b', c.b || undefined); if (d.ci != null && d.ci !== '+') edSty('c', c.cols[c.ci]); }
     if (d.pat != null) c.pat = +d.pat;
     if (d.paste) { pasteClip(); return; }
     if (d.clearpage) { clearPage(); return; }
@@ -1027,9 +1030,11 @@ function editText(i, it, isNew) {
   finishText();
   const ta = h('<textarea id="txted" spellcheck="false" autocapitalize="sentences"></textarea>');
   E.el.appendChild(ta);
-  E.editing = { pi: i, it, isNew, ta };
+  const cu = Object.assign({}, it);
+  E.editing = { pi: i, it, cu, isNew, ta };
   ta.value = it.v || '';
   const place = () => {
+    const it = cu;
     const L = E.lay[i], z = E.z;
     Object.assign(ta.style, { left: (E.ox + (L.x + it.x) * z) + 'px', top: (E.oy + (L.y + it.y) * z) + 'px', width: (it.w * z + 4) + 'px', fontSize: (it.s * z) + 'px', color: it.c, fontWeight: it.b ? 700 : 500, fontFamily: tfont(it) });
     ta.style.height = 'auto'; ta.style.height = Math.max(it.s * z * 1.4, ta.scrollHeight) + 'px';
@@ -1040,10 +1045,11 @@ function editText(i, it, isNew) {
 }
 function finishText() {
   if (!E || !E.editing) return;
-  const { pi, it, isNew, ta } = E.editing; E.editing = null;
+  const { pi, it, cu, isNew, ta } = E.editing; E.editing = null;
   const v = ta.value.replace(/\s+$/, ''); ta.remove();
-  if (isNew) { if (v) commitAdd(pi, [Object.assign({}, it, { v })]); }
-  else if (v !== it.v) { if (v) replaceItems(pi, [it], [Object.assign({}, it, { v })], true); else replaceItems(pi, [it], [], true); }
+  const sty = ['ff', 's', 'b', 'c'].some(k => (cu[k] || '') !== (it[k] || ''));
+  if (isNew) { if (v) commitAdd(pi, [Object.assign({}, cu, { v })]); }
+  else if (v !== it.v || sty) { if (v) replaceItems(pi, [it], [Object.assign({}, cu, { v })], true); else replaceItems(pi, [it], [], true); }
   draw();
 }
 
