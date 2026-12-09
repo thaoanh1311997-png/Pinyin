@@ -561,17 +561,6 @@ input, select, textarea { font: inherit; color: inherit; }
 .vochero b { display: block; font-size: 19px; font-weight: 900; }
 .vochero small { display: block; font-weight: 700; opacity: .92; margin-top: 3px; font-size: 13px; }
 .vochero .go { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; background: #fff; color: #6C8CFF; display: grid; place-items: center; flex: none; }
-/* nút nổi đổi nhanh Bút ⇄ Tẩy */
-.qsw { position: absolute; right: 10px; top: 55%; z-index: 30; width: 56px; height: 56px; border-radius: 18px; background: var(--card); box-shadow: 0 6px 18px rgba(40,60,120,.22); display: grid; place-items: center; touch-action: none; transition: transform .12s, box-shadow .12s; }
-.qsw .tsvg { width: 36px; height: 36px; }
-.qsw .tsvg img { width: 36px; height: 36px; }
-.qsw .tsvg > i { display: none; }
-.qsw .sw { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; background: #6C8CFF; color: #fff; font: 900 13px/22px Nunito, sans-serif; font-style: normal; text-align: center; box-shadow: 0 0 0 2px var(--card); }
-.qsw.er .sw { background: #FF7A93; }
-.qsw:active { transform: scale(.92); }
-.qsw.drag { transform: scale(1.08); box-shadow: 0 10px 26px rgba(40,60,120,.32); }
-#ed.hand .qsw { opacity: .55; }
-@media print { .qsw { display: none; } }
 /* chọn phần sổ học */
 .hp-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .hp { display: flex; align-items: center; gap: 10px; padding: 12px 12px; border-radius: 16px; background: var(--soft); text-align: left; font-size: 14.5px; border: 2px solid transparent; transition: all .12s; }
