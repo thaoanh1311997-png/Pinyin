@@ -11,6 +11,7 @@ const PLAYN = '"Playfair Display","Noto Serif SC",serif';
 const VIBES = '"Great Vibes","Long Cang",cursive', LOB = '"Lobster","ZCOOL KuaiLe",cursive', PLAY = '"Playfair Display","Noto Serif SC",serif';
 const BAL = '"Baloo 2","ZCOOL KuaiLe","Noto Sans SC",sans-serif', PANG = '"Pangolin","ZCOOL KuaiLe",cursive', KUAI = '"ZCOOL KuaiLe","Baloo 2",sans-serif', LONG = '"Long Cang","Great Vibes",cursive';
 const PAL = ['#FF8FB1', '#FFB13B', '#7FD1AE', '#8FC3FF', '#C3A6FF', '#FF8A65'];
+export const FFAM = {}; // kiểu chữ gõ (render.js điền vào)
 let onFont = null;
 export function setFontReady(f) { onFont = f; }
 const FL = new Map();
@@ -26,8 +27,7 @@ export function fontsFor(items) {
   const ps = [];
   items.forEach(it => {
     if (it.t === 'k' && it.lb) ps.push(want(fontFor(it.st || 'pill', 20, it.lb), it.lb));
-    if (it.t === 'x' && it.ff === 'hand') ps.push(want('20px ' + HAND, it.v || ''));
-    if (it.t === 'x' && it.ff === 'serif') ps.push(want('700 20px "Playfair Display"', it.v || ''));
+    if (it.t === 'x' && it.ff) ps.push(want((it.b ? '700 ' : '500 ') + '20px ' + (FFAM[it.ff] || HAND), it.v || ''));
   });
   return Promise.all(ps).then(() => document.fonts && document.fonts.ready);
 }
