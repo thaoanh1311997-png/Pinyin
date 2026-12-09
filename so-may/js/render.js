@@ -117,7 +117,7 @@ export const FONTS = [
   { k: '', n: 'Mặc định', f: TFONT },
   { k: 'round', n: 'Tròn dễ thương', f: '"Nunito", "ZCOOL KuaiLe", "Noto Sans SC", "PingFang SC", sans-serif' },
   { k: 'hand', n: 'Viết tay', f: HAND },
-  { k: 'kai', n: 'Chữ Khải 楷体', f: '"Be Vietnam Pro", "LXGW WenKai Screen", "Kaiti SC", "STKaiti", serif' },
+  { k: 'kai', n: 'Chữ Khải 楷体', f: '"SM Kai", "LXGW WenKai Screen", "Kaiti SC", "STKaiti", serif' },
   { k: 'serif', n: 'Có chân', f: SERIF },
   { k: 'script', n: 'Uốn lượn', f: '"Dancing Script", "Ma Shan Zheng", cursive' },
   { k: 'brush', n: 'Thư pháp 书法', f: '"Pangolin", "Ma Shan Zheng", cursive' }
