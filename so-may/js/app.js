@@ -426,10 +426,36 @@ async function importPdfNotebook() {
 /* ===================================================================== */
 export const HOOKS_EXT = {};
 /** Bánh Mì → Ôn thi → "📒 Tạo sổ học": tài liệu gửi qua sessionStorage 'sm.hoc' */
+// chọn phần muốn đưa vào sổ học (vd chỉ lấy phần dịch để luyện)
+const HOC_PARTS = [['mo', '🌸', 'Mở bài'], ['tu', '📝', 'Từ mới'], ['khoa', '📖', 'Bài khóa song ngữ'], ['dich', '✍️', 'Luyện dịch'], ['np', '💡', 'Ngữ pháp & chú thích'], ['bt', '✅', 'Bài tập + đáp án']];
+function hocParts(doc) {
+  let st = {}; try { st = JSON.parse(localStorage.getItem('sm.dev.hocparts')) || {}; } catch (e) {}
+  const on = new Set(st.parts || ['mo', 'tu', 'khoa', 'np', 'bt']); let dich = st.dich || 'zv';
+  const L = doc.lessons, cnt = { mo: L.length, tu: L.filter(l => (l.vocab || []).length).length, khoa: L.filter(l => (l.texts || []).length).length, dich: L.filter(l => (l.texts || []).length).length, np: L.filter(l => (l.notes || []).length || (l.grammar || []).length).length, bt: L.filter(l => (l.ex || []).length).length };
+  const parts = HOC_PARTS.filter(([k]) => cnt[k]);
+  const body = h(`<div class="hocp"><div class="muted" style="font-weight:800;margin-bottom:10px">${esc(doc.name)} · ${L.length} bài</div>
+    <div class="hp-list">${parts.map(([k, e, n]) => `<button type="button" class="hp ${on.has(k) ? 'on' : ''}" data-k="${k}"><span class="e">${e}</span><b>${n}</b><span class="ck"></span></button>`).join('')}</div>
+    <div class="hp-dir" ${on.has('dich') ? '' : 'hidden'}><span class="lb">Dịch</span><div class="seg"><button type="button" data-d="zv" class="${dich === 'zv' ? 'on' : ''}">Trung → Việt</button><button type="button" data-d="vz" class="${dich === 'vz' ? 'on' : ''}">Việt → Trung</button></div></div></div>`);
+  body.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.k) { const k = b.dataset.k; if (on.has(k)) on.delete(k); else on.add(k); b.classList.toggle('on', on.has(k)); $('.hp-dir', body).hidden = !on.has('dich'); }
+    if (b.dataset.d) { dich = b.dataset.d; $$('[data-d]', body).forEach(x => x.classList.toggle('on', x === b)); }
+  });
+  return new Promise(res => {
+    let fin = false;
+    sheet({ title: '📒 Tạo sổ học: chọn phần', body, cls: 'ws-sheet', onClose: () => { if (!fin) { fin = true; res(null); } }, actions: [{ label: 'Huỷ', fn: c => { fin = true; c(); res(null); } }, { label: 'Tạo sổ', primary: true, fn: c => {
+      const sel = parts.map(p => p[0]).filter(k => on.has(k)); if (!sel.length) { toast('Chọn ít nhất 1 phần nha'); return; }
+      try { localStorage.setItem('sm.dev.hocparts', JSON.stringify({ parts: [...on], dich })); } catch (e) {}
+      fin = true; c(); res({ parts: sel, dich });
+    } }] });
+  });
+}
 async function hocFromOnThi() {
   let doc = null; try { doc = JSON.parse(sessionStorage.getItem('sm.hoc') || 'null'); } catch (e) {}
   sessionStorage.removeItem('sm.hoc');
   if (!doc || !(doc.lessons || []).length) return;
+  const pick = await hocParts(doc); if (!pick) return;
+  doc.parts = pick.parts; doc.dich = pick.dich;
   busy('Đang tạo sổ học “' + doc.name + '”…');
   try {
     const { buildHoc } = await import('./bujo.js');
