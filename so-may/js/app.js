@@ -450,8 +450,20 @@ function hocParts(doc) {
     } }] });
   });
 }
-async function hocFromOnThi() {
-  let doc = null; try { doc = JSON.parse(sessionStorage.getItem('sm.hoc') || 'null'); } catch (e) {}
+// sổ học gửi từ app Bánh Mì (màn hình chính) qua ☁: mở app Sổ Mây là tạo
+let hocBusy = false;
+async function checkHocQ() {
+  if (hocBusy || ED.isOpen()) return;
+  let q = null; try { q = JSON.parse(localStorage.getItem('sm.hocq') || 'null'); } catch (e) {}
+  if (!q) return;
+  localStorage.removeItem('sm.hocq');
+  if (!q.at || Date.now() - q.at > 3 * 864e5) return;
+  hocBusy = true; try { await hocFromOnThi(q); } finally { hocBusy = false; }
+}
+addEventListener('bm-sync', () => setTimeout(checkHocQ, 300));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(checkHocQ, 1500); });
+async function hocFromOnThi(given) {
+  let doc = given || null; if (!doc) { try { doc = JSON.parse(sessionStorage.getItem('sm.hoc') || 'null'); } catch (e) {} }
   sessionStorage.removeItem('sm.hoc');
   if (!doc || !(doc.lessons || []).length) return;
   const pick = await hocParts(doc); if (!pick) return;
@@ -508,6 +520,7 @@ export { go, NBS, loadNbs, paintLib, createNb, pickTemplate, filesToSpecs };
 (async () => {
   await loadNbs();
   if (/^#hoc/.test(location.hash)) { history.replaceState(null, '', location.pathname); await hocFromOnThi(); }
+  else setTimeout(checkHocQ, 800);
   // mở thẳng Lịch (chạm widget iPhone)
   if (/^#lich/.test(location.hash)) { const tk = (location.hash.match(/tok=([A-Za-z0-9]{32})/) || [])[1]; history.replaceState(null, '', location.pathname); import('./cal.js').then(m => { m.openCalendar(); if (tk) m.restoreFeed(tk); }); }
   await route();
