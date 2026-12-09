@@ -2,13 +2,13 @@
 import { drawPaper, PAPERS, FONT } from './tpl.js';
 import { drawStroke, bboxP } from './ink.js';
 import * as S from './store.js';
-import { drawLabel, doodleUrl, setFontReady, fontsFor, HAND } from './deco.js';
+import { drawLabel, doodleUrl, setFontReady, fontsFor, HAND, want, FFAM } from './deco.js';
 
 /* ---------- ảnh / file ---------- */
 const IMG = new Map(); // id → {img, p}
 let onReady = () => {};
 export function setOnReady(f) { onReady = f; }
-setFontReady(() => onReady());
+setFontReady(() => { TL = new WeakMap(); BB = new WeakMap(); onReady(); }); // phông vừa tải xong: đo lại chữ
 export function imageOf(fileId) {
   let e = IMG.get(fileId);
   if (e) return e.img;
@@ -96,7 +96,7 @@ export function renderPdfPage(bg, pg, sc) {
 }
 
 /* ---------- khung bao từng đồ vật (toạ độ trang) ---------- */
-const BB = new WeakMap();
+let BB = new WeakMap();
 export function bbox(it) {
   let b = BB.get(it); if (b) return b;
   if (it.t === 's') b = bboxP(it.P, it.w * (it.k === 'brush' ? 1.2 : 0.8) + 1);
@@ -109,10 +109,22 @@ export function bbox(it) {
 export const AU_W = 92, AU_H = 30;
 
 /* ---------- chữ đánh máy ---------- */
-const TL = new WeakMap(); let mctx = null;
+let TL = new WeakMap(); let mctx = null;
 export const TFONT = '"Be Vietnam Pro", "Noto Sans SC", "PingFang SC", system-ui, sans-serif';
 export const SERIF = '"Playfair Display", "Noto Serif SC", "Songti SC", serif';
-export function tfont(it) { return it.ff === 'hand' ? HAND : it.ff === 'serif' ? SERIF : TFONT; }
+/* kiểu chữ cho chữ gõ: mỗi kiểu ghép 1 phông Việt + 1 phông chữ Hán (chữ Việt luôn đủ dấu) */
+export const FONTS = [
+  { k: '', n: 'Mặc định', f: TFONT },
+  { k: 'round', n: 'Tròn dễ thương', f: '"Nunito", "ZCOOL KuaiLe", "Noto Sans SC", "PingFang SC", sans-serif' },
+  { k: 'hand', n: 'Viết tay', f: HAND },
+  { k: 'kai', n: 'Chữ Khải 楷体', f: '"Be Vietnam Pro", "LXGW WenKai Screen", "Kaiti SC", "STKaiti", serif' },
+  { k: 'serif', n: 'Có chân', f: SERIF },
+  { k: 'script', n: 'Uốn lượn', f: '"Dancing Script", "Ma Shan Zheng", cursive' },
+  { k: 'brush', n: 'Thư pháp 书法', f: '"Pangolin", "Ma Shan Zheng", cursive' }
+];
+const FMAP = Object.fromEntries(FONTS.map(x => [x.k, x.f]));
+Object.assign(FFAM, FMAP);
+export function tfont(it) { return FMAP[it.ff || ''] || TFONT; }
 function measure() { if (!mctx) mctx = document.createElement('canvas').getContext('2d'); return mctx; }
 export function textLines(it) {
   let L = TL.get(it); if (L) return L;
@@ -283,6 +295,7 @@ export function drawPage(c, pg, o = {}) {
 export function drawItem(c, it, dark, o = {}) {
   if (it.t === 's') drawStroke(c, it, dark);
   else if (it.t === 'x') {
+    if (it.ff) want((it.b ? '700 ' : '500 ') + '20px ' + tfont(it), it.v || 'Aa');
     c.fillStyle = it.c || '#1F2A44'; c.font = (it.b ? '700 ' : '500 ') + it.s + 'px ' + tfont(it); c.textAlign = it.al === 'c' ? 'center' : it.al === 'r' ? 'right' : 'left'; c.textBaseline = 'top';
     const ax = it.al === 'c' ? it.x + it.w / 2 : it.al === 'r' ? it.x + it.w : it.x;
     textLines(it).forEach((l, i) => c.fillText(l, ax, it.y + i * it.s * 1.35 + it.s * 0.12));

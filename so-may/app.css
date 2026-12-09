@@ -575,3 +575,10 @@ input, select, textarea { font: inherit; color: inherit; }
 .hp-dir .lb { font-weight: 800; color: var(--muted); }
 @media (max-width: 420px) { .hp-list { grid-template-columns: 1fr; } }
 .hp-dir[hidden] { display: none; }
+
+/* chọn kiểu chữ */
+.ffi { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 230px; padding: 9px 12px; border-radius: 12px; text-align: left; }
+.ffi span { font-size: 20px; color: var(--ink); line-height: 1.25; }
+.ffi small { font-size: 11.5px; font-weight: 800; color: var(--muted); }
+.ffi.on { background: var(--soft); box-shadow: inset 0 0 0 2px #6C8CFF; }
+.pk.ffp { font-size: 15px; }

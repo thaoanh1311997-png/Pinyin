@@ -2,7 +2,7 @@
 import { $, $$, h, esc, ic, uid, clamp, isPhone, toast, sheet, menu, closeMenu, ask, confirmBox, pickFile, busy, TOOL_SVG } from './ui.js';
 import * as S from './store.js';
 import { pathOf, forget, drawStroke, recognize, strokeHit, eraseSplit, pointInPoly, PENS } from './ink.js';
-import { drawPage, drawItem, bbox, setOnReady, setLinkResolver, renderPageCanvas, renderPdfPage, AU_W, AU_H, textLines, TFONT, tfont, imageOf } from './render.js';
+import { drawPage, drawItem, bbox, setOnReady, setLinkResolver, renderPageCanvas, renderPdfPage, AU_W, AU_H, textLines, TFONT, tfont, imageOf, FONTS } from './render.js';
 import { tplById, nextDate, PAPERS } from './tpl.js';
 import { ST, ST_KEYS, labelW, labelH, drawLabel, want, fontFor, DOODLES, doodleUrl, doodleSize, CUT_KEYS } from './deco.js';
 import { VSTK, vstkSrc, vstkSize } from './stk.js';
@@ -14,7 +14,7 @@ const DEF_TOOLS = {
   hl: { cols: ['#FFE066', '#9BE7A8', '#8FD3FF', '#FFB3D1', '#D4B5FF', '#FFC078'], ci: 0, ws: [8, 14, 22], wi: 1, line: false },
   eraser: { ws: [6, 14, 30], wi: 1, mode: 'stroke', hlOnly: false },
   shape: { cols: ['#1C1C1E', '#2563EB', '#DC2626', '#16A34A', '#9333EA', '#EA580C'], ci: 1, ws: [1.2, 2, 3.4], wi: 1 },
-  text: { cols: ['#1F2A44', '#2563EB', '#DC2626', '#16A34A', '#9333EA', '#EA580C'], ci: 0, ss: [12, 16, 22, 30], si: 1, b: false },
+  text: { cols: ['#1F2A44', '#2563EB', '#DC2626', '#16A34A', '#9333EA', '#EA580C'], ci: 0, ss: [12, 16, 22, 30], si: 1, b: false, ff: '', hl: 'vi' },
   tape: { cols: ['#FFB3C7', '#A5D8FF', '#B2F2BB', '#FFE066', '#D0BFFF', '#FFC9A9'], ci: 0, pat: 1, ws: [14, 20, 28], wi: 1 },
   laser: { cols: ['#FF3B5C', '#3B82F6', '#22C55E'], ci: 0 }
 };
@@ -180,7 +180,9 @@ function paintOpts() {
   } else if (t === 'shape') {
     html = '<div class="og"><span class="pk">✏️ Vẽ phác là tự thành hình chuẩn</span></div><span class="osep"></span>' + wds(c.ws, c.wi, 4) + '<span class="osep"></span>' + cols();
   } else if (t === 'text') {
-    html = '<div class="og">' + c.ss.map((s, i) => `<button class="pk ${i === c.si ? 'on' : ''}" data-si="${i}" style="font-size:${10 + i * 2.5}px">Aa</button>`).join('') + `<button class="pk ${c.b ? 'on' : ''}" data-bold="1"><b>B</b></button></div><span class="osep"></span>` + cols();
+    const fo = FONTS.find(x => x.k === (c.ff || '')) || FONTS[0];
+    html = `<div class="og"><button class="pk ffp" data-ffp="1" style="font-family:${esc(fo.f)}">Aa ${esc(fo.n)} ▾</button></div><span class="osep"></span>` + '<div class="og">' + c.ss.map((s, i) => `<button class="pk ${i === c.si ? 'on' : ''}" data-si="${i}" style="font-size:${10 + i * 2.5}px">Aa</button>`).join('') + `<button class="pk ${c.b ? 'on' : ''}" data-bold="1"><b>B</b></button></div><span class="osep"></span>` + cols() +
+      `<span class="osep"></span><div class="og"><span class="pk" style="pointer-events:none">✍️ Viết tay ra chữ</span><button class="pk ${c.hl !== 'zh' ? 'on' : ''}" data-hl="vi">Tiếng Việt</button><button class="pk ${c.hl === 'zh' ? 'on' : ''}" data-hl="zh">中文</button></div>`;
   } else if (t === 'tape') {
     html = '<div class="og">' + ['Trơn', 'Sọc', 'Chấm', 'Ô'].map((n, i) => `<button class="pk ${c.pat === i ? 'on' : ''}" data-pat="${i}">${n}</button>`).join('') + '</div><span class="osep"></span>' + wds(c.ws, c.wi, 28) + '<span class="osep"></span>' + cols() + '<span class="osep"></span><span class="pk">👆 Chạm băng để mở / che</span>';
   } else if (t === 'laser') {
@@ -202,6 +204,8 @@ function paintOpts() {
     if (d.hlonly) c.hlOnly = !c.hlOnly;
     if (d.si != null) c.si = +d.si;
     if (d.bold) c.b = !c.b;
+    if (d.hl) c.hl = d.hl;
+    if (d.ffp) { fontPicker(b, c.ff || '', k => { c.ff = k; saveTools(); paintOpts(); }); return; }
     if (d.pat != null) c.pat = +d.pat;
     if (d.paste) { pasteClip(); return; }
     if (d.clearpage) { clearPage(); return; }
@@ -584,7 +588,7 @@ function beginAct(e, x, y) {
   if (T === 'pen' || T === 'hl' || T === 'shape') E.act = Object.assign(base, inkAct(e, i, lx, ly));
   else if (T === 'eraser') E.act = Object.assign(base, eraseAct(i));
   else if (T === 'lasso') E.act = Object.assign(base, lassoAct(i, lx, ly));
-  else if (T === 'text') E.act = Object.assign(base, { move() {}, up() { textAt(i, lx, ly); } });
+  else if (T === 'text') E.act = Object.assign(base, hwTextAct(e, i, lx, ly));
   else if (T === 'tape') E.act = Object.assign(base, tapeAct(i, lx, ly));
   else if (T === 'laser') E.act = Object.assign(base, laserAct(x, y));
   if (E.act) E.act.move(e);
@@ -855,6 +859,7 @@ function showSelMenu() {
     ${strokes || pdf ? `<button class="hot" data-m="look">${ic('lookup')}Tra chữ</button><button data-m="say">${ic('speaker')}Đọc</button><button data-m="card">${ic('cards')}Thẻ ôn</button>` : ''}
     <button data-m="cut">${ic('cut')}Cắt</button><button data-m="copy">${ic('copy')}Chép</button><button data-m="dup">${ic('dup')}Nhân đôi</button>
     ${its.length === 1 && its[0].lb ? `<button class="hot" data-m="lbed">✏️ Sửa nhãn</button>` : ''}
+    ${its.some(x => x.t === 'x') ? '<button data-m="font"><b style="font-size:15px">Aa</b>Kiểu chữ</button>' : ''}
     ${strokes || its.some(x => x.lb) ? '<button data-m="color"><span class="sw" style="--c:conic-gradient(#ff6b6b,#ffd93d,#6bcb77,#4d96ff,#b36bff,#ff6b6b);width:22px;height:22px"><i style="background:var(--c);width:18px;height:18px"></i></span>Màu</button>' : ''}
     <button data-m="del">${ic('trash')}Xoá</button></div>`);
   E.el.appendChild(m);
@@ -866,6 +871,7 @@ function showSelMenu() {
     else if (a === 'cut') { copySel(); replaceItems(i, its, [], true); clearSel(); }
     else if (a === 'dup') { const news = its.map(it => mapItem(Object.assign({}, it, { id: uid() }), p => [p[0] + 18, p[1] + 18], 1)); commitAdd(i, news); setSel(i, news.map(x => x.id)); }
     else if (a === 'lbed') labelEditor(i, its[0]);
+    else if (a === 'font') { const t0 = its.find(x => x.t === 'x'); fontPicker(b, t0.ff || '', k => { const news = its.map(it => it.t === 'x' ? Object.assign({}, it, { ff: k || undefined }) : it); replaceItems(i, its, news, true); setSel(i, news.map(x => x.id)); }); }
     else if (a === 'color') colorPicker(b, col => { const news = its.map(it => it.t === 's' || it.lb ? Object.assign({}, it, { c: col, _z: it._z || undefined }) : it); replaceItems(i, its, news, true); setSel(i, news.map(x => x.id)); });
     else if (a === 'look' && HOOKS.lookup) HOOKS.lookup(selContext());
     else if (a === 'say' && HOOKS.speak) HOOKS.speak(selContext());
@@ -900,11 +906,70 @@ function pasteClip() {
 function viewCenter(i) { const [wx, wy] = toWorld(E.vw / 2, E.vh / 2); const [lx, ly] = local(i, wx, wy); const p = E.pages[i]; return [clamp(lx, 40, p.w - 40), clamp(ly, 40, p.h - 40)]; }
 
 /* ---------- chữ đánh máy ---------- */
+/** chọn kiểu chữ (xem trước bằng đúng phông) */
+function fontPicker(anchor, cur, cb) {
+  FONTS.forEach(fo => want('500 20px ' + fo.f, 'Aa Chữ Việt 汉字'));
+  menu(anchor, FONTS.map(fo => ({ html: `<button class="ffi ${fo.k === cur ? 'on' : ''}" data-ff="${fo.k}"><span style="font-family:${esc(fo.f)}">Chữ Việt · 汉字</span><small>${esc(fo.n)}</small></button>`,
+    mount: (x, close) => { x.querySelector('button').onclick = () => { close(); cb(fo.k); }; } })), { align: 'center' });
+}
+/* ---------- viết tay ra chữ (công cụ Gõ chữ): viết xong, ngừng bút ~1 giây là nét đổi thành chữ gõ ---------- */
+let mcx = null;
+function textW(it) { if (!mcx) mcx = document.createElement('canvas').getContext('2d'); mcx.font = (it.b ? '700 ' : '500 ') + it.s + 'px ' + tfont(it); return mcx.measureText(it.v).width; }
+function hwTextAct(e, i, lx0, ly0) {
+  const c = E.T.text, it = { id: uid(), t: 's', k: 'ball', c: c.cols[c.ci], w: 1.8, P: [], live: true, hw: 1 };
+  let moved = false; const [X0, Y0] = pos(e);
+  function add(ev) { const [x, y] = pos(ev), [wx, wy] = toWorld(x, y), [a, b] = local(i, wx, wy); it.P.push(+a.toFixed(2), +b.toFixed(2), 0.5); }
+  return {
+    move(ev) {
+      evs(ev).forEach(add); const [x, y] = pos(ev);
+      if (!moved && Math.hypot(x - X0, y - Y0) > 5) { moved = true; clearTimeout(E.hwT); }
+      if (moved) { const ctx = E.lctx; clearLive(); ctx.save(); pageTf(ctx, i); forget(it); drawStroke(ctx, it); ctx.restore(); }
+    },
+    up() {
+      clearLive();
+      if (!moved) { if (E.hw && E.hw.ids.length) { hwFlush(); return; } textAt(i, lx0, ly0); return; }
+      if (E.hw && E.hw.pi !== i) hwFlush();
+      delete it.live; forget(it); commitAdd(i, [it]); draw();
+      if (!E.hw) E.hw = { pi: i, ids: [] };
+      E.hw.ids.push(it.id); clearTimeout(E.hwT); E.hwT = setTimeout(hwFlush, 1000);
+    }
+  };
+}
+async function hwFlush() {
+  clearTimeout(E.hwT); const job = E.hw; E.hw = null;
+  if (!job || !E) return;
+  const p = E.pages[job.pi]; if (!p) return;
+  const strokes = p.items.filter(x => job.ids.includes(x.id)); if (!strokes.length) return;
+  const c = E.T.text, zh = c.hl === 'zh';
+  let r = [];
+  try { r = HOOKS.hwRecognize ? await HOOKS.hwRecognize(strokes.map(x => x.P), zh ? 'zh_CN' : 'vi') : []; } catch (e) {}
+  if (!E || E.pages[job.pi] !== p) return;
+  let v = (r[0] || '').trim(); if (!v) { toast(navigator.onLine ? 'Chưa đọc ra chữ, viết rõ hơn chút nha' : 'Cần có mạng để đổi chữ viết tay thành chữ gõ'); return; }
+  const live = p.items.filter(x => job.ids.includes(x.id)); if (!live.length) return; // đã bị xoá / hoàn tác
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  live.forEach(x => { const b = bbox(x); x1 = Math.min(x1, b[0]); y1 = Math.min(y1, b[1]); x2 = Math.max(x2, b[2]); y2 = Math.max(y2, b[3]); });
+  const s = Math.round(clamp((y2 - y1) * (zh ? 0.78 : 0.62), 11, 56));
+  // viết tiếp ngay sau chữ vừa đổi (cùng dòng) thì nối vào chữ đó
+  const last = E.hwLast && p.items.find(x => x.id === E.hwLast);
+  if (last && last.t === 'x' && (last.ff || '') === (c.ff || '')) {
+    // viết tiếp vào khung chữ vừa đổi (như viết vào ô chữ): ngay sau chữ, hoặc trong / ngay dưới khung đó
+    const lb = bbox(last), cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+    if (cx > lb[0] - last.s && cx < lb[2] + last.s * 4 && cy > lb[1] - last.s * 0.6 && cy < lb[3] + last.s * 2.2) {
+      const sep = zh || /[\u3400-\u9fff]$/.test(last.v) ? '' : ' ';
+      const n = Object.assign({}, last, { v: last.v + sep + v }); n.w = Math.max(last.w, Math.min(p.w - n.x - 24, Math.max(textW(n) + 12, x2 - n.x)));
+      replaceItems(job.pi, live.concat([last]), [n], true); E.hwLast = n.id; return;
+    }
+  }
+  const t = { id: uid(), t: 'x', x: x1, y: Math.max(0, (y1 + y2) / 2 - s * 0.7), w: 0, s, c: c.cols[c.ci], v };
+  if (c.b) t.b = true; if (c.ff) t.ff = c.ff;
+  t.w = Math.min(p.w - x1 - 12, Math.max(x2 - x1, textW(t) + 12));
+  replaceItems(job.pi, live, [t], true); E.hwLast = t.id;
+}
 function textAt(i, lx, ly) {
   const p = E.pages[i];
   for (let k = p.items.length - 1; k >= 0; k--) { const it = p.items[k]; if (it.t !== 'x') continue; const b = bbox(it); if (lx >= b[0] - 4 && lx <= b[2] + 4 && ly >= b[1] - 4 && ly <= b[3] + 4) { editText(i, it, false); return; } }
   const c = E.T.text, s = c.ss[c.si];
-  const it = { id: uid(), t: 'x', x: lx, y: ly - s * 0.7, w: Math.min(300, p.w - lx - 16), s, c: c.cols[c.ci], b: c.b || undefined, v: '' };
+  const it = { id: uid(), t: 'x', x: lx, y: ly - s * 0.7, w: Math.min(300, p.w - lx - 16), s, c: c.cols[c.ci], b: c.b || undefined, ff: c.ff || undefined, v: '' };
   if (it.w < 80) { it.x = Math.max(10, p.w - 300); it.w = Math.min(290, p.w - it.x - 10); }
   editText(i, it, true);
 }

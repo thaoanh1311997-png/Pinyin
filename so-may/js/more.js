@@ -386,7 +386,7 @@ async function indexPage(p, nb) {
 
 /* ===================================================================== */
 export async function init() {
-  Object.assign(ED.HOOKS, { lookup, speak: speakSel, card: cardFromSel, exportPdf, print: printNb, indexPage });
+  Object.assign(ED.HOOKS, { lookup, speak: speakSel, card: cardFromSel, exportPdf, print: printNb, indexPage, hwRecognize: recognize });
   Object.assign(HOOKS_EXT, { cardsTab, exportPdf, wsNotebook: () => import('./ws.js').then(m => m.wsNotebook()) });
   ED.HOOKS.ws = cb => import('./ws.js').then(m => m.wsSheet(cb));
   // số thẻ cần ôn hôm nay trên nút "Ôn thẻ"
