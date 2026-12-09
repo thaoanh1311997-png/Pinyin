@@ -877,6 +877,7 @@ function showSelMenu() {
   const strokes = its.filter(x => x.t === 's').length, i = E.sel.pi, pdf = !!E.pages[i].bg;
   m = h(`<div class="selmenu">
     ${strokes || pdf ? `<button class="hot" data-m="look">${ic('lookup')}Tra chữ</button><button data-m="say">${ic('speaker')}Đọc</button><button data-m="card">${ic('cards')}Thẻ ôn</button>` : ''}
+    ${its.some(x => x.t === 's' && x.k !== 'hl') ? '<button data-m="conv"><b style="font-size:15px">T</b>Thành chữ</button>' : ''}
     <button data-m="cut">${ic('cut')}Cắt</button><button data-m="copy">${ic('copy')}Chép</button><button data-m="dup">${ic('dup')}Nhân đôi</button>
     ${its.length === 1 && its[0].lb ? `<button class="hot" data-m="lbed">✏️ Sửa nhãn</button>` : ''}
     ${its.some(x => x.t === 'x') ? '<button data-m="font"><b style="font-size:15px">Aa</b>Kiểu chữ</button>' : ''}
@@ -891,6 +892,7 @@ function showSelMenu() {
     else if (a === 'cut') { copySel(); replaceItems(i, its, [], true); clearSel(); }
     else if (a === 'dup') { const news = its.map(it => mapItem(Object.assign({}, it, { id: uid() }), p => [p[0] + 18, p[1] + 18], 1)); commitAdd(i, news); setSel(i, news.map(x => x.id)); }
     else if (a === 'lbed') labelEditor(i, its[0]);
+    else if (a === 'conv') convPicker(b, zh => convSel(i, its, zh));
     else if (a === 'font') { const t0 = its.find(x => x.t === 'x'); fontPicker(b, t0.ff || '', k => { const news = its.map(it => it.t === 'x' ? Object.assign({}, it, { ff: k || undefined }) : it); replaceItems(i, its, news, true); setSel(i, news.map(x => x.id)); }); }
     else if (a === 'color') colorPicker(b, col => { const news = its.map(it => it.t === 's' || it.lb ? Object.assign({}, it, { c: col, _z: it._z || undefined }) : it); replaceItems(i, its, news, true); setSel(i, news.map(x => x.id)); });
     else if (a === 'look' && HOOKS.lookup) HOOKS.lookup(selContext());
@@ -931,6 +933,34 @@ function fontPicker(anchor, cur, cb) {
   FONTS.forEach(fo => want('500 20px ' + fo.f, 'Aa Chữ Việt 汉字'));
   menu(anchor, FONTS.map(fo => ({ html: `<button class="ffi ${fo.k === cur ? 'on' : ''}" data-ff="${fo.k}"><span style="font-family:${esc(fo.f)}">Chữ Việt · 汉字</span><small>${esc(fo.n)}</small></button>`,
     mount: (x, close) => { x.querySelector('button').onclick = () => { close(); cb(fo.k); }; } })), { align: 'center' });
+}
+/* ---------- khoanh chữ viết tay có sẵn → chữ gõ ---------- */
+function convPicker(anchor, cb) {
+  const cur = E.T.text.hl === 'zh';
+  menu(anchor, [['vi', 'Tiếng Việt'], ['zh', '中文']].map(([k, n]) => ({ html: `<button class="ffi ${(k === 'zh') === cur ? 'on' : ''}"><span>${n}</span><small>Đổi chữ viết tay thành chữ gõ</small></button>`,
+    mount: (x, close) => { x.querySelector('button').onclick = () => { close(); E.T.text.hl = k; saveTools(); cb(k === 'zh'); }; } })), { align: 'center' });
+}
+async function convSel(i, its, zh) {
+  const p = E.pages[i], ink = its.filter(x => x.t === 's' && x.k !== 'hl'); if (!ink.length || !HOOKS.hwRecognize) return;
+  // gom nét theo dòng (chồng nhau theo chiều dọc)
+  const bs = ink.map(x => ({ x, b: bbox(x) })).sort((u, v) => u.b[1] - v.b[1]);
+  const hsA = bs.map(o => o.b[3] - o.b[1]).sort((u, v) => u - v), tol = 0.25 * (hsA[Math.floor(hsA.length * 0.75)] || 20);
+  const lines = [];
+  bs.forEach(o => { const L = lines[lines.length - 1]; if (L && o.b[1] <= L.y2 + tol) { L.s.push(o); L.y2 = Math.max(L.y2, o.b[3]); } else lines.push({ s: [o], y1: o.b[1], y2: o.b[3] }); });
+  lines.sort((u, v) => u.y1 - v.y1);
+  toast('Đang đổi thành chữ…');
+  let out = [];
+  try { out = await Promise.all(lines.map(l => HOOKS.hwRecognize(l.s.sort((u, v) => ink.indexOf(u.x) - ink.indexOf(v.x)).map(o => o.x.P), zh ? 'zh_CN' : 'vi').then(r => (r[0] || '').trim()).catch(() => ''))); } catch (e) {}
+  if (!E || E.pages[i] !== p) return;
+  const live = ink.filter(x => p.items.includes(x)); if (!live.length) return;
+  const txt = out.filter(Boolean); if (!txt.length) { toast(navigator.onLine ? 'Chưa đọc ra chữ, khoanh lại rõ hơn nha' : 'Cần có mạng để đổi chữ viết tay thành chữ gõ'); return; }
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity; bs.forEach(o => { x1 = Math.min(x1, o.b[0]); y1 = Math.min(y1, o.b[1]); x2 = Math.max(x2, o.b[2]); });
+  const hs = lines.filter((l, k) => out[k]).map(l => l.y2 - l.y1).sort((u, v) => u - v);
+  const c = E.T.text, sz = Math.round(clamp(hs[hs.length >> 1] * (zh ? 0.78 : 0.62), 11, 56));
+  const t = { id: uid(), t: 'x', x: x1, y: Math.max(0, y1), w: 0, s: sz, c: live[0].c || c.cols[c.ci], v: txt.join('\n') };
+  if (c.b) t.b = true; if (c.ff) t.ff = c.ff;
+  t.w = Math.min(p.w - x1 - 12, Math.max(x2 - x1, Math.max(...txt.map(v => textW(Object.assign({}, t, { v })))) + 12));
+  replaceItems(i, live, [t], true); setSel(i, [t.id]); toast('Đã đổi thành chữ · sai thì bấm Hoàn tác');
 }
 /* ---------- viết tay ra chữ (công cụ Gõ chữ): viết xong, ngừng bút ~1 giây là nét đổi thành chữ gõ ---------- */
 let mcx = null;
