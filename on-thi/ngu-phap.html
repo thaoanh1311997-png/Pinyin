@@ -80,7 +80,16 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .how p{margin:2px 0}
 .star{color:#e0912a}
 .de{color:#e0912a;font-size:13px;margin-left:4px;font-weight:700;font-family:"Be Vietnam Pro",sans-serif}
-.dich-how{font-size:13.5px;color:var(--muted);text-align:center;margin:-4px 0 10px}
+.dr{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1.25fr);gap:10px;padding:9px 0;border-bottom:1px dashed var(--line,#e8d9c7);align-items:start}
+.dr .no{font-weight:700;color:var(--muted);font-size:13px;padding-top:3px;text-align:center}
+.dr .no .star{display:block;font-size:12px}
+.dr .dv{font-size:15px;line-height:1.5;color:var(--ink)}
+.dr .dz .z{font-size:18px;line-height:1.55}
+.dr .dz .p{font-size:12.5px;color:var(--muted);line-height:1.4;margin-top:2px}
+.dr .dz .r{color:var(--red);font-weight:700}
+.dhead{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1.25fr);gap:10px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:6px 0 2px}
+.hide-vi .dr:not(.open) .dv,.hide-zh .dr:not(.open) .dz{filter:blur(7px);opacity:.55;cursor:pointer}
+@media (max-width:520px){.dr,.dhead{gap:7px}.dr .dv{font-size:14px}.dr .dz .z{font-size:16.5px}.dr .dz .p{font-size:11.5px}}
 .cp-h{color:var(--blue);font-weight:700;font-size:16.5px;margin:18px 0 6px;line-height:1.4}
 .src-h{font-size:12.5px;color:var(--muted);font-weight:700;letter-spacing:.06em;margin:14px 0 4px;padding-bottom:3px;border-bottom:1px dashed var(--line,#e5d9c8)}
 .cf{background:var(--cream);border:1px solid var(--cream-line);border-radius:12px;padding:7px 12px;margin-bottom:8px;color:var(--brown);font-weight:700;font-size:15px}
@@ -130,6 +139,8 @@ html[data-theme="dark"] .vtab.on{background:var(--card);color:var(--ink);box-sha
 }
 
 @media print{
+  .dr{padding:3pt 0;gap:6pt;break-inside:avoid}.dr .dv{font-size:10pt}.dr .dz .z{font-size:12pt}.dr .dz .p{font-size:8.5pt}.dhead{font-size:7.5pt;padding:2pt 0 0}
+  .hide-vi .dr .dv,.hide-zh .dr .dz{filter:none!important;opacity:1!important}
   @page{size:A4;margin:11mm 11mm}
   html,body{background:#fff}
   body{font-size:10.5pt;line-height:1.45}
@@ -208,7 +219,7 @@ html[data-theme="dark"] .vtab.on{background:var(--card);color:var(--ink);box-sha
 <script>window.ONTHI_DOCS=window.ONTHI_DOCS||[];</script>
 <script src="data/doc-hn4-15-25.js?v=2"></script>
 <script src="data/cau-trong-tam-15-25.js?v=5"></script>
-<script src="data/cau-dich-15-25.js?v=2"></script>
+<script src="data/cau-dich-15-25.js?v=3"></script>
 <script src="data/doc-hn1-1-25.js?v=3"></script>
 <script src="data/cau-trong-tam-1-25.js?v=3"></script>
 <script>
@@ -314,20 +325,21 @@ function htmlCT(){
 function htmlDich(){
   var D=window.OT_DICH;
   if(!D) return {h:'<div class="paper"><p>Chưa tải được, bạn tải lại trang giúp mình nha.</p></div>',j:''};
-  var h='<div class="paper'+(COVER?' cover':'')+'">', J=[];
+  var h='<div class="paper'+(DHIDE?' hide-'+DHIDE:'')+'">', J=[];
   h+='<div class="doc-title"><h1>CÂU TRỌNG TÂM THI DỊCH · BÀI 15 – 25</h1><p>Chữ <span class="r" style="color:var(--red);font-weight:700">đỏ</span> = cấu trúc cần nhớ · <span class="star">★</span> = có trong đề thi thử</p></div>';
   D.forEach(function(l){
     J.push('<a href="#d'+l.n+'">Bài '+l.n+'</a>');
     h+='<div class="les-h" id="d'+l.n+'"><div class="n">BÀI '+l.n+'&nbsp; <span class="zh">'+esc(l.zh)+'</span></div><div class="v">'+esc(l.vi)+'</div></div>';
     var no=0;
     l.g.forEach(function(g){
-      h+='<div class="cp-h src-h">'+esc(g.t)+'</div>';
+      h+='<div class="cp-h src-h">'+esc(g.t)+'</div><div class="dhead"><span></span><span>Tiếng Việt</span><span>Tiếng Trung</span></div>';
       g.ex.forEach(function(e){ var z=e.s.map(function(y){return y[0]}).join("");
-        h+='<div class="cs"><div class="no">'+(++no)+'.</div><div><div class="z zh">'+e.s.map(function(y){return y[1]?'<span class="r">'+esc(y[0])+'</span>':esc(y[0])}).join("")+(e.d?'<span class="de">★</span>':'')+sayBtn(z)+'</div><div class="p">'+esc(e.py)+'</div><div class="v">'+esc(e.vi)+'</div></div></div>'; });
+        h+='<div class="dr"><div class="no">'+(++no)+(e.d?'<span class="star">★</span>':'')+'</div><div class="dv">'+esc(e.vi)+'</div><div class="dz"><div class="z zh">'+e.s.map(function(y){return y[1]?'<span class="r">'+esc(y[0])+'</span>':esc(y[0])}).join("")+sayBtn(z)+'</div><div class="p">'+esc(e.py)+'</div></div></div>'; });
     });
   });
   return {h:h+'</div>', j:J.join("")};
 }
+var DHIDE="";
 var VIEW=ls("np.view"); if(VIEW!=="ct"&&VIEW!=="dich") VIEW="th";
 function draw(){
   SAY=[]; if(window.BMVoice) try{BMVoice.stop()}catch(e){} playing=null;
@@ -335,16 +347,17 @@ function draw(){
   var r=VIEW==="ct"?htmlCT():VIEW==="dich"?htmlDich():htmlTH();
   $("#out").innerHTML=r.h; $("#jump").innerHTML=r.j;
   document.querySelectorAll(".vtab").forEach(function(b){b.classList.toggle("on",b.dataset.v===VIEW)});
-  $("#tools").innerHTML=VIEW!=="th"?'<button class="tool'+(COVER?' on':'')+'" id="coverBtn">'+(COVER?'👁 Hiện lại pinyin + nghĩa':'🙈 Che pinyin + nghĩa để tự đọc')+'</button>':'';
+  $("#tools").innerHTML=VIEW==="dich"?'<button class="tool'+(DHIDE==="vi"?' on':'')+'" data-h="vi">🙈 Che tiếng Việt</button> <button class="tool'+(DHIDE==="zh"?' on':'')+'" data-h="zh">🙈 Che tiếng Trung</button>':VIEW!=="th"?'<button class="tool'+(COVER?' on':'')+'" id="coverBtn">'+(COVER?'👁 Hiện lại pinyin + nghĩa':'🙈 Che pinyin + nghĩa để tự đọc')+'</button>':'';
   $("#printBtn").textContent="🖨 In hết";
   document.title=VIEW==="ct"?"Câu trọng tâm ngữ pháp":VIEW==="dich"?"Câu trọng tâm thi Dịch":"Tổng hợp ngữ pháp";
 }
 $("#vtabs").addEventListener("click",function(e){ var b=e.target.closest(".vtab"); if(!b||b.dataset.v===VIEW) return; VIEW=b.dataset.v; ls("np.view",VIEW); draw(); window.scrollTo(0,0); });
 $("#books").addEventListener("click",function(e){ var b=e.target.closest(".book"); if(!b) return; var x=BOOKS.filter(function(y){return y.id===b.dataset.b})[0]; if(!x||x===BK) return; otSet(x.id); useBook(x); draw(); window.scrollTo(0,0); });
-$("#tools").addEventListener("click",function(e){ if(!e.target.closest("#coverBtn")) return; COVER=!COVER; draw(); });
+$("#tools").addEventListener("click",function(e){ var hb=e.target.closest("[data-h]"); if(hb){ DHIDE=DHIDE===hb.dataset.h?"":hb.dataset.h; draw(); return; } if(!e.target.closest("#coverBtn")) return; COVER=!COVER; draw(); });
 var playing=null;
 draw();
 $("#out").addEventListener("click",function(e){
+  var dr=e.target.closest(".hide-vi .dr, .hide-zh .dr"); if(dr&&!e.target.closest("[data-say]")){ dr.classList.toggle("open"); return; }
   var cs=e.target.closest(".cover .cs"); if(cs&&!e.target.closest("[data-say]")){ cs.classList.toggle("open"); return; }
   var b=e.target.closest("[data-say]"); if(!b) return;
   if(!window.BMVoice||!BMVoice.available()){ toast("Máy này chưa đọc được tiếng Trung"); return; }
