@@ -69,7 +69,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .warn{color:var(--red);font-size:15px;margin:4px 0}
 .warn b{font-weight:700}
 
-.vtabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#f3e6d8;border-radius:16px;padding:5px;margin:14px 0 4px}
+.vtabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;background:#f3e6d8;border-radius:16px;padding:5px;margin:14px 0 4px}
 .vtab{padding:10px 4px;border-radius:12px;font-weight:700;font-size:15px;color:#6b5d51;line-height:1.2}
 .vtab small{display:block;font-weight:500;font-size:11.5px;opacity:.8}
 .vtab.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(120,80,40,.12)}
@@ -79,6 +79,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .how{background:#fff8ec;border:1px solid #f6dfb5;border-radius:12px;padding:9px 12px;font-size:14px;margin:0 0 6px;color:#6b4a1e}
 .how p{margin:2px 0}
 .star{color:#e0912a}
+.de{color:#e0912a;font-size:13px;margin-left:4px;font-weight:700;font-family:"Be Vietnam Pro",sans-serif}
+.dich-how{font-size:13.5px;color:var(--muted);text-align:center;margin:-4px 0 10px}
 .cp-h{color:var(--blue);font-weight:700;font-size:16.5px;margin:18px 0 6px;line-height:1.4}
 .src-h{font-size:12.5px;color:var(--muted);font-weight:700;letter-spacing:.06em;margin:14px 0 4px;padding-bottom:3px;border-bottom:1px dashed var(--line,#e5d9c8)}
 .cf{background:var(--cream);border:1px solid var(--cream-line);border-radius:12px;padding:7px 12px;margin-bottom:8px;color:var(--brown);font-weight:700;font-size:15px}
@@ -195,6 +197,7 @@ html[data-theme="dark"] .vtab.on{background:var(--card);color:var(--ink);box-sha
   <div class="vtabs" id="vtabs">
     <button class="vtab" data-v="th">📘 Tổng hợp ngữ pháp<small>công thức · giải thích · lưu ý</small></button>
     <button class="vtab" data-v="ct">⭐ Câu trọng tâm<small id="ctCount">204 câu bài khóa · pinyin · nghĩa</small></button>
+    <button class="vtab" data-v="dich" id="dichTab">🎯 Thi Dịch<small>213 câu hay ra đề</small></button>
   </div>
   <nav class="jump" id="jump"></nav>
   <div class="tools" id="tools"></div>
@@ -204,7 +207,8 @@ html[data-theme="dark"] .vtab.on{background:var(--card);color:var(--ink);box-sha
 
 <script>window.ONTHI_DOCS=window.ONTHI_DOCS||[];</script>
 <script src="data/doc-hn4-15-25.js?v=2"></script>
-<script src="data/cau-trong-tam-15-25.js?v=4"></script>
+<script src="data/cau-trong-tam-15-25.js?v=5"></script>
+<script src="data/cau-dich-15-25.js?v=1"></script>
 <script src="data/doc-hn1-1-25.js?v=3"></script>
 <script src="data/cau-trong-tam-1-25.js?v=3"></script>
 <script>
@@ -306,15 +310,34 @@ function htmlCT(){
   h+='</div>';
   return {h:h+'</div>', j:J.join("")};
 }
-var VIEW=ls("np.view")==="ct"?"ct":"th";
+/* 🎯 Thi Dịch: bản lọc câu hay ra đề thi Dịch (chỉ HN4 15–25) */
+function htmlDich(){
+  var D=window.OT_DICH;
+  if(!D) return {h:'<div class="paper"><p>Chưa tải được, bạn tải lại trang giúp mình nha.</p></div>',j:''};
+  var h='<div class="paper'+(COVER?' cover':'')+'">', J=[];
+  h+='<div class="doc-title"><h1>CÂU TRỌNG TÂM THI DỊCH · BÀI 15 – 25</h1><p>Chữ <span class="r" style="color:var(--red);font-weight:700">đỏ</span> = cấu trúc cần nhớ · <span class="star">★</span> = có trong đề thi thử</p></div>';
+  D.forEach(function(l){
+    J.push('<a href="#d'+l.n+'">Bài '+l.n+'</a>');
+    h+='<div class="les-h" id="d'+l.n+'"><div class="n">BÀI '+l.n+'&nbsp; <span class="zh">'+esc(l.zh)+'</span></div><div class="v">'+esc(l.vi)+'</div></div>';
+    var no=0;
+    l.g.forEach(function(g){
+      h+='<div class="cp-h src-h">'+esc(g.t)+'</div>';
+      g.ex.forEach(function(e){ var z=e.s.map(function(y){return y[0]}).join("");
+        h+='<div class="cs"><div class="no">'+(++no)+'.</div><div><div class="z zh">'+e.s.map(function(y){return y[1]?'<span class="r">'+esc(y[0])+'</span>':esc(y[0])}).join("")+(e.d?'<span class="de">★</span>':'')+sayBtn(z)+'</div><div class="p">'+esc(e.py)+'</div><div class="v">'+esc(e.vi)+'</div></div></div>'; });
+    });
+  });
+  return {h:h+'</div>', j:J.join("")};
+}
+var VIEW=ls("np.view"); if(VIEW!=="ct"&&VIEW!=="dich") VIEW="th";
 function draw(){
   SAY=[]; if(window.BMVoice) try{BMVoice.stop()}catch(e){} playing=null;
-  var r=VIEW==="ct"?htmlCT():htmlTH();
+  var hasD=!!(window.OT_DICH&&BK.id==="hn4-15-25"); $("#dichTab").style.display=hasD?"":"none"; if(VIEW==="dich"&&!hasD) VIEW="th";
+  var r=VIEW==="ct"?htmlCT():VIEW==="dich"?htmlDich():htmlTH();
   $("#out").innerHTML=r.h; $("#jump").innerHTML=r.j;
   document.querySelectorAll(".vtab").forEach(function(b){b.classList.toggle("on",b.dataset.v===VIEW)});
-  $("#tools").innerHTML=VIEW==="ct"?'<button class="tool'+(COVER?' on':'')+'" id="coverBtn">'+(COVER?'👁 Hiện lại pinyin + nghĩa':'🙈 Che pinyin + nghĩa để tự đọc')+'</button>':'';
+  $("#tools").innerHTML=VIEW!=="th"?'<button class="tool'+(COVER?' on':'')+'" id="coverBtn">'+(COVER?'👁 Hiện lại pinyin + nghĩa':'🙈 Che pinyin + nghĩa để tự đọc')+'</button>':'';
   $("#printBtn").textContent="🖨 In hết";
-  document.title=VIEW==="ct"?"Câu trọng tâm ngữ pháp":"Tổng hợp ngữ pháp";
+  document.title=VIEW==="ct"?"Câu trọng tâm ngữ pháp":VIEW==="dich"?"Câu trọng tâm thi Dịch":"Tổng hợp ngữ pháp";
 }
 $("#vtabs").addEventListener("click",function(e){ var b=e.target.closest(".vtab"); if(!b||b.dataset.v===VIEW) return; VIEW=b.dataset.v; ls("np.view",VIEW); draw(); window.scrollTo(0,0); });
 $("#books").addEventListener("click",function(e){ var b=e.target.closest(".book"); if(!b) return; var x=BOOKS.filter(function(y){return y.id===b.dataset.b})[0]; if(!x||x===BK) return; otSet(x.id); useBook(x); draw(); window.scrollTo(0,0); });
