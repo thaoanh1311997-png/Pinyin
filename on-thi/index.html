@@ -240,6 +240,7 @@ mark{background:#ffd3cc;color:#b42318;border-radius:3px;padding:0 1px}
 .retake-btn{width:100%;margin-top:8px;padding:11px;border-radius:14px;border:1.5px solid var(--line);background:transparent;color:inherit;font-weight:700;font-size:16px;cursor:pointer}
 .redo-ok{margin-top:10px;text-align:center;font-weight:800;color:var(--good,#2a9d5c);font-size:16px}
 button.doc-card{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.wr-btn{color:#e5484d;border-color:#f3b3b5;font-weight:800}
 .wr-card{background:linear-gradient(120deg,#ffeaea,#fff 60%);border-left-color:#e5484d}.wr-card .ico{background:#ffd9d9}.wr-card .dc-go{color:#e5484d}
 details summary{cursor:pointer;font-weight:600}
 @media (max-width:420px){
@@ -324,6 +325,7 @@ function renderHome(){
       (d!==null&&d>=0?'<div class="count"><b>'+d+'</b>ngày nữa</div>':'')+'</div>'+
       '<div class="secs">'+st.sections.map(function(s){return '<span class="sec-pill">'+esc(TYPES[s.type].name)+' · '+s.n+'</span>'}).join("")+'</div>'+
       '<div class="row"><button class="btn btn-pri grow" data-go="'+i+'">🎲 Ra đề mới</button>'+
+      (function(){ var n=wrongFor(st).length; return n?'<button class="btn btn-line wr-btn" data-redost="'+i+'">🔁 '+n+' câu sai</button>':''; })()+
       (st.custom?'<button class="btn btn-line btn-sm" data-edit="'+i+'">Sửa</button>':'')+'</div></div>';
   });
   var XT={"hn4-15-25":["câu trọng tâm 15–25","Tất cả các bài 15–25 trên một trang"],"hn1-1-25":["câu trọng tâm + từ vựng 1–25","Tất cả các bài 1–25 trên một trang"]}[curSet.id];
@@ -350,6 +352,7 @@ function renderHome(){
     else if(t.id==="newStruct"){openEditor(null);}
     else if(t.id==="openBook"){openBook();}
     else if(t.dataset.review){reviewDone(+t.dataset.review);}
+    else if(t.dataset.redost!=null){ var st2=structures()[+t.dataset.redost], w2=wrongFor(st2); if(w2.length) startRedo(w2.map(function(x){return {type:x.type,it:x.it,pts:x.pts}}),"🔁 Câu sai · "+st2.name); }
     else if(t.dataset.redoall){ var w=wrongOpen(); if(w.length) startRedo(w.map(function(x){return {type:x.type,it:x.it,pts:x.pts}})); }
   };
   window.scrollTo(0,0);
@@ -385,6 +388,7 @@ function startExam(st){
 function qid(type,it){ var t=type+"|"+JSON.stringify(it), h=5381; for(var i=0;i<t.length;i++){ h=((h<<5)+h+t.charCodeAt(i))|0; } return type+"_"+(h>>>0).toString(36)+"_"+t.length; }
 function wrongList(setId){ return store("wrong."+(setId||curSet.id))||[]; }
 function wrongOpen(){ return wrongList().filter(function(x){return !x.ok&&x.it&&TYPES[x.type]}).sort(function(a,b){return a.at-b.at}); }
+function wrongFor(st){ var ty={}; st.sections.forEach(function(s){ty[s.type]=1}); return wrongOpen().filter(function(x){return ty[x.type]}); }
 function wrongApply(setId,qs,at){ /* qs: các câu đã chấm; câu đúng → gạch khỏi danh sách, câu sai/gần đúng → thêm vào */
   var list=wrongList(setId), pos={}, ch=false;
   list.forEach(function(x,i){pos[x.id]=i});
@@ -404,12 +408,12 @@ function wrongImport(){ /* các bài đã làm trước khi có nút này cũng 
   ids.forEach(function(id){ var sn=null; try{ sn=JSON.parse(localStorage.getItem("ot.done."+id)); }catch(e){}
     if(!sn||!sn.secs||!sn.set) return; var qs=[]; sn.secs.forEach(function(s){qs=qs.concat(s.items)}); wrongApply(sn.set,qs,sn.start||id); });
 }
-function startRedo(items){
+function startRedo(items,name){
   var groups={}; items.forEach(function(x){ (groups[x.type]=groups[x.type]||[]).push(x); });
   var secs=[];
   Object.keys(TYPES).forEach(function(t){ var g=groups[t]; if(!g) return;
     var pts=g[0].pts||1; secs.push({s:{type:t,n:g.length,pts:pts},items:shuffle(g).map(function(x){return makeQ(t,x.it,x.pts||pts)})}); });
-  exam={st:{name:"🔁 Làm lại câu sai",redo:true,sections:secs.map(function(x){return x.s})},start:Date.now(),done:false,secs:secs};
+  exam={st:{name:name||"🔁 Làm lại câu sai",redo:true,sections:secs.map(function(x){return x.s})},start:Date.now(),done:false,secs:secs};
   renderExam(); saveCur(true);
 }
 function examWrong(){ return examQs().filter(function(q){return q.grade!=null&&q.grade<1}); }
