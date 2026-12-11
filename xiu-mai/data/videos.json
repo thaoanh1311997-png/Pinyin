@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10T22:53:09.824Z",
+ "updated": "2026-12-11T22:42:26.032Z",
  "channels": [
   {
    "key": "supersimple",
@@ -287,6 +287,11 @@
    "title": "Dave and Ava - Nursery Rhymes and Baby Songs",
    "videos": [
     {
+     "id": "UkyFXf48bv4",
+     "t": "🎄 Twelve Days of Christmas | Dave and Ava Nursery Rhymes and Christmas Songs 🎄",
+     "d": "37:12"
+    },
+    {
      "id": "sL2pMOZlNMU",
      "t": "🤩 Opposites for Kids | Dave and Ava Nursery Rhymes and Christmas Songs 🤩",
      "d": "3:58"
@@ -400,11 +405,6 @@
      "id": "SNAEwxIwjt4",
      "t": "🤩 New Opposites for Kids | Nursery Rhymes and Baby Songs | Dave and Ava 🤩",
      "d": "4:39"
-    },
-    {
-     "id": "XlSfMyYOnK4",
-     "t": "🎶 Happy Birthday Song Dave and Ava Nursery Rhymes | Humpty Dumpty | Baby Rhymes and Kids Songs 🎶",
-     "d": "30:51"
     }
    ]
   },
@@ -695,6 +695,11 @@
    "title": "Sesame Street",
    "videos": [
     {
+     "id": "Eq6RF6yATSs",
+     "t": "Holiday Celebrations with Elmo and Friends 🎄🎁 🎆  | FOUR Sesame Street Full Episodes",
+     "d": "2:12:14"
+    },
+    {
      "id": "6mb38thJZtY",
      "t": "Grover's Super Suitycase 👕 🦺 💼 | Sesame Street Full Episode",
      "d": "26:44"
@@ -808,11 +813,6 @@
      "id": "E6lZphlPfJ4",
      "t": "Elmo and his Bug Friends! 🐛 🦋 🐝| FOUR Sesame Street Full Episodes",
      "d": "2:11:49"
-    },
-    {
-     "id": "LfJpqzOOPUY",
-     "t": "Pumpkin Songs with Elmo & Friends! 🎃 🎃 | 20 Mins | Sesame Street",
-     "d": "20:56"
     }
    ]
   },
@@ -830,6 +830,11 @@
    "id": "UCPlwvN0w4qFSP1FllALB92w",
    "title": "Numberblocks",
    "videos": [
+    {
+     "id": "VMZ4r0Zr1O0",
+     "t": "How to Count to 50 for Kids | Learn to Count for Kids Compilation | Number Cartoon | Numberblocks",
+     "d": "1:20:26"
+    },
     {
      "id": "rOJbwjubQOk",
      "t": "The Numberblocks Mini Movie Marathon | Learn to Count for Kids | Number Cartoon | Numberblocks",
@@ -944,11 +949,6 @@
      "id": "f5N4dpyzXfk",
      "t": "Cold Weather Counting for Kids | Learn to Count for Kids Compilation | Number Cartoon | Numberblocks",
      "d": "58:11"
-    },
-    {
-     "id": "kRMZhfGCnlo",
-     "t": "The Octonaughty Halloween Takeover! | Halloween Math for Kids Compilation | Numberblocks",
-     "d": "1:29:42"
     }
    ]
   },
@@ -1103,6 +1103,11 @@
    "title": "Pocoyo English - Official Channel",
    "videos": [
     {
+     "id": "zNCZhE8KBL4",
+     "t": "🎢 Pocoyo's CRAZY Rollercoaster! Pato DO NOT Drop the PHONE! | Pocoyo English | Cartoons for Kids",
+     "d": "6:09"
+    },
+    {
      "id": "WhiTRUOh0tg",
      "t": "🏓 The KING of PING-PONG! Pocoyo's Big Game Day Challenge | Pocoyo English | Cartoons for Kids",
      "d": "45:31"
@@ -1216,11 +1221,6 @@
      "id": "Jm1BKfno-4U",
      "t": "🎃 Pocoyo the ZOMBIE! Pocoyo's Spooky Stories | POCOYO ENGLISH | Halloween Cartoons for Kids",
      "d": "19:29"
-    },
-    {
-     "id": "GLGF4gCR988",
-     "t": "😱 Can Pocoyo ESCAPE the MONSTER? How Scary! | Season 5 | POCOYO ENGLISH | Cartoons for Kids",
-     "d": "12:13"
     }
    ]
   },
