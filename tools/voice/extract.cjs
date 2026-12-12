@@ -111,6 +111,11 @@ for (const f of ['hsk', 'life', 'talk', 'world', 'radicals']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/cau-trong-tam-1-25.js'), 'utf8'), sb);
   sb.window.OT_CTT_HN1.lessons.forEach(l => l.pts.forEach(p => p.ex.forEach(e => add(e.s.map(x => x[0]).join(''), 'n', e.py, 'onthi-ctt1')))); }
 
+// ---- Ôn thi: Khẩu ngữ · Bốc thăm ngữ pháp (pinyin soát tay trong dữ liệu)
+{ const sb = { window: {} }; sb.window.window = sb.window; vm.createContext(sb);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/boc-tham-np.js'), 'utf8'), sb);
+  sb.window.KN_BOC.forEach(g => g.L.forEach(l => l.x.forEach(x => add(x[1].replace(/[\[\]]/g, ''), 'n', x[2], 'onthi-boc')))); }
+
 // pinyin từng chữ (dạng số, chưa biến điệu) để giọng AI đọc đúng như pinyin hiện trên web
 const TONE = { 'ā':'a1','á':'a2','ǎ':'a3','à':'a4','ē':'e1','é':'e2','ě':'e3','è':'e4','ī':'i1','í':'i2','ǐ':'i3','ì':'i4','ō':'o1','ó':'o2','ǒ':'o3','ò':'o4','ū':'u1','ú':'u2','ǔ':'u3','ù':'u4','ǖ':'v1','ǘ':'v2','ǚ':'v3','ǜ':'v4','ü':'v0' };
 function num(sy) { // 'zhǎng' → 'zhang3'; không dấu → thanh nhẹ 5

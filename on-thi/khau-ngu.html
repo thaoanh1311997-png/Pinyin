@@ -163,6 +163,50 @@ textarea.big{min-height:230px;font-family:"Noto Sans SC","Be Vietnam Pro",sans-s
 .tips ul{margin:0;padding-left:20px}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:60;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%)}
+
+/* 🎲 bốc thăm ngữ pháp */
+.bocBtn{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;background:linear-gradient(135deg,#FFE7A8,#FFC9A8);border-radius:24px;padding:14px 16px;box-shadow:var(--sh);text-align:left;color:#3B2414;transition:transform .12s}
+html[data-theme="dark"] .bocBtn{background:linear-gradient(135deg,#4A3818,#4A2A1E);color:var(--ink)}
+.bocBtn:active{transform:scale(.98)}
+.bocBtn .ic{width:52px;height:52px;border-radius:17px;background:rgba(255,255,255,.6);display:grid;place-items:center;font-size:28px;flex:none}
+html[data-theme="dark"] .bocBtn .ic{background:rgba(0,0,0,.2)}
+.bocBtn b{display:block;font-family:"Baloo 2",sans-serif;font-size:20px;line-height:1.15}
+.bocBtn span{display:block;font-size:13px;opacity:.75}
+.bocBtn .go{margin-left:auto;font-size:26px;font-weight:700;opacity:.35}
+.bprog{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);margin:2px 4px 10px}
+.bprog .bar{flex:1;height:7px;border-radius:7px;background:var(--line);overflow:hidden}
+.bprog .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ok),#7FD8A8);border-radius:7px;transition:width .4s}
+.ticket{background:var(--card);border-radius:28px;box-shadow:var(--sh);padding:26px 18px 20px;text-align:center;position:relative;overflow:hidden;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+.ticket::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:repeating-linear-gradient(90deg,var(--pri) 0 14px,var(--pri2) 14px 28px)}
+@keyframes pop{from{opacity:0;transform:scale(.9) rotate(-2deg)}}
+.ticket .src{display:inline-block;font-size:12.5px;font-weight:600;color:var(--muted);background:var(--soft);border-radius:999px;padding:2px 10px}
+.ticket .cue{font-size:38px;font-weight:700;line-height:1.25;margin:14px 0 6px;color:var(--pri);word-break:break-word}
+.ticket .ask{font-size:14px;color:var(--muted)}
+.ticket .ans{margin-top:16px;padding-top:14px;border-top:1.5px dashed var(--line);text-align:left;animation:fade .25s}
+.ans .z{font-size:22px;line-height:1.6}
+.z em,.bl .z em{font-style:normal;color:var(--red);font-weight:700}
+.ans .y{color:var(--py);font-size:15px;margin-top:2px}
+.ans .v{color:var(--muted);font-size:15px;margin-top:4px}
+.spk{float:right;width:44px;height:44px;border-radius:50%;background:var(--soft);font-size:20px;margin:0 0 6px 8px}
+.spk.say{box-shadow:0 0 0 2.5px var(--pri2)}
+.bacts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.bacts .btn{padding:14px 10px;font-size:16px}
+.btn.ok{background:var(--okS);color:var(--ok)} .btn.no{background:var(--ambS);color:var(--amb)}
+.btn.big{width:100%;margin-top:16px;padding:15px;font-size:17px;color:#fff;background:linear-gradient(135deg,var(--pri),var(--pri2));box-shadow:0 5px 0 #C64A2A}
+.btn.big:active{transform:translateY(3px);box-shadow:0 2px 0 #C64A2A}
+.blist{margin-top:18px}
+.blist summary{cursor:pointer;font-size:14px;color:var(--muted);font-weight:600;padding:8px 4px;list-style:none}
+.blist summary::-webkit-details-marker{display:none}
+.bgrp{font-size:13px;font-weight:700;color:var(--muted);margin:14px 4px 6px}
+.bl{display:flex;gap:10px;align-items:flex-start;background:var(--card);border-radius:16px;padding:10px 12px;box-shadow:var(--sh);margin-bottom:7px;cursor:pointer}
+.bl .c{flex:none;width:92px;font-size:13.5px;font-weight:700;color:var(--amb);padding-top:3px;word-break:break-word}
+.bl .c small{display:block;font-weight:500;color:var(--muted);font-size:11.5px}
+.bl .z{font-size:17px;line-height:1.5}
+.bl .y{font-size:13px;color:var(--py)} .bl .v{font-size:13.5px;color:var(--muted)}
+.bl.ok .c::after{content:" ✅";font-size:12px}
+.bl.say{box-shadow:0 0 0 2.5px var(--pri2),var(--sh)}
+.done{text-align:center;padding:30px 18px}
+.done .big{font-size:56px}
 @media (min-width:700px){ .bub .z{font-size:20px} .act{padding:20px 18px} }
 @media print{ html,body{min-height:0!important} #bm-nav,.top,.subj,.tg,.foot,.bm-fab{display:none!important} .bub,.diff,.er,.head{box-shadow:none;border:1px solid #ddd} }
 </style>
@@ -173,6 +217,7 @@ textarea.big{min-height:230px;font-family:"Noto Sans SC","Be Vietnam Pro",sans-s
 <script src="../trasua/lib/pinyin-pro.js"></script>
 <script src="khau-ngu-py.js?v=1"></script>
 <script src="data/khau-ngu.js?v=1"></script>
+<script src="data/boc-tham-np.js?v=1"></script>
 <div class="wrap">
   <div class="top">
     <a class="back" id="backBtn" href="./" aria-label="Quay lại">←</a>
@@ -366,11 +411,12 @@ function route(){
   stopSay(); window.scrollTo(0,0); $("#toast").classList.remove("on");
   var h=location.hash.replace(/^#/,""), back=$("#backBtn");
   dirty=false;
-  if(h==="mau"||h==="sua"||h==="xin"){ back.href="#"; }
+  if(h==="mau"||h==="sua"||h==="xin"||h==="boc"){ back.href="#"; }
   else if(h.indexOf("x/")===0){ back.href="#"; }
   else back.href="./";
   if(h==="mau") return formMau();
   if(h==="sua") return formSua();
+  if(h==="boc") return bocTham();
   if(h.indexOf("x/")===0){ var it=findItem(decodeURIComponent(h.slice(2))); if(it){ if(it.m!==tab) setTab(it.m); return it.k==="sua"?viewSua(it):viewMau(it); } }
   home();
 }
@@ -384,6 +430,7 @@ function home(){
   if(ex){ var d=daysTo(ex.date); if(d>=0) h+='<div class="exam">📅 '+esc(ex.name)+' <span class="cd">'+(d===0?'<b>Hôm nay</b>':'còn <b>'+d+'</b> ngày')+'</span></div>'; }
   h+='<div class="acts"><button class="act mau" data-go="mau"><div class="ic">💡</div><b>Bài mẫu</b><span>Chưa có ý / có ý tưởng</span></button>'+
      '<button class="act sua" data-go="sua"><div class="ic">✍️</div><b>Sửa bài</b><span>Gõ hoặc tải bài của mày</span></button></div>';
+  if(BOC.length) h+='<button class="bocBtn" data-go="boc"><div class="ic">🎲</div><div><b>Bốc thăm ngữ pháp</b><span>'+BOC.length+' điểm · đặt câu khi thi</span></div><span class="go">›</span></button>';
   var mine=items.filter(function(x){return !x.b}), bi=items.filter(function(x){return x.b});
   h+='<h3 class="sec">📂 Bài của mày</h3>'+(mine.length?'<div class="list">'+mine.map(row).join("")+'</div>':'<div class="empty">Chưa có bài nào. Bấm 💡 hoặc ✍️ ở trên nha.</div>');
   if(bi.length) h+='<h3 class="sec">⭐ Bài mẫu có sẵn</h3><div class="list">'+bi.map(row).join("")+'</div>';
@@ -440,6 +487,61 @@ function readFile(f){
   return f.arrayBuffer().then(function(b){ var t; try{ t=new TextDecoder("utf-8",{fatal:true}).decode(b); }catch(e){ try{ t=new TextDecoder("gb18030").decode(b); }catch(e2){ t=new TextDecoder().decode(b); } } return t.replace(/^\ufeff/,""); });
 }
 function normText(t){ return String(t||"").replace(/\r/g,"").replace(/\u00a0/g," ").replace(/^[ \t]+|[ \t]+$/gm,"").replace(/\n{3,}/g,"\n\n").trim(); }
+
+
+/* ================= 🎲 BỐC THĂM NGỮ PHÁP =================
+   Thi khẩu ngữ có phần bốc thăm 1 điểm ngữ pháp rồi đặt câu. Mỗi lá = 1 điểm + 1 câu mẫu (data/boc-tham-np.js).
+   Bộ bài xáo không lặp; "Chưa thuộc" → lá quay lại bộ, "Thuộc rồi" → bỏ ra. Lưu kn.boc (☁ đồng bộ). */
+var BOC=(function(){ var a=[]; (window.KN_BOC||[]).forEach(function(g){ g.L.forEach(function(l,li){ l.x.forEach(function(x,xi){
+  a.push({id:g.id+"."+li+"."+xi,g:g.id,gn:g.name,b:l.b,cue:x[0],zh:x[1],py:x[2],vi:x[3]}); }); }); }); return a; })();
+function bocMap(){ var m={}; BOC.forEach(function(x){ m[x.id]=x; }); return m; }
+function zhMark(z){ return esc(z).replace(/\[([^\]]*)\]/g,"<em>$1</em>"); }
+function zhPlain(z){ return String(z).replace(/[\[\]]/g,""); }
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function bocTham(){
+  head("🎲 Bốc thăm ngữ pháp","Bốc 1 điểm · tự đặt câu · xem câu mẫu");
+  var M=bocMap(), st=get("kn.boc",null)||{};
+  st.f=st.f||"all"; st.known=st.known||{};
+  function pool(){ return BOC.filter(function(x){ return st.f==="all"||x.g===st.f; }); }
+  function fresh(){ st.deck=shuffle(pool().filter(function(x){ return !st.known[x.id]; }).map(function(x){ return x.id; })); st.cur=st.deck.shift()||null; st.open=false; }
+  function sv(){ put("kn.boc",st); }
+  if(!Array.isArray(st.deck)||(st.cur&&!M[st.cur])) fresh();
+  st.deck=st.deck.filter(function(id){ return M[id]&&!st.known[id]; });
+  var groups=[{id:"all",name:"Tất cả"}].concat((window.KN_BOC||[]).map(function(g){ return {id:g.id,name:g.name}; }));
+  function draw(){
+    stopSay();
+    var P=pool(), nk=P.filter(function(x){ return st.known[x.id]; }).length, pct=P.length?Math.round(nk*100/P.length):0;
+    var h='<div class="chips" id="bf">'+groups.map(function(g){ return '<button class="chip'+(g.id===st.f?' on':'')+'" data-f="'+g.id+'">'+esc(g.name)+'</button>'; }).join("")+'</div>';
+    h+='<div class="bprog"><span>✅ Đã thuộc <b>'+nk+'</b>/'+P.length+'</span><span style="flex:1"></span>'+(nk?'<button class="btn sm ln" id="reset">↺ Làm lại</button>':'')+'</div>';
+    var x=st.cur&&M[st.cur];
+    if(!x){
+      h+='<div class="ticket done"><div class="big">🎉</div><b style="font-size:20px">Thuộc hết rồi!</b><div class="ask">Bấm ↺ Làm lại để bốc lại từ đầu</div><button class="btn big" id="again">🎲 Bốc lại từ đầu</button></div>';
+    } else {
+      h+='<div class="ticket"><span class="src">'+esc(x.gn)+(x.b?' · '+esc(x.b):'')+'</span><div class="cue zh">'+esc(x.cue)+'</div>';
+      if(!st.open) h+='<div class="ask">Tự nói 1 câu với điểm này 🗣️</div><button class="btn big" id="show">👀 Xem câu mẫu</button>';
+      else h+='<div class="ans"><button class="spk" id="spk" aria-label="Nghe">🔊</button><div class="z zh">'+zhMark(x.zh)+'</div><div class="y">'+esc(x.py)+'</div><div class="v">'+esc(x.vi)+'</div></div>'+
+        '<div class="bacts"><button class="btn no" id="no">😅 Chưa thuộc</button><button class="btn ok" id="yes">✅ Thuộc rồi</button></div>';
+      h+='</div>';
+    }
+    h+='<details class="blist" id="bl"'+(st.list?' open':'')+'><summary>📋 Xem cả danh sách '+P.length+' câu</summary>'+listHtml(P)+'</details>';
+    app.innerHTML=h;
+    $("#bf").onclick=function(e){ var b=e.target.closest("[data-f]"); if(!b||b.dataset.f===st.f) return; st.f=b.dataset.f; fresh(); sv(); draw(); };
+    var r=$("#reset"); if(r) r.onclick=function(){ P.forEach(function(x){ delete st.known[x.id]; }); fresh(); sv(); draw(); };
+    var ag=$("#again"); if(ag) ag.onclick=function(){ P.forEach(function(x){ delete st.known[x.id]; }); fresh(); sv(); draw(); };
+    var sh=$("#show"); if(sh) sh.onclick=function(){ st.open=true; sv(); draw(); };
+    var sp=$("#spk"); if(sp) sp.onclick=function(){ say(zhPlain(x.zh),sp); };
+    var no=$("#no"); if(no) no.onclick=function(){ var d=st.deck, at=Math.min(d.length,3+Math.floor(Math.random()*Math.max(1,d.length-2))); d.splice(at,0,x.id); next(); };
+    var yes=$("#yes"); if(yes) yes.onclick=function(){ st.known[x.id]=1; next(); };
+    var bl=$("#bl"); bl.addEventListener("toggle",function(){ st.list=bl.open; sv(); });
+    bl.onclick=function(e){ var it=e.target.closest(".bl[data-id]"); if(it){ var o=M[it.dataset.id]; say(zhPlain(o.zh),it); } };
+  }
+  function next(){ if(!st.deck.length) fresh(); st.cur=st.deck.shift()||null; st.open=false; sv(); draw(); window.scrollTo(0,0); }
+  function listHtml(P){ var h="", last="";
+    P.forEach(function(x){ var g=x.gn+(x.b?" · "+x.b:""); if(x.gn!==last){ h+='<div class="bgrp">'+esc(x.gn)+'</div>'; last=x.gn; }
+      h+='<div class="bl'+(st.known[x.id]?' ok':'')+'" data-id="'+x.id+'"><div class="c zh">'+esc(x.cue)+(x.b?'<small>'+esc(x.b)+'</small>':'')+'</div><div><div class="z zh">'+zhMark(x.zh)+'</div><div class="y">'+esc(x.py)+'</div><div class="v">'+esc(x.vi)+'</div></div></div>'; });
+    return h; }
+  sv(); draw();
+}
 
 /* ================= 💡 BÀI MẪU ================= */
 var LEN={d:[["Ngắn",12],["Vừa",16],["Dài",22]],p:[["Ngắn",180],["Vừa",260],["Dài",360]]};
