@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-12T22:39:46.954Z",
+ "updated": "2026-12-13T22:40:58.137Z",
  "channels": [
   {
    "key": "supersimple",
@@ -695,6 +695,11 @@
    "title": "Sesame Street",
    "videos": [
     {
+     "id": "HxFwI7oIj4w",
+     "t": "Elmo Songs with Friends! Ms. Rachel, Peppa Pig, Bounce Patrol & MORE 😊 | 90 Mins | Sesame Street",
+     "d": "1:32:35"
+    },
+    {
      "id": "Eq6RF6yATSs",
      "t": "Holiday Celebrations with Elmo and Friends 🎄🎁 🎆  | FOUR Sesame Street Full Episodes",
      "d": "2:12:14"
@@ -808,11 +813,6 @@
      "id": "RlR2KbdWVwY",
      "t": "Elmo's World: Sharing with Friends! 🌟 | 2 Hours | Sesame Street",
      "d": "1:52:27"
-    },
-    {
-     "id": "E6lZphlPfJ4",
-     "t": "Elmo and his Bug Friends! 🐛 🦋 🐝| FOUR Sesame Street Full Episodes",
-     "d": "2:11:49"
     }
    ]
   },
@@ -830,6 +830,11 @@
    "id": "UCPlwvN0w4qFSP1FllALB92w",
    "title": "Numberblocks",
    "videos": [
+    {
+     "id": "pwKf-RcIJ2o",
+     "t": "Number Quests for the Christmas Treasure | Learn to Count for Kids Compilation | Numberblocks",
+     "d": "1:18:02"
+    },
     {
      "id": "-Kot3ZNWhrs",
      "t": "Happy Hanukkah from the Numberblocks Mega Marathon! | 123 Learn to Count for Kids | Numberblocks",
@@ -944,11 +949,6 @@
      "id": "L58JFJ_r0O8",
      "t": "Patterns to Learn this Autumn | Learn to Count for Kids Compilation | Number Cartoon | Numberblocks",
      "d": "1:20:35"
-    },
-    {
-     "id": "gD70VpIrEIk",
-     "t": "Fireworks Maths and More! | Learn to Count for Kids Compilation | Number Cartoon | Numberblocks",
-     "d": "1:06:10"
     }
    ]
   },
