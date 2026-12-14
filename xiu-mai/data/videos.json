@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-13T22:40:58.137Z",
+ "updated": "2026-12-14T22:51:28.890Z",
  "channels": [
   {
    "key": "supersimple",
@@ -423,6 +423,11 @@
    "title": "Dream English Kids",
    "videos": [
     {
+     "id": "-QTemlGi_Ak",
+     "t": "Vocabulary Boost: Vehicles | Learn 20 Transport Words | Dream English Kids",
+     "d": "2:12"
+    },
+    {
      "id": "XjH2ZAUHe3I",
      "t": "Vocabulary Boost: Christmas | Learn 20 Christmas Words | Dream English Kids",
      "d": "2:12"
@@ -535,11 +540,6 @@
     {
      "id": "4TYi0oBM_YU",
      "t": "Letter B Phonics Song | Dream English Kids",
-     "d": "1:02"
-    },
-    {
-     "id": "i6VXi_jH-lk",
-     "t": "Letter A Phonics Song | Dream English Kids",
      "d": "1:02"
     }
    ]
@@ -967,6 +967,11 @@
    "title": "Hey Duggee Official",
    "videos": [
     {
+     "id": "IdEd2bEryRk",
+     "t": "Cosy Christmas Moments | 45+ Minutes | Hey Duggee",
+     "d": "44:04"
+    },
+    {
      "id": "IcDNmU5gNGk",
      "t": "December Adventures | Exploring the Snow with Duggee | Hey Duggee",
      "d": "46:25"
@@ -1080,11 +1085,6 @@
      "id": "aA4ViASnU1I",
      "t": "Summer Outdoors with the Squirrels 🌞 | Hey Duggee",
      "d": "25:34"
-    },
-    {
-     "id": "Rwp6h5r04DI",
-     "t": "Duggee's Most Popular Episodes Ever! | 60+ Minutes | Hey Duggee",
-     "d": "1:07:35"
     }
    ]
   },
