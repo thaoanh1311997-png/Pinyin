@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-14T22:51:28.890Z",
+ "updated": "2026-12-15T22:50:59.053Z",
  "channels": [
   {
    "key": "supersimple",
@@ -287,6 +287,11 @@
    "title": "Dave and Ava - Nursery Rhymes and Baby Songs",
    "videos": [
     {
+     "id": "5vnbtDn6pNI",
+     "t": "🎁 Opposites for Kids | Christmas Time | Dave and Ava Nursery Rhymes and Christmas Songs 🎁",
+     "d": "5:00"
+    },
+    {
      "id": "UkyFXf48bv4",
      "t": "🎄 Twelve Days of Christmas | Dave and Ava Nursery Rhymes and Christmas Songs 🎄",
      "d": "37:12"
@@ -400,11 +405,6 @@
      "id": "04RdSVg8d50",
      "t": "😻 Little Kittens  | Dave and Ava Nursery Rhymes | Alphabet Train | Baby Rhymes and Kids Songs 😻",
      "d": "39:14"
-    },
-    {
-     "id": "SNAEwxIwjt4",
-     "t": "🤩 New Opposites for Kids | Nursery Rhymes and Baby Songs | Dave and Ava 🤩",
-     "d": "4:39"
     }
    ]
   },
