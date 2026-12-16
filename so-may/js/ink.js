@@ -44,7 +44,7 @@ const PENS2 = {
 };
 /* v3 (2026-12-16, "chưa mượt như GoodNotes"): làm mượt vị trí điểm 2 chiều (không gây trễ như streamline) rồi mới dựng nét */
 const PENS3 = {
-  pen: { thinning: 0.56, smoothing: 0.66, streamline: 0.32 },
+  pen: { thinning: 0.46, smoothing: 0.7, streamline: 0.32, taper: 0 },
   ball: { thinning: 0.24, smoothing: 0.66, streamline: 0.32 },
   brush: { thinning: 0.8, smoothing: 0.66, streamline: 0.34 }
 };
@@ -65,16 +65,30 @@ function smoothXY(pts) { // lọc Gauss 5 điểm, 2 lượt; giữ nguyên đi�
     for (let i = 0; i < n; i++) { let s = 0, w = 0; for (let k = -2; k <= 2; k++) { const j = i + k; if (j < 0 || j >= n) continue; s += pr[j] * GK[k + 2]; w += GK[k + 2]; } pts[i][2] = s / w; }
   }
 }
+/** lấy lại điểm cách đều theo chiều dài nét: bỏ cụm điểm dày + rung nhỏ làm mép nét răng cưa */
+function resample(pts, step) {
+  const n = pts.length; if (n < 3) return pts;
+  const out = [pts[0]]; let acc = 0;
+  for (let i = 1; i < n; i++) {
+    const a = pts[i - 1], b = pts[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!d) continue;
+    let t0 = 0;
+    while (acc + d * (1 - t0) >= step) { const t = t0 + (step - acc) / d; out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); t0 = t; acc = 0; }
+    acc += d * (1 - t0);
+  }
+  const L = pts[n - 1], o = out[out.length - 1]; if (Math.hypot(L[0] - o[0], L[1] - o[1]) > step * 0.3) out.push(L); else out[out.length - 1] = L;
+  return out;
+}
 function outline(it) {
   const P = it.P, pts = [], v2 = it.v >= 2, v3 = it.v === 3;
   for (let i = 0; i < P.length; i += 3) pts.push([P[i], P[i + 1], P[i + 2]]);
   if (!it.sp) smoothPressure(pts, v2, v3);
   if (v3) smoothXY(pts);
+  const src = v3 ? resample(pts, Math.max(0.5, it.w * 0.3)) : pts;
   const o = Object.assign({}, PENS[it.k] || PENS.ball, v3 ? PENS3[it.k] || PENS3.ball : v2 ? PENS2[it.k] || PENS2.ball : null);
-  return getStroke(pts, {
+  return getStroke(src, {
     size: it.w * (it.k === 'brush' ? 1.6 : it.k === 'pen' ? 1.25 : 1), thinning: it.th != null ? it.th : o.thinning, smoothing: o.smoothing, streamline: o.streamline,
     simulatePressure: !!it.sp, last: it.live ? false : true,
-    start: { taper: it.w * 6 * (it.tp != null ? it.tp : o.taper), cap: true }, end: { taper: it.w * 9 * (it.tp != null ? it.tp : o.taper), cap: true }
+    start: { taper: it.w * (v3 ? 3 : 6) * (it.tp != null ? it.tp : o.taper), cap: true }, end: { taper: it.w * (v3 ? 5 : 9) * (it.tp != null ? it.tp : o.taper), cap: true }
   });
 }
 /** lực nhấn bút: bỏ số 0 / nhiễu (Safari gửi 0 ở sự kiện gộp) rồi làm mượt 2 chiều để nét không bị lốm đốm */
