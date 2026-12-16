@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08T22:33:40.958Z",
+ "updated": "2026-12-15T22:50:59.053Z",
  "channels": [
   {
    "key": "supersimple",
@@ -287,6 +287,21 @@
    "title": "Dave and Ava - Nursery Rhymes and Baby Songs",
    "videos": [
     {
+     "id": "5vnbtDn6pNI",
+     "t": "🎁 Opposites for Kids | Christmas Time | Dave and Ava Nursery Rhymes and Christmas Songs 🎁",
+     "d": "5:00"
+    },
+    {
+     "id": "UkyFXf48bv4",
+     "t": "🎄 Twelve Days of Christmas | Dave and Ava Nursery Rhymes and Christmas Songs 🎄",
+     "d": "37:12"
+    },
+    {
+     "id": "sL2pMOZlNMU",
+     "t": "🤩 Opposites for Kids | Dave and Ava Nursery Rhymes and Christmas Songs 🤩",
+     "d": "3:58"
+    },
+    {
      "id": "Lupkzw6x0Ew",
      "t": "🎅 SANTA Christmas Songs | Winter Fun | Dave and Ava Nursery Rhymes and Baby Songs🎅",
      "d": "33:56"
@@ -390,21 +405,6 @@
      "id": "04RdSVg8d50",
      "t": "😻 Little Kittens  | Dave and Ava Nursery Rhymes | Alphabet Train | Baby Rhymes and Kids Songs 😻",
      "d": "39:14"
-    },
-    {
-     "id": "SNAEwxIwjt4",
-     "t": "🤩 New Opposites for Kids | Nursery Rhymes and Baby Songs | Dave and Ava 🤩",
-     "d": "4:39"
-    },
-    {
-     "id": "XlSfMyYOnK4",
-     "t": "🎶 Happy Birthday Song Dave and Ava Nursery Rhymes | Humpty Dumpty | Baby Rhymes and Kids Songs 🎶",
-     "d": "30:51"
-    },
-    {
-     "id": "QZP5xvri3vk",
-     "t": "💕  New Opposites for Kids | Nursery Rhymes  and Baby Songs | Dave and Ava 💕",
-     "d": "3:44"
     }
    ]
   },
@@ -422,6 +422,11 @@
    "id": "UC6LKuH7RPkvRmzS9-8URtqA",
    "title": "Dream English Kids",
    "videos": [
+    {
+     "id": "-QTemlGi_Ak",
+     "t": "Vocabulary Boost: Vehicles | Learn 20 Transport Words | Dream English Kids",
+     "d": "2:12"
+    },
     {
      "id": "XjH2ZAUHe3I",
      "t": "Vocabulary Boost: Christmas | Learn 20 Christmas Words | Dream English Kids",
@@ -535,11 +540,6 @@
     {
      "id": "4TYi0oBM_YU",
      "t": "Letter B Phonics Song | Dream English Kids",
-     "d": "1:02"
-    },
-    {
-     "id": "i6VXi_jH-lk",
-     "t": "Letter A Phonics Song | Dream English Kids",
      "d": "1:02"
     }
    ]
@@ -695,6 +695,21 @@
    "title": "Sesame Street",
    "videos": [
     {
+     "id": "HxFwI7oIj4w",
+     "t": "Elmo Songs with Friends! Ms. Rachel, Peppa Pig, Bounce Patrol & MORE 😊 | 90 Mins | Sesame Street",
+     "d": "1:32:35"
+    },
+    {
+     "id": "Eq6RF6yATSs",
+     "t": "Holiday Celebrations with Elmo and Friends 🎄🎁 🎆  | FOUR Sesame Street Full Episodes",
+     "d": "2:12:14"
+    },
+    {
+     "id": "6mb38thJZtY",
+     "t": "Grover's Super Suitycase 👕 🦺 💼 | Sesame Street Full Episode",
+     "d": "26:44"
+    },
+    {
      "id": "sWmoI02HvTY",
      "t": "NEW Christmas Songs with Elmo & Friends 🎄 ☃️ 🎁 | 1 HOUR | Sesame Street",
      "d": "58:42"
@@ -798,21 +813,6 @@
      "id": "RlR2KbdWVwY",
      "t": "Elmo's World: Sharing with Friends! 🌟 | 2 Hours | Sesame Street",
      "d": "1:52:27"
-    },
-    {
-     "id": "E6lZphlPfJ4",
-     "t": "Elmo and his Bug Friends! 🐛 🦋 🐝| FOUR Sesame Street Full Episodes",
-     "d": "2:11:49"
-    },
-    {
-     "id": "LfJpqzOOPUY",
-     "t": "Pumpkin Songs with Elmo & Friends! 🎃 🎃 | 20 Mins | Sesame Street",
-     "d": "20:56"
-    },
-    {
-     "id": "L_Few-yESmo",
-     "t": "Halloween Costume Ideas with Elmo, Cookie Monster, and Abby! 👻 🦇  | 50 Mins | Sesame Street",
-     "d": "50:45"
     }
    ]
   },
@@ -830,6 +830,26 @@
    "id": "UCPlwvN0w4qFSP1FllALB92w",
    "title": "Numberblocks",
    "videos": [
+    {
+     "id": "pwKf-RcIJ2o",
+     "t": "Number Quests for the Christmas Treasure | Learn to Count for Kids Compilation | Numberblocks",
+     "d": "1:18:02"
+    },
+    {
+     "id": "-Kot3ZNWhrs",
+     "t": "Happy Hanukkah from the Numberblocks Mega Marathon! | 123 Learn to Count for Kids | Numberblocks",
+     "d": "1:20:33"
+    },
+    {
+     "id": "VMZ4r0Zr1O0",
+     "t": "How to Count to 50 for Kids | Learn to Count for Kids Compilation | Number Cartoon | Numberblocks",
+     "d": "1:20:26"
+    },
+    {
+     "id": "rOJbwjubQOk",
+     "t": "The Numberblocks Mini Movie Marathon | Learn to Count for Kids | Number Cartoon | Numberblocks",
+     "d": "1:52:35"
+    },
     {
      "id": "6gX1p2ayT4c",
      "t": "The Amazing Nine Enders - What Comes Next? | Learn to Count for Kids | Number Cartoon | Numberblocks",
@@ -929,26 +949,6 @@
      "id": "L58JFJ_r0O8",
      "t": "Patterns to Learn this Autumn | Learn to Count for Kids Compilation | Number Cartoon | Numberblocks",
      "d": "1:20:35"
-    },
-    {
-     "id": "gD70VpIrEIk",
-     "t": "Fireworks Maths and More! | Learn to Count for Kids Compilation | Number Cartoon | Numberblocks",
-     "d": "1:06:10"
-    },
-    {
-     "id": "f5N4dpyzXfk",
-     "t": "Cold Weather Counting for Kids | Learn to Count for Kids Compilation | Number Cartoon | Numberblocks",
-     "d": "58:11"
-    },
-    {
-     "id": "kRMZhfGCnlo",
-     "t": "The Octonaughty Halloween Takeover! | Halloween Math for Kids Compilation | Numberblocks",
-     "d": "1:29:42"
-    },
-    {
-     "id": "wZFiRar-_sg",
-     "t": "The Great Halloween Circus | Halloween Math for Kids Compilation | Numberblocks",
-     "d": "1:02:47"
     }
    ]
   },
@@ -966,6 +966,11 @@
    "id": "UCj_mFUb-47d9QNiJ5556LjQ",
    "title": "Hey Duggee Official",
    "videos": [
+    {
+     "id": "IdEd2bEryRk",
+     "t": "Cosy Christmas Moments | 45+ Minutes | Hey Duggee",
+     "d": "44:04"
+    },
     {
      "id": "IcDNmU5gNGk",
      "t": "December Adventures | Exploring the Snow with Duggee | Hey Duggee",
@@ -1080,11 +1085,6 @@
      "id": "aA4ViASnU1I",
      "t": "Summer Outdoors with the Squirrels 🌞 | Hey Duggee",
      "d": "25:34"
-    },
-    {
-     "id": "Rwp6h5r04DI",
-     "t": "Duggee's Most Popular Episodes Ever! | 60+ Minutes | Hey Duggee",
-     "d": "1:07:35"
     }
    ]
   },
@@ -1102,6 +1102,16 @@
    "id": "UCdknlZNiH-2VWrvjXkx9dJA",
    "title": "Pocoyo English - Official Channel",
    "videos": [
+    {
+     "id": "zNCZhE8KBL4",
+     "t": "🎢 Pocoyo's CRAZY Rollercoaster! Pato DO NOT Drop the PHONE! | Pocoyo English | Cartoons for Kids",
+     "d": "6:09"
+    },
+    {
+     "id": "WhiTRUOh0tg",
+     "t": "🏓 The KING of PING-PONG! Pocoyo's Big Game Day Challenge | Pocoyo English | Cartoons for Kids",
+     "d": "45:31"
+    },
     {
      "id": "bDhmuUED01o",
      "t": "🎁 Pocoyo’s AWESOME Christmas Surprise! Let's SHARE Presents! | Pocoyo English | Cartoons for Kids",
@@ -1211,16 +1221,6 @@
      "id": "Jm1BKfno-4U",
      "t": "🎃 Pocoyo the ZOMBIE! Pocoyo's Spooky Stories | POCOYO ENGLISH | Halloween Cartoons for Kids",
      "d": "19:29"
-    },
-    {
-     "id": "GLGF4gCR988",
-     "t": "😱 Can Pocoyo ESCAPE the MONSTER? How Scary! | Season 5 | POCOYO ENGLISH | Cartoons for Kids",
-     "d": "12:13"
-    },
-    {
-     "id": "Mm-mq5lxuC8",
-     "t": "✨ Pocoyo's Magic Mirror! Pato meets his TWIN?! | Season 5 | POCOYO ENGLISH | Cartoons for Kids",
-     "d": "33:50"
     }
    ]
   },

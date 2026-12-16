@@ -233,7 +233,7 @@ $('#sheetBody').addEventListener('click', function (e) {
   b = e.target.closest('[data-save]'); if (b) { var w2 = $('.wd-h .big').textContent; var on = toggleSave(w2); b.className = 'btn sm ' + (on ? 'pink' : 'ghost'); b.textContent = on ? '★ Đã lưu' : '☆ Lưu vào sổ tay'; toast(on ? 'Đã thêm vào sổ tay ⭐' : 'Đã bỏ khỏi sổ tay'); }
 });
 document.addEventListener('click', function (e) {
-  var w = e.target.closest('.w[data-w]'); if (w) { showWord(w.dataset.w, w); }
+  var w = e.target.closest('.w[data-w],.xw[data-w]'); if (w) { showWord(w.dataset.w, w); }
 });
 
 /* ---------------- translation ---------------- */
@@ -626,6 +626,7 @@ function normGroups(arr) {
 }
 function pickPart(lv, p, random) {
   var groups = normGroups(window.HSKB[lv][p.p]);
+  var xi = 0; groups.forEach(function (g) { g.qs.forEach(function (q) { q.xi = xi++; }); });
   var total = groups.reduce(function (a, g) { return a + g.qs.length; }, 0);
   if (random || total > p.n) {
     // keep fixed-letter groups intact in order; shuffle singles/passages
@@ -702,8 +703,8 @@ function drawRoom(scrollToNo) {
     '<div class="stabs">' + EX.secs.map(function (s, i) { var c = 0, t = 0; s.parts.forEach(function (p) { p.groups.forEach(function (g) { g.qs.forEach(function (q) { t++; if (answered(q)) c++; }); }); }); return '<button data-sec="' + i + '" class="' + (i === EX.cur[0] ? 'on' : '') + '">' + s.name + ' · ' + SECVI[s.name] + '<small>' + c + '/' + t + '</small></button>'; }).join('') + '</div>' +
     '<div class="pbar"><i style="width:' + Math.round(nDone * 100 / EX.total) + '%"></i></div></div>';
   html += '<div class="ins"><div class="t1">' + sec.name + ' · 第' + '一二三四五'[part.idx] + '部分 · ' + PT[part.t][0] + '</div><div class="t2">' + PT[part.t][1] + (sec.name === LIS ? (EX.mode === 'real' ? ' · mỗi bài nghe được phát tối đa ' + st.plays + ' lần' : ' · bấm ▶ để nghe') : '') + '</div></div>';
-  html += part.groups.map(function (g, gi) { return groupHTML(part, g, gi, showPy, false); }).join('');
-  APP.innerHTML = html;
+  html += part.groups.map(function (g, gi) { return '<div class="grp">' + groupHTML(part, g, gi, showPy, false) + '</div>'; }).join('');
+  APP.innerHTML = html; setStickTop();
   // nav
   var nav = $('#enav'); if (!nav) { nav = document.createElement('div'); nav.className = 'enav'; nav.id = 'enav'; document.body.appendChild(nav); }
   var first = EX.cur[0] === 0 && EX.cur[1] === 0; var flat = []; EX.secs.forEach(function (s, si) { s.parts.forEach(function (p, pi) { flat.push([si, pi]); }); });
@@ -738,24 +739,89 @@ function verdict(q, part) {
   if (r == null) return '';
   return '<div class="verdict ' + (r >= 1 ? 'ok' : 'bad') + '">' + (r >= 1 ? '✅ Đúng' : '❌ Sai') + '</div>';
 }
+/* ----- giải thích đáp án + từ vựng ----- */
+var XP = {};
+function loadX(lv) {
+  if (window.HSKX && window.HSKX[lv]) return Promise.resolve();
+  if (XP[lv]) return XP[lv];
+  XP[lv] = new Promise(function (res) { var s = document.createElement('script'); s.src = 'data/hskx' + lv + '.js?v=20261211'; s.onload = res; s.onerror = function () { XP[lv] = null; res(); }; document.head.appendChild(s); });
+  return XP[lv];
+}
+function qSig(q) { return JSON.stringify([q.a, q.s, q.w, q.q, q.st, q.o, q.k, q.e, q.p]); }
+function xOf(q, part) {
+  var arr = window.HSKX && window.HSKX[EX.lv] && window.HSKX[EX.lv][part.p]; if (!arr) return null;
+  var i = q.xi;
+  if (i == null) { // bài thi cũ lưu trước khi có giải thích: dò theo nội dung, chỉ nhận khi khớp duy nhất
+    var sig = qSig(q), n = 0, hit = []; normGroups(window.HSKB[EX.lv][part.p]).forEach(function (g) { g.qs.forEach(function (b) { if (qSig(b) === sig) hit.push(n); n++; }); });
+    if (hit.length !== 1) return null; i = hit[0];
+  }
+  var s = arr[i]; if (!s) return null; var k = s.indexOf('|');
+  return { vi: s.slice(0, k), why: s.slice(k + 1) };
+}
+var XSTOP = new Set(Array.from('的了着过地得吗呢吧啊呀哦嘛是在有不没和很也都就还又才我你他她它们这那哪个一二三四五六七八九十两几么什怎会要说只长行重好为种便少差空数发当调倒相间中看教乐觉干正背家对把被让给从到上下里外样点张王李周林刘陈赵段者之于与而则因并或既据如某自使卡号次起出成第'));
+function vocabOf(texts) {
+  if (!VMAP) return [];
+  var out = [], seen = {};
+  texts.forEach(function (t) {
+    if (!t) return; t = Array.isArray(t) ? t.join('') : String(t);
+    t.split(/\n/).forEach(function (line) {
+      line = line.replace(/^(男|女|问|A|B)：/, '');
+      var py = pyAll(line), k = 0;
+      segment(line).forEach(function (w) {
+        var n = Array.from(w).length, k0 = k; k += n;
+        if (!isCJK(w[0])) return;
+        var parts = VMAP.has(w) || n === 1 ? [w] : bmm(w), o = k0;
+        parts.forEach(function (x) {
+          var xn = Array.from(x).length, ctx = py.slice(o, o + xn).map(function (c) { return c.pinyin; }).join(''); o += xn;
+          if (seen[x]) return; var v = VMAP.get(x); if (!v) return;
+          if (xn === 1 && (n > 1 || XSTOP.has(x) || v.p.toLowerCase() !== ctx.toLowerCase())) return; // chữ đơn: chỉ nhận khi đứng riêng và đúng âm đọc trong câu (tránh nghĩa sai khi bị tách khỏi từ ghép)
+          seen[x] = 1; out.push(v);
+        });
+      });
+    });
+  });
+  return out;
+}
+function shortMean(m) { return String(m || '').split(/[;；]/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 3).join('; '); }
+function xVocabList(ws) { return '<div class="xv">' + ws.map(function (v) { return '<button class="xw" data-w="' + esc(v.w) + '"><b>' + esc(v.w) + '</b><i>' + esc(v.p) + '</i><span>' + esc(shortMean(v.m)) + '</span></button>'; }).join('') + '</div>'; }
+function zhSpan(s) { return esc(s).replace(/[㐀-鿿“”《》（）【】，。！？：；、…—]+/g, function (m) { return '<span class="zh">' + m + '</span>'; }); }
+function explainHTML(q, part, g) {
+  var t = part.t, st = g.st || {}, x = xOf(q, part);
+  var tx = [q.a, q.s, q.w, q.q, q.st, q.p];
+  if (q.o && t !== 'p3') tx = tx.concat(q.o);
+  if (Array.isArray(q.k)) tx.push(q.k[0]);
+  if (st.opts) { tx.push(st.opts[q.k]); var a = EX.ans[q.no]; if (a != null && a !== q.k) tx.push(st.opts[a]); }
+  var ws = vocabOf(tx);
+  if (!x && !ws.length) return '';
+  var r = grade(q, part), wrong = r != null && r < 1, self = t === 'pic' || t === 'essay' || t === 'sum';
+  var inner = x ? '<div class="x-vi">' + zhSpan(x.vi) + '</div><div class="x-why">' + zhSpan(x.why) + '</div>' : '';
+  if (ws.length) inner += '<details class="xvd"' + (x ? '' : ' open') + '><summary>📚 Từ vựng <small>(' + ws.length + ')</small></summary>' + xVocabList(ws) + '</details>';
+  return '<details class="xpl' + (wrong ? ' bad' : '') + '"' + (wrong ? ' open' : '') + '><summary>' + (wrong ? '💡 Vì sao sai?' : self ? '💡 Gợi ý bài viết' : '💡 Giải thích') + '</summary>' + inner + '</details>';
+}
+function setStickTop() {
+  var h = $('.ehead') || $('.top');
+  document.documentElement.style.setProperty('--eh', (h ? Math.round(h.getBoundingClientRect().height) : 0) + 'px');
+}
+window.addEventListener('resize', function () { if (/^#\/(room|result)/.test(location.hash)) setStickTop(); });
 function groupHTML(part, g, gi, showPy, review) {
   var t = part.t; var st = g.st; var h = '';
   var isL = part.sec === LIS; var A = EX.ans;
   var gkey = part.p + '-' + gi;
   var listenScript = function (s) { return review || (EX.mode === 'prac' && EX.showScript && EX.showScript[s]) ? '<div class="script">' + wordsInline(s) + '</div>' : ''; };
   // group stimulus
-  if (t === 'pm') h += '<div class="picbank">' + st.pics.map(function (e, i) { return '<div>' + e + '<b>' + LETTERS[i] + '</b></div>'; }).join('') + '</div>';
-  if (t === 'match' || t === 'fill') h += '<div class="optbank' + (t === 'fill' ? ' words' : '') + '">' + st.opts.map(function (o, i) { return '<div><b>' + LETTERS[i] + '</b><span>' + zhHTML(o, showPy) + '</span></div>'; }).join('') + '</div>';
+  if (t === 'pm') h += '<div class="picbank stick">' + st.pics.map(function (e, i) { return '<div>' + e + '<b>' + LETTERS[i] + '</b></div>'; }).join('') + '</div>';
+  if (t === 'match' || t === 'fill') h += '<div class="optbank stick' + (t === 'fill' ? ' words' : '') + '">' + st.opts.map(function (o, i) { return '<div><b>' + LETTERS[i] + '</b><span>' + zhHTML(o, showPy) + '</span></div>'; }).join('') + '</div>';
   if (t === 'cloze' || t === 'ins') {
     var nos = g.qs.map(function (q) { return q.no; });
     var txt = esc(st.s).replace(/\((\d)\)/g, function (m, d) { var no = nos[+d - 1]; return no ? '<b style="color:var(--pink)">（' + no + '）</b>' : '____'; });
     h += '<div class="q"><div class="zt passage">' + txt + '</div></div>';
-    if (t === 'ins') h += '<div class="optbank">' + st.opts.map(function (o, i) { return '<div><b>' + LETTERS[i] + '</b><span>' + zhHTML(o, showPy) + '</span></div>'; }).join('') + '</div>';
+    if (t === 'ins') h += '<div class="optbank stick">' + st.opts.map(function (o, i) { return '<div><b>' + LETTERS[i] + '</b><span>' + zhHTML(o, showPy) + '</span></div>'; }).join('') + '</div>';
   }
   if (t === 'mc' && g.qs.length > 1 && (st.a || st.s)) {
     if (st.a) { var sc = st.a + '\n' + g.qs.map(function (q) { return '问：' + q.q; }).join('\n'); h += '<div class="q"><div class="qh"><span class="qn" style="width:auto">' + g.qs[0].no + '–' + g.qs[g.qs.length - 1].no + '</span>' + playBtn(gkey, sc) + (EX.mode === 'prac' && !review ? '<button class="btn sm ghost" data-script-show="' + esc(st.a) + '">📄 Xem lời</button>' : '') + '</div>' + listenScript(st.a) + '</div>'; }
     else h += '<div class="q"><div class="qh"><span class="qn" style="width:auto">' + g.qs[0].no + '–' + g.qs[g.qs.length - 1].no + '</span><span class="muted small" style="font-weight:800">Đọc đoạn văn, trả lời các câu hỏi</span></div><div class="zt passage">' + zhHTML(st.s, showPy) + '</div></div>';
   }
+  if (review && (st.s || st.a)) { var gw = vocabOf([st.s, st.a]); if (gw.length) h += '<details class="xpl xg"><summary>📚 Từ vựng trong bài <small>(' + gw.length + ')</small></summary>' + xVocabList(gw) + '</details>'; }
   g.qs.forEach(function (q, qi) {
     var no = q.no; var a = A[no]; var key = part.p + '-' + gi + '-' + qi;
     var body = '';
@@ -819,6 +885,7 @@ function groupHTML(part, g, gi, showPy, review) {
       }
     }
     if (review && part.t !== 'pic' && part.t !== 'essay' && part.t !== 'sum') body += verdict(q, part);
+    if (review) body += explainHTML(q, part, g);
     h += '<div class="q" id="q' + no + '">' + head + body + '</div>';
   });
   return h;
@@ -933,7 +1000,10 @@ function finishExam() {
 routes.result = function () {
   if (!EX || !EX.done) EX = LS.get('last', null);
   if (!EX) { go('#/exam'); return; }
-  drawResult();
+  if (window.HSKX && window.HSKX[EX.lv] && VMAP) { drawResult(); return; }
+  APP.innerHTML = top('<span>Kết quả</span>', '#/exam') + '<div class="empty">Đang chấm bài… ⏳</div>';
+  var rt = RT; var lvX = EX.lv;
+  Promise.all([loadVocab(), loadX(lvX)]).then(function () { if (rt === RT && EX && EX.lv === lvX) drawResult(); });
 };
 function drawResult(onlyWrong) {
   EX.onlyWrong = onlyWrong;
@@ -945,7 +1015,7 @@ function drawResult(onlyWrong) {
     '<div class="res-top ' + (pass ? 'pass' : 'fail') + '"><div style="font-weight:900;opacity:.9">' + (EX.part ? 'Luyện ' + EX.part : EX.mode === 'real' ? 'Thi thật · ' + fmtTime(EX.used) : 'Luyện tập') + '</div><div class="sc">' + sc.total + '<small>/' + max + '</small></div><div class="stamp">' + (pass ? '🎉 ĐẠT' : '💪 CHƯA ĐẠT') + '</div><div style="font-weight:800;margin-top:8px;font-size:13.5px">Điểm đạt: ' + passMark + (EX.ver === '3.0' && !partMode ? ' (tạm tính)' : '') + (pending ? ' · còn phần Viết chờ bạn tự chấm ⬇️' : '') + '</div></div>' +
     '<div class="card">' + sc.secs.map(function (s) { return '<div class="sbar"><div class="l"><span>' + s.name + ' · ' + SECVI[s.name] + '</span><span>' + s.score + '/100' + (s.pending ? ' ⏳' : '') + '</span></div><div class="t"><i style="width:' + s.score + '%"></i></div></div>'; }).join('') + '</div>' +
     '<div class="row" style="margin-bottom:10px;gap:8px"><button class="btn sm ' + (onlyWrong ? 'ghost' : '') + '" id="rAll">Xem tất cả</button><button class="btn sm ' + (onlyWrong ? '' : 'ghost') + '" id="rWrong">Chỉ câu sai</button><span class="grow"></span><button class="btn sm grape" id="rAgain">↻ Làm đề mới</button></div>' +
-    '<div class="note" style="margin-top:0">👆 Chạm vào chữ trong lời thoại để tra nghĩa. Bấm ▶ để nghe lại.</div>';
+    '<div class="note" style="margin-top:0">💡 Câu sai có lời giải thích ngay bên dưới, kèm 📚 nghĩa từ vựng. Chạm vào chữ để tra thêm, bấm ▶ để nghe lại.</div>';
   EX.secs.forEach(function (s) {
     var part0 = true;
     s.parts.forEach(function (p) {
@@ -954,13 +1024,13 @@ function drawResult(onlyWrong) {
           var anyWrong = g.qs.some(function (q) { var r = grade(q, p); return r !== null && r < 1; });
           if (!anyWrong) return '';
         }
-        return groupHTML(p, g, gi, showPy, true);
+        return '<div class="grp">' + groupHTML(p, g, gi, showPy, true) + '</div>';
       }).join('');
       if (!groupsH) return;
       html += '<div class="sec-t">' + (part0 ? s.name + ' · ' : '') + PT[p.t][1] + '</div>' + groupsH; part0 = false;
     });
   });
-  APP.innerHTML = html;
+  APP.innerHTML = html; setStickTop();
   bindQs(APP);
   $('#rAll').onclick = function () { drawResult(false); };
   $('#rWrong').onclick = function () { drawResult(true); };
@@ -1360,7 +1430,7 @@ routes.play = function (id, step) {
   };
 };
 
-window.TS_DEBUG = { ex: function () { return EX; }, save: saveEx, draw: function () { drawRoom(); }, news: loadNews, seg: function (t) { return segment(t); }, vm: function () { return VMAP; } };
+window.TS_DEBUG = { ex: function () { return EX; }, save: saveEx, draw: function () { drawRoom(); }, news: loadNews, seg: function (t) { return segment(t); }, vm: function () { return VMAP; }, start: startExam, all: allQs, finish: finishExam, grade: grade, xOf: xOf, vocabOf: vocabOf };
 render();
 // warm up vocab in background (news levels, word lookups)
 setTimeout(loadVocab, 300);

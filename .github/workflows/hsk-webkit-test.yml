@@ -1,0 +1,22 @@
+name: Kiểm tra Phòng thi HSK trên WebKit (Safari)
+on:
+  workflow_dispatch:
+  push:
+    branches: [hsk-webkit-test]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - run: npm i --no-save playwright && npx playwright install --with-deps webkit
+      - name: Run
+        run: |
+          (python3 -m http.server 8765 >/dev/null 2>&1 &)
+          sleep 2
+          node tools/hsk-test/webkit-hsk.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: report, path: "hsk-report.txt\nshots/"}
