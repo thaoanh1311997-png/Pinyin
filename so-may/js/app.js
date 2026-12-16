@@ -453,9 +453,11 @@ function hocParts(doc) {
 // sổ học gửi từ app Bánh Mì (màn hình chính) qua ☁: mở app Sổ Mây là tạo
 let hocBusy = false;
 async function checkHocQ() {
-  if (hocBusy || ED.isOpen()) return;
+  if (hocBusy) return;
   let q = null; try { q = JSON.parse(localStorage.getItem('sm.hocq') || 'null'); } catch (e) {}
   if (!q) return;
+  // đang mở một sổ khác (app nhớ sổ lần trước): lưu sổ đó rồi vẫn hiện bảng tạo sổ học
+  if (ED.isOpen()) { try { await ED.flush(); } catch (e) {} }
   localStorage.removeItem('sm.hocq');
   if (!q.at || Date.now() - q.at > 3 * 864e5) return;
   hocBusy = true; try { await hocFromOnThi(q); } finally { hocBusy = false; }
