@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-15T22:50:59.053Z",
+ "updated": "2026-12-16T22:14:57.236Z",
  "channels": [
   {
    "key": "supersimple",
@@ -695,6 +695,11 @@
    "title": "Sesame Street",
    "videos": [
     {
+     "id": "hbn_W5AL1Dw",
+     "t": "Winter Car Race with Elmo, Abby, & Cookie Monster 🏎️ ❄️  | Sesame Street Racers",
+     "d": "2:35"
+    },
+    {
      "id": "HxFwI7oIj4w",
      "t": "Elmo Songs with Friends! Ms. Rachel, Peppa Pig, Bounce Patrol & MORE 😊 | 90 Mins | Sesame Street",
      "d": "1:32:35"
@@ -808,11 +813,6 @@
      "id": "qMgts5PPTns",
      "t": "Mecha Builders' Halloween Adventure 🎃 | 45 Mins | Sesame Street Full Episodes",
      "d": "45:27"
-    },
-    {
-     "id": "RlR2KbdWVwY",
-     "t": "Elmo's World: Sharing with Friends! 🌟 | 2 Hours | Sesame Street",
-     "d": "1:52:27"
     }
    ]
   },
@@ -1103,6 +1103,11 @@
    "title": "Pocoyo English - Official Channel",
    "videos": [
     {
+     "id": "_yzY022VgwY",
+     "t": "🎁 Is the PATO DOLL on Pocoyo's Santa's List? Christmas Toy List | Pocoyo English | Cartoons for Kids",
+     "d": "1:04:12"
+    },
+    {
      "id": "zNCZhE8KBL4",
      "t": "🎢 Pocoyo's CRAZY Rollercoaster! Pato DO NOT Drop the PHONE! | Pocoyo English | Cartoons for Kids",
      "d": "6:09"
@@ -1216,11 +1221,6 @@
      "id": "pHyCG8--rcg",
      "t": "🎸 Pocoyo the ROCKSTAR! 🤘 Can Pato Become a Star Too? | POCOYO TV ENGLISH | Musical Cartoons for Kids",
      "d": "48:36"
-    },
-    {
-     "id": "Jm1BKfno-4U",
-     "t": "🎃 Pocoyo the ZOMBIE! Pocoyo's Spooky Stories | POCOYO ENGLISH | Halloween Cartoons for Kids",
-     "d": "19:29"
     }
    ]
   },
