@@ -507,8 +507,9 @@ async function checkNew(force) {
     const txt = await res.clone().text(), nv = (txt.match(/type="importmap">[^<]*?v=(\w+)/) || [])[1];
     if (!nv || nv === myV) return;
     try { const c = await caches.open('somay-v1'); await c.put(new Request(url), res); } catch (e) {}
-    if (!force && ED.isOpen()) { try { await ED.flush(); } catch (e) {} }
-    if (force && touched) { toast('Sổ Mây có bản mới', 'Tải lại', async () => { if (ED.isOpen()) { try { await ED.flush(); } catch (e) {} } location.reload(); }, 15000); return; }
+    if (ED.isOpen()) { try { await ED.flush(); } catch (e) {} }
+    // đang mở sổ thì không tự tải lại (tránh chữ đang viết bị mất/giật); chỉ báo, bấm mới tải lại
+    if (touched || ED.isOpen()) { toast('Sổ Mây có bản mới', 'Tải lại', async () => { if (ED.isOpen()) { try { await ED.flush(); } catch (e) {} } location.reload(); }, 15000); return; }
     location.reload();
   } catch (e) {}
 }
