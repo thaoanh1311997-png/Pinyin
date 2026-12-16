@@ -656,7 +656,7 @@ function inkAct(e, i, lx0, ly0, M) {
       const [x, y] = pos(ev);
       if (Math.hypot(x - sx, y - sy) > 4) { sx = x; sy = y; lastMove = performance.now(); arm(); }
       // vẽ tối đa 1 lần mỗi khung hình; thêm vài điểm "đoán trước" (bút Apple / Chrome) để mực theo kịp đầu bút
-      if (ch) { pred = predOf(ev); if (!praf) praf = requestAnimationFrame(() => { praf = 0; if (ended) return; const n = it.P.length; if (pred.length) it.P.push(...pred); paint(); it.P.length = n; }); }
+      if (ch) paint();
     },
     up() {
       clearTimeout(holdT); void lastMove; ended = true; if (praf) { cancelAnimationFrame(praf); praf = 0; }

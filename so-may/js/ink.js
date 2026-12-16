@@ -49,7 +49,7 @@ const PENS3 = {
   brush: { thinning: 0.8, smoothing: 0.66, streamline: 0.34 }
 };
 const GK = [1, 4, 6, 4, 1];
-function smoothXY(pts) { // lọc Gauss 5 điểm, 2 lượt; giữ nguyên điểm đầu và cuối
+function smoothXY(pts, live) { // lọc Gauss 5 điểm, 2 lượt; giữ nguyên điểm đầu và cuối
   const n = pts.length; if (n < 5) return;
   for (let pass = 0; pass < 2; pass++) {
     const src = pts.map(p => [p[0], p[1]]);
@@ -60,7 +60,7 @@ function smoothXY(pts) { // lọc Gauss 5 điểm, 2 lượt; giữ nguyên đi�
     }
   }
   // độ dày: lọc thêm để mép nét không gợn sóng ("rằn rằn")
-  for (let pass = 0; pass < 3; pass++) {
+  for (let pass = 0; pass < (live ? 0 : 3); pass++) {
     const pr = pts.map(p => p[2]);
     for (let i = 0; i < n; i++) { let s = 0, w = 0; for (let k = -2; k <= 2; k++) { const j = i + k; if (j < 0 || j >= n) continue; s += pr[j] * GK[k + 2]; w += GK[k + 2]; } pts[i][2] = s / w; }
   }
@@ -81,8 +81,8 @@ function resample(pts, step) {
 function outline(it) {
   const P = it.P, pts = [], v2 = it.v >= 2, v3 = it.v === 3;
   for (let i = 0; i < P.length; i += 3) pts.push([P[i], P[i + 1], P[i + 2]]);
-  if (!it.sp) smoothPressure(pts, v2, v3);
-  if (v3) smoothXY(pts);
+  if (!it.sp) smoothPressure(pts, v2, v3, !!it.live);
+  if (v3) smoothXY(pts, !!it.live);
   const src = v3 ? resample(pts, Math.max(0.5, it.w * 0.3)) : pts;
   const o = Object.assign({}, PENS[it.k] || PENS.ball, v3 ? PENS3[it.k] || PENS3.ball : v2 ? PENS2[it.k] || PENS2.ball : null);
   return getStroke(src, {
@@ -92,7 +92,7 @@ function outline(it) {
   });
 }
 /** lực nhấn bút: bỏ số 0 / nhiễu (Safari gửi 0 ở sự kiện gộp) rồi làm mượt 2 chiều để nét không bị lốm đốm */
-function smoothPressure(pts, v2, v3) {
+function smoothPressure(pts, v2, v3, live) {
   const n = pts.length; if (n < 2) return;
   let last = 0;
   for (let i = 0; i < n; i++) if (pts[i][2] > 0.08) { last = pts[i][2]; break; }
@@ -104,7 +104,8 @@ function smoothPressure(pts, v2, v3) {
   // làm mượt 2 chiều (v2 nhẹ tay hơn để nét đổi dày mỏng kịp theo lực nhấn)
   const k = v3 ? 0.18 : v2 ? 0.45 : 0.22;
   for (let i = 1; i < n; i++) pts[i][2] = pts[i - 1][2] + (pts[i][2] - pts[i - 1][2]) * k;
-  for (let i = n - 2; i >= 0; i--) pts[i][2] = pts[i + 1][2] + (pts[i][2] - pts[i + 1][2]) * k;
+  // lượt ngược chỉ làm khi đã nhấc bút: lúc đang viết, làm ngược thì đuôi nét đổi dày mỏng liên tục (nhìn giật)
+  if (!(v3 && live)) for (let i = n - 2; i >= 0; i--) pts[i][2] = pts[i + 1][2] + (pts[i][2] - pts[i + 1][2]) * k;
   // v2: nhấn nhẹ vẫn ra nét rõ (cong lực nhấn), dải dày mỏng rộng hơn; không để nét quá mảnh
   if (v2) for (let i = 0; i < n; i++) pts[i][2] = 0.16 + 0.84 * Math.pow(pts[i][2], 0.8);
   else for (let i = 0; i < n; i++) pts[i][2] = 0.28 + 0.72 * pts[i][2];
@@ -126,7 +127,10 @@ function linePath(P) {
 const PC = new WeakMap();
 export function pathOf(it) {
   let p = PC.get(it); if (p) return p;
-  p = it.k === 'hl' || it.sh ? linePath(it.P) : polyPath(outline(it));
+  let o = it.k === 'hl' || it.sh ? null : outline(it);
+  // phòng hờ: nét v3 tính ra số lỗi (NaN) thì vẽ lại kiểu cũ để nét không bị mất
+  if (o && it.v === 3 && (!o.length || o.some(q => !isFinite(q[0]) || !isFinite(q[1])))) o = outline(Object.assign({}, it, { v: 2 }));
+  p = o ? polyPath(o) : linePath(it.P);
   if (!it.live) PC.set(it, p);
   return p;
 }
