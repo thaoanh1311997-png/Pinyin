@@ -461,7 +461,7 @@ html[data-theme="dark"] .esc{background:#18243a}
 
 <script>window.ONTHI_DOCS=window.ONTHI_DOCS||[];</script>
 <!--DATA-->
-<script src="data/docs.js?v=21"></script>
+<script src="data/docs.js?v=22"></script>
 <script>
 (function(){
 "use strict";
@@ -553,6 +553,7 @@ function lesHead(l){ return '<div class="les-h"><div class="n">'+(l.lab?esc(l.la
 function rangeText(){ var ls_=lessonsSel(); if(!ls_.length) return ''; var a=ls_[0].n,b=ls_[ls_.length-1].n; return a>0?(a===b?'Bài '+a:'Bài '+a+' – '+b):''; }
 function txtHead(t,l){ return '<div class="txt-h"><span class="zh">'+esc(t.zh||'')+'</span>'+(t.vi?'<span class="v">'+esc(t.vi)+'</span>':'')+(t.phu?'<span class="badge">bài khóa phụ</span>':'')+(t.au&&l&&l.au&&tab==="bi"?auBtn(l,t.au,'Nghe cả bài',t.zh):'')+'</div>'; }
 /* nút nghe một đoạn của bài nghe (môn Nghe): data-au = "giây bắt đầu,giây kết thúc" trong file bài */
+function AL(l,x){ return x&&x.aid?{au:x.aid,n:x.an||l.n}:l; } /* đề thi thử Nghe: câu / phần lấy tiếng của bài khác (aid = file tiếng, an = số bài) */
 function auBtn(l,se,txt,lab,cls){ return '<button class="au'+(cls?' '+cls:'')+' noprint" data-aid="'+esc(l.au)+'" data-au="'+se[0]+','+se[1]+'" data-lab="'+esc('Bài '+l.n+(lab?' · '+lab:''))+'">'+esc(txt||'')+'</button>'; }
 function auNum(l,p,i){ return p[2]&&l.au?auBtn(l,p[2],String(i+1),'câu '+(i+1),'n'):String(i+1); }
 var INKMODE=false, FINGER=/iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent);
@@ -602,23 +603,23 @@ function exKey(n){ return "tl.bt."+cur.id+"."+n; }
 function exState(n){ try{ return JSON.parse(ls(exKey(n))||"{}")||{}; }catch(e){ return {}; } }
 function exNote(it){ return it.n?'<div class="enote">💡 '+esc(it.n)+'</div>':''; }
 function exScript(it){ return (it.sc||[]).length?'<div class="esc">'+it.sc.map(function(x){return '<div class="l"><span class="zh">'+esc(x[0])+'</span><span class="v">'+esc(x[1])+'</span></div>'}).join("")+'</div>':''; }
-function evBtn(l,it,ii){ return it.ev&&l.au?'<div class="evb">'+auBtn(l,it.ev,'Nghe lại khúc có đáp án','khúc đáp án câu '+(ii+1))+'</div>':''; }
+function evBtn(l,it,ii){ return it.ev&&AL(l,it).au?'<div class="evb">'+auBtn(AL(l,it),it.ev,'Nghe lại khúc có đáp án','khúc đáp án câu '+(ii+1))+'</div>':''; }
 function exHTML(L,sub){
   var h='<div class="doc-title"><h1>BÀI TẬP & ĐÁP ÁN</h1><p>'+sub+(cur.kind==="nghe"?' · bấm ▶ để nghe, chạm đáp án là web chấm ngay':' · chạm để chọn, web chấm ngay')+'</p></div>';
   L.forEach(function(l){ if(!(l.ex||[]).length) return; var st=exState(l.n);
     h+=lesHead(l)+'<div class="exsc noprint" data-sc="'+l.n+'"></div>';
     exOrder(l).forEach(function(ei){ var e=l.ex[ei];
-      h+='<div class="ex-h"><span class="zh">（'+esc(e.no)+'）'+esc(e.h)+'</span><span class="v">'+esc(e.hv)+'</span>'+(e.au&&l.au?auBtn(l,e.au,e.aul||'Nghe cả phần',e.no):'')+'</div>'+exBank(e)+exPs(e)+(e.items[0]&&e.items[0].t==="cz"?'<div class="czbar noprint" data-l="'+l.n+'" data-e="'+ei+'"><button data-cza>✓ Chấm cả bài</button><button data-czr>↺ Làm lại</button>'+czHwBtn()+'</div>':'');
+      h+='<div class="ex-h"><span class="zh">（'+esc(e.no)+'）'+esc(e.h)+'</span><span class="v">'+esc(e.hv)+'</span>'+(e.au&&AL(l,e).au?auBtn(AL(l,e),e.au,e.aul||'Nghe cả phần',e.no):'')+'</div>'+exBank(e)+exPs(e)+(e.items[0]&&e.items[0].t==="cz"?'<div class="czbar noprint" data-l="'+l.n+'" data-e="'+ei+'"><button data-cza>✓ Chấm cả bài</button><button data-czr>↺ Làm lại</button>'+czHwBtn()+'</div>':'');
       if(e.pg) h+='<div class="czp '+e.pg+'">';
       e.items.forEach(function(it,ii){ if(it.t==="cz"){ h+=czItem(l,ei,it,ii,st,czDraft(l.n)); return; }
         var k=ei+"."+ii, p=st[k], done=p!=null, cls='exq'+(done?' done':'')+(done&&it.t!=="op"?(p===it.a?' right':' wrong'):'')+(it.t==="op"&&(opSt(l.n)[k]||{}).f!=null?' op'+opCls(e,opSt(l.n)[k].f):'');
         h+='<div class="'+cls+'" data-l="'+l.n+'" data-k="'+k+'">';
         if(it.t==="mc"){
-          h+='<div class="q"><b>'+(ii+1)+'.</b> '+(it.q?'<span class="zh">'+exU(it)+'</span>':'')+(it.au&&l.au?auBtn(l,it.au,'Nghe',e.no+' · câu '+(ii+1)):'')+'</div><div class="eopts">'+it.o.map(function(o,oi){ return '<button class="eopt'+(oi===it.a?' key':'')+(done&&oi===p&&p!==it.a?' no':'')+'" data-o="'+oi+'"><i>'+"ABCD"[oi]+'</i><span class="zh">'+esc(o)+'</span></button>'; }).join("")+'</div>'+exNote(it)+exScript(it)+evBtn(l,it,ii);
+          h+='<div class="q"><b>'+(ii+1)+'.</b> '+(it.q?'<span class="zh">'+exU(it)+'</span>':'')+(it.au&&AL(l,it).au?auBtn(AL(l,it),it.au,'Nghe',e.no+' · câu '+(ii+1)):'')+'</div><div class="eopts">'+it.o.map(function(o,oi){ return '<button class="eopt'+(oi===it.a?' key':'')+(done&&oi===p&&p!==it.a?' no':'')+'" data-o="'+oi+'"><i>'+"ABCD"[oi]+'</i><span class="zh">'+esc(o)+'</span></button>'; }).join("")+'</div>'+exNote(it)+exScript(it)+evBtn(l,it,ii);
         } else if(it.t==="tf"){
           h+='<div class="q tfq"><span class="zh"><b>'+(ii+1)+'.</b> '+esc(it.q)+'</span><span class="tfb">'+[1,0].map(function(v){ return '<button class="eopt tf'+(v===it.a?' key':'')+(done&&v===p&&p!==it.a?' no':'')+'" data-o="'+v+'">'+(v?'√ Đúng':'× Sai')+'</button>'; }).join("")+'</span></div>'+exNote(it)+evBtn(l,it,ii);
         } else {
-          h+='<div class="q">'+it.q.map(function(x,qi){return '<div class="zh">'+esc(x)+(qi===it.q.length-1&&it.au&&l.au?' '+auBtn(l,it.au,'Nghe',e.no+' · câu '+(ii+1)):'')+'</div>'}).join("")+'</div>'+opBox(l,e,it,k,done)+'<div class="eans"><div class="zh">'+it.a.map(esc).join("<br>")+'</div>'+exNote(it).replace('enote','enote in')+'</div>';
+          h+='<div class="q">'+it.q.map(function(x,qi){return '<div class="zh">'+esc(x)+(qi===it.q.length-1&&it.au&&AL(l,it).au?' '+auBtn(AL(l,it),it.au,'Nghe',e.no+' · câu '+(ii+1)):'')+'</div>'}).join("")+'</div>'+opBox(l,e,it,k,done)+'<div class="eans"><div class="zh">'+it.a.map(esc).join("<br>")+'</div>'+exNote(it).replace('enote','enote in')+'</div>';
         }
         h+='</div>'; }); if(e.pg) h+='</div>'; }); if(cur.score10) h+='<div class="exsc noprint" data-sc="'+l.n+'"></div>'; });
   return h;
@@ -641,7 +642,7 @@ $("#out").addEventListener("input",function(ev){ var t=ev.target; if(!t.matches|
 $("#out").addEventListener("click",function(ev){ var b=ev.target.closest("[data-opc],[data-opai]"); if(!b) return; var q=b.closest(".exq"), x=opFind(q), ta=q.querySelector("textarea[data-op]"), u=ta.value.trim();
   if(!zn(u)){ toast("Gõ câu trả lời bằng chữ Hán trước nha"); ta.focus(); return; }
   var all=opSt(x.n), o=all[x.k]||{}; o.u=u; o.f=opGrade(x.e,x.it,u);
-  var save=function(){ all=opSt(x.n); all[x.k]=o; ls(opKey(x.n),JSON.stringify(all)); var st=exState(x.n); st[x.k]=1; ls(exKey(x.n),JSON.stringify(st)); q.classList.add("done"); var pk=q.querySelector("[data-xa]"); if(pk) pk.textContent="Ẩn đáp án"; opMark(q,x.e,o); };
+  var save=function(){ all=opSt(x.n); all[x.k]=o; ls(opKey(x.n),JSON.stringify(all)); var st=exState(x.n); st[x.k]=1; ls(exKey(x.n),JSON.stringify(st)); q.classList.add("done"); var pk=q.querySelector("[data-xa]"); if(pk) pk.textContent="Ẩn đáp án"; opMark(q,x.e,o); if(cur.score10) exScores(); };
   save(); if(b.dataset.opai==null) return;
   b.disabled=true; b.textContent="🤖 Đang chấm…";
   groq([{role:"system",content:"Bạn là giáo viên tiếng Trung chấm bài đọc hiểu cho người Việt. Chấm theo Ý so với đáp án mẫu (không bắt chép nguyên văn), nghiêm nhưng công bằng. Trả về JSON hợp lệ."},{role:"user",content:"Câu hỏi: "+x.it.q.join(" ")+"\nĐáp án mẫu: "+x.it.a.join(" ")+"\nBài làm của học viên: "+u+"\nTrả về JSON {\"diem\": số 0-10, \"nhanxet\": \"1-2 câu tiếng Việt: đúng/thiếu ý gì, lỗi ngữ pháp nếu có\", \"sua\": \"câu trả lời đã sửa, chữ Hán giản thể\"}"}],null,500)
@@ -653,7 +654,8 @@ function exPs(e){ if(!(e.ps||[]).length) return ''; return '<div class="exps"><d
 function exU(it){ var q=esc(it.q); if(!it.u) return q; var u=esc(it.u), i=q.indexOf(u); return i<0?q:q.slice(0,i)+'<u>'+u+'</u>'+q.slice(i+u.length); }
 $("#out").addEventListener("click",function(e){ var b=e.target.closest("[data-psv]"); if(!b) return; var x=b.closest(".exps"); b.textContent=x.classList.toggle("tr")?"Ẩn bản dịch":"Xem bản dịch"; });
 function exScores(){ document.querySelectorAll("[data-sc]").forEach(function(d){ var n=+d.dataset.sc, l=cur.lessons.filter(function(x){return x.n===n})[0], st=exState(n), tot=0, did=0, ok=0;
-  var cz=0; l.ex.forEach(function(e,ei){ e.items.forEach(function(it,ii){ if(it.t==="op"||(it.t==="cz"&&!it.p)) return; if(it.t==="cz") cz++; tot++; var p=st[ei+"."+ii]; if(p!=null){ did++; if(it.t==="cz"?czOk(it,p):p===it.a) ok++; } }); });
+  var cz=0, os0=cur.score10?opSt(n):null; l.ex.forEach(function(e,ei){ e.items.forEach(function(it,ii){ if(it.t==="op"&&os0){ tot++; var o0=os0[ei+"."+ii]; if(o0&&o0.f!=null){ did++; var c0=opCls(e,o0.f); ok+=c0==="ok"?1:c0==="mid"?0.5:0; } return; } /* đề thi thử: câu trả lời câu hỏi cũng tính điểm (đúng ý 1, gần đúng 0,5) */
+    if(it.t==="op"||(it.t==="cz"&&!it.p)) return; if(it.t==="cz") cz++; tot++; var p=st[ei+"."+ii]; if(p!=null){ did++; if(it.t==="cz"?czOk(it,p):p===it.a) ok++; } }); });
   if(cur.score10){ d.innerHTML=did?'<span class="pt">'+(did<tot?'Tạm tính ':'Điểm ')+String(Math.round(ok*100/tot)/10).replace(".",",")+' / 10</span>Đúng '+ok+'/'+did+' câu đã làm'+(tot-did?' · còn '+(tot-did)+' câu':' · xong cả đề 🎉'):'<span>'+tot+' câu · 10 điểm · chạm đáp án là chấm ngay, ô điền bấm Chấm</span>'; return; }
   d.innerHTML=did?'<b>Đúng '+ok+'/'+did+'</b> câu đã làm · còn '+(tot-did)+' câu':'<span>'+tot+' câu'+(cz?' (có '+cz+' câu điền trống)':' trắc nghiệm')+' · chạm vào đáp án để làm</span>'; var os=opSt(n), og=0, ook=0; l.ex.forEach(function(e,ei){ e.items.forEach(function(it,ii){ var o=os[ei+"."+ii]; if(it.t==="op"&&o&&o.f!=null){ og++; if(opCls(e,o.f)==="ok") ook++; } }); }); if(og) d.innerHTML+=' · <b>Tự luận đúng '+ook+'/'+og+'</b> câu đã chấm'; }); }
 
@@ -685,7 +687,7 @@ function czItem(l,ei,it,ii,st,dr){ var k=ei+"."+ii, p=st[k], done=p!=null&&!!it.
   it.z.forEach(function(s,i){ if(i%2===0){ h+=esc(s); return; } var j=i>>1, w=s;
     if(done){ var r=czHit(it,j,p[j]); h+=r?'<span class="czw ok'+(r===1?' py':'')+'">'+esc(w)+(r===1?'<small>'+esc(p[j])+'</small>':'')+'</span>':'<span class="czw no">'+(czNorm(p[j])?'<s>'+esc(p[j])+'</s>':'')+'<em>'+esc(w)+'</em></span>'; }
     else h+='<input class="czi" data-b="'+j+'"'+(czHW()?' inputmode="none"':'')+' value="'+esc(d[j]||"")+'" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-label="Ô trống" style="width:'+Math.max(3.4,w.length*1.15+1.1).toFixed(1)+'em"><span class="czk" data-a="'+esc(w)+'"></span>'; });
-  h+='</span>'+(it.au&&l.au?' '+auBtn(l,it.au,'',"câu "+(ii+1)):'')+(nb&&!done?' <button class="czc noprint" data-czc>Chấm</button>':'')+'</div><div class="czv">'+esc(it.v)+'</div></div>';
+  h+='</span>'+(it.au&&AL(l,it).au?' '+auBtn(AL(l,it),it.au,'',"câu "+(ii+1)):'')+(nb&&!done?' <button class="czc noprint" data-czc>Chấm</button>':'')+'</div><div class="czv">'+esc(it.v)+'</div></div>';
   return h; }
 /* dạng đoạn văn liền (đoạn đã có trắc nghiệm/đúng sai): 10 ô đánh số, nghe cả bài rồi chấm cả bài */
 function czPgItem(l,ei,it,ii,k,p,done,d,pg){ var n0=0, its=l.ex[ei].items; for(var x=0;x<ii;x++) n0+=(its[x].p||[]).length;
@@ -1511,7 +1513,7 @@ var RUN={}; /* tài liệu đang làm dở trong lúc mở xem */
 function refreshCur(d){ var y=window.scrollY; DOCS=DOCS.map(function(x){return x.id===d.id?d:x}); cur=d; if(!ls("tl.sel."+d.id)) sel=d.lessons.map(function(l){return l.n}); $("#resumeBox").innerHTML=resumeHTML(d); attachRun(); drawDocs(); drawTabs(); render(); window.scrollTo(0,y); }
 function attachRun(){ var r=cur&&RUN[cur.id], slot=$("#runSlot"); if(r&&slot){ slot.appendChild(r.steps); slot.appendChild(r.prog); } }
 function qaGoHTML(d){ var b=/q(\d)/.exec(d.id||""); return '<a class="qa-go noprint" href="../video/#nghe-qa'+(b?'-'+b[1]:'')+'"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 9h6M9 12h4"/></svg></span><span><b>Nghe rồi trả lời</b><small>Nghe bài văn, trả lời như thầy hỏi</small></span><span class="go">Mở ›</span></a>'; }
-function resumeHTML(d){ if(d.kind==="nghe") return qaGoHTML(d); if(RUN[d.id]) return '<div class="resume" id="resume"><div><b>⏳ Đang làm các bài còn lại…</b> <span class="hint small">bài nào xong tự hiện thêm bên dưới, cứ học trước nha</span></div><div id="runSlot"></div></div>';
+function resumeHTML(d){ if(d.kind==="nghe") return d.score10?"":qaGoHTML(d); if(RUN[d.id]) return '<div class="resume" id="resume"><div><b>⏳ Đang làm các bài còn lại…</b> <span class="hint small">bài nào xong tự hiện thêm bên dưới, cứ học trước nha</span></div><div id="runSlot"></div></div>';
   var p=d.pending||[]; if(!p.length) return ''; return '<div class="resume" id="resume"><div><b>⏳ Còn '+p.length+' bài chưa xong</b> <span class="hint small">('+esc(p.map(segLabel).join(", "))+')</span></div>'+(groqKey()?'':'<input class="inp" id="rkey" placeholder="Dán key AI Groq (gsk_…)" autocomplete="off">')+'<button class="btn btn-pri btn-sm" id="resumeBtn">▶ Làm tiếp</button><ul class="steps" id="rsteps"></ul><div class="progress hidden" id="rprog2"><i></i></div></div>'; }
 document.addEventListener("click",function(e){
   if(!e.target.closest||!e.target.closest("#resumeBtn")) return;
