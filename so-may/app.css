@@ -582,3 +582,15 @@ input, select, textarea { font: inherit; color: inherit; }
 .ffi small { font-size: 11.5px; font-weight: 800; color: var(--muted); }
 .ffi.on { background: var(--soft); box-shadow: inset 0 0 0 2px #6C8CFF; }
 .pk.ffp { font-size: 15px; }
+/* 🌐 Dịch (khoanh vùng) */
+.dc{display:flex;flex-direction:column;gap:8px}
+.dc-lbl{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:13px;color:var(--muted)}
+.dc-lbl .chip{font-size:12px;padding:3px 10px}
+.dc-hw[hidden],.dc-re[hidden]{display:none}
+.dc-hw{display:flex;gap:6px}
+.dc-src{width:100%;box-sizing:border-box;font:500 18px/1.5 "Be Vietnam Pro","Noto Sans SC",sans-serif;padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);resize:none}
+.dc-out{font:600 17px/1.55 "Be Vietnam Pro",sans-serif;padding:12px 14px;border-radius:14px;background:var(--hero);color:var(--ink);min-height:48px;white-space:pre-wrap}
+.dc-out.muted{font-weight:500;font-size:15px}
+.dc-out.zh{font-size:20px}
+.dc-out input{font:inherit;font-size:15px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.dc-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
