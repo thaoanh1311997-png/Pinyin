@@ -562,6 +562,14 @@ input, select, textarea { font: inherit; color: inherit; }
 .vochero small { display: block; font-weight: 700; opacity: .92; margin-top: 3px; font-size: 13px; }
 .vochero .go { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; background: #fff; color: #6C8CFF; display: grid; place-items: center; flex: none; }
 /* chọn phần sổ học */
+.hp-sty { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.hp-sty button { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; padding: 12px; border-radius: 16px; background: var(--soft); text-align: left; border: 2px solid transparent; }
+.hp-sty .e { font-size: 26px; grid-row: span 2; }
+.hp-sty b { font-weight: 900; font-size: 15px; color: var(--muted); }
+.hp-sty small { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+.hp-sty button.on { background: var(--card); border-color: #FF8A65; box-shadow: var(--sh1); }
+.hp-sty button.on b { color: var(--ink); }
+.hp-list.web .hp[data-k="mo"] { display: none; }
 .hp-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .hp { display: flex; align-items: center; gap: 10px; padding: 12px 12px; border-radius: 16px; background: var(--soft); text-align: left; font-size: 14.5px; border: 2px solid transparent; transition: all .12s; }
 .hp .e { font-size: 22px; }

@@ -566,7 +566,7 @@ function hocPagesWeb(doc) {
     les = l; lessonHead(l);
     if (has('khoa') && (l.texts || []).length) {
       section('Song ngữ', 'Dịch bài khóa · Trung | Việt');
-      l.texts.forEach(t => {
+      l.texts.filter(t => (t.pairs || []).length).forEach(t => {
         if (t.zh && t.zh !== '课文') { need(60); const a = para(t.zh, 13, { b: true, c: WBL }, WX, WW, 2); if (t.vi) para(t.vi, 10, { c: WG }, WX, WW, 8); else y += 6; }
         hl(y); (t.pairs || []).forEach((p, i) => biRow(i, p[0], p[1])); y += 14;
       });
