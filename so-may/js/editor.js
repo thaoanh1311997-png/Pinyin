@@ -776,17 +776,37 @@ function lassoAct(i) {
         for (let k = p.items.length - 1; k >= 0; k--) { const it = p.items[k], b = bbox(it); if (it.t !== 's' && lx >= b[0] && lx <= b[2] && ly >= b[1] && ly <= b[3]) { setSel(i, [it.id]); return; } }
         return;
       }
-      const ids = [];
+      const ids = [], part = {};
       for (const it of p.items) {
-        if (it.t === 's') {
+        if (it.t === 'x' && it.v) { const r = charsIn(it, poly); if (r.txt) { ids.push(it.id); if (!r.all) part[it.id] = r.txt; } }
+        else if (it.t === 's') {
           const P = it.P; let inn = 0, n = 0;
           for (let k = 0; k < P.length; k += 3) { n++; if (pointInPoly(P[k], P[k + 1], poly)) inn++; }
           if (n && inn / n >= 0.55) ids.push(it.id);
         } else { const b = inkBox(it); if (pointInPoly((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, poly)) ids.push(it.id); }
       }
-      if (ids.length) setSel(i, ids, poly);
+      if (ids.length) { setSel(i, ids, poly); E.sel.part = part; }
     }
   };
+}
+/** những chữ của ô chữ nằm trong vùng khoanh (theo tâm từng chữ); all = khoanh trọn cả ô */
+function charsIn(it, poly) {
+  if (!mcx) mcx = document.createElement('canvas').getContext('2d');
+  mcx.font = (it.b ? '700 ' : '500 ') + it.s + 'px ' + tfont(it);
+  const lh = it.s * 1.35; let txt = '', all = true, prevLine = -1;
+  textLines(it).forEach((l, li) => {
+    const lw = mcx.measureText(l).width, x0 = it.al === 'c' ? it.x + (it.w - lw) / 2 : it.al === 'r' ? it.x + it.w - lw : it.x, cy = it.y + li * lh + lh / 2;
+    let seg = '', w0 = 0;
+    for (const ch of l) {
+      seg += ch; const w1 = mcx.measureText(seg).width;
+      if (pointInPoly(x0 + (w0 + w1) / 2, cy, poly)) {
+        if (prevLine >= 0 && prevLine !== li && /[A-Za-zÀ-ỹ0-9]$/.test(txt) && /[A-Za-zÀ-ỹ0-9]/.test(ch)) txt += ' ';
+        txt += ch; prevLine = li;
+      } else if (ch.trim()) all = false;
+      w0 = w1;
+    }
+  });
+  return { txt: txt.trim(), all };
 }
 /** khung phần chữ thật sự (ô chữ có thể rộng hơn chữ nhiều, nhất là giấy học từ vựng) */
 function inkBox(it) {
@@ -905,7 +925,7 @@ function showSelMenu() {
 export function selContext() {
   const i = E.sel.pi, p = E.pages[i], its = selItems(), b = selBox();
   return {
-    page: p, nb: E.nb, pi: i, items: its, box: b, strokes: its.filter(x => x.t === 's' && x.k !== 'hl').map(x => x.P), texts: its.filter(x => x.t === 'x').map(x => x.v),
+    page: p, nb: E.nb, pi: i, items: its, box: b, strokes: its.filter(x => x.t === 's' && x.k !== 'hl').map(x => x.P), texts: its.filter(x => x.t === 'x').map(x => (E.sel.part && E.sel.part[x.id]) || x.v),
     snapshot: async (max = 360) => { const pad = 6, w = b[2] - b[0] + pad * 2, hh = b[3] - b[1] + pad * 2, sc = Math.min(3, max / Math.max(w, hh)); const cv = document.createElement('canvas'); cv.width = Math.ceil(w * sc); cv.height = Math.ceil(hh * sc); const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.scale(sc, sc); c.translate(-b[0] + pad, -b[1] + pad); its.forEach(it => drawItem(c, it, false)); return cv; },
     insertText: (v, opt = {}) => { const it = { id: uid(), t: 'x', x: b[0], y: Math.max(0, b[1] - (opt.s || 12) * 1.6), w: Math.max(120, b[2] - b[0] + 60), s: opt.s || 12, c: opt.c || '#4F7BEA', v }; commitAdd(i, [it]); draw(); }
   };

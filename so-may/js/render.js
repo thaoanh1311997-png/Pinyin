@@ -132,13 +132,15 @@ export function textLines(it) {
   L = [];
   String(it.v || '').split('\n').forEach(par => {
     if (!par) { L.push(''); return; }
+    // dấu câu không được đứng đầu dòng: để nó lố nhẹ cuối dòng trước
     const toks = par.match(/[　-鿿豈-﫿＀-￯]|[^\s　-鿿豈-﫿＀-￯]+\s*|\s+/g) || [par];
     let line = '';
     toks.forEach(t => {
-      if (c.measureText(line + t).width > it.w && line) { L.push(line.replace(/\s+$/, '')); line = t.replace(/^\s+/, ''); }
+      if (c.measureText(line + t).width > it.w && line && !/^[。，、；：？！）」』”’》…,.;:!?)]/.test(t)) { L.push(line.replace(/\s+$/, '')); line = t.replace(/^\s+/, ''); }
       else line += t;
       while (c.measureText(line).width > it.w && line.length > 1) { // từ quá dài → cắt
         let k = line.length - 1; while (k > 1 && c.measureText(line.slice(0, k)).width > it.w) k--;
+        if (/^[。，、；：？！）」』”’》…,.;:!?)]+$/.test(line.slice(k))) break;
         L.push(line.slice(0, k)); line = line.slice(k);
       }
     });

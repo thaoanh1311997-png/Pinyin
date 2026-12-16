@@ -1,7 +1,7 @@
 /* Sổ Mây · trang mẫu trang trí học ngoại ngữ (kiểu bullet journal): tiêu đề chữ uốn, nhãn, hình vẽ — mọi thứ đều kéo/sửa/xoá được */
 import { ST, labelW, labelH, want, doodleSize, fontFor } from './deco.js';
 import { vstkSrc, vstkSize } from './stk.js';
-import { textH } from './render.js';
+import { textH, TFONT } from './render.js';
 
 const PW = 595, PH = 842;
 let n = 0; const id = () => 'bj' + Date.now().toString(36) + (n++).toString(36) + Math.random().toString(36).slice(2, 6);
@@ -517,8 +517,152 @@ function hocPages(doc, ctx) {
   }
   return pages;
 }
+/* ---------- Sổ học kiểu "giống trên web" (trang Tài liệu ôn của Bánh Mì): giấy trắng, song ngữ 2 cột, bảng từ ---------- */
+const WR = '#C0392B', WBL = '#2F6FD0', WT = '#2C2520', WG = '#9A8F86', WP = '#C8553D', WROW = '#FFF6EC', WDIV = '#EFE3D6', WBOX = '#FDF1E4';
+const WX = 40, WW = 515, WTOP = 58, WBOT = 806;
+const VK = { '名': 'danh từ', '动': 'động từ', '形': 'tính từ', '副': 'phó từ', '连': 'liên từ', '介': 'giới từ', '量': 'lượng từ', '助': 'trợ từ', '代': 'đại từ', '数': 'số từ', '专名': 'tên riêng' };
+function hocPagesWeb(doc) {
+  const pages = [], marks = []; let pg = null, y = 0, run = '', les = null;
+  const has = k => !doc.parts || doc.parts.includes(k);
+  const sh = s => (pg.opt.sh || (pg.opt.sh = [])).push(s);
+  const hl = (yy, c = WDIV, lw = 0.7) => sh({ k: 'l', x1: WX, y1: yy, x2: WX + WW, y2: yy, s: c, lw });
+  function page() {
+    pg = { id: id().replace('bj', 'pg'), tpl: 'blank', paper: 'white', w: PW, h: PH, opt: {}, items: [], name: run }; pages.push(pg);
+    pg.items.push(T(short(doc.name, 60), WX, 24, WW / 2, 9, { c: WG }), T(run, WX + WW / 2, 24, WW / 2, 9, { c: WG, al: 'r' })); hl(40, WDIV, 0.8);
+    y = WTOP;
+  }
+  const need = h => { if (!pg || y + h > WBOT) page(); };
+  // mở một phần: trang mới nếu trang đang dở còn ít chỗ; ghi mốc cho mục lục
+  function section(name, title) {
+    run = les ? `Bài ${les.n} · ${name}` : name;
+    if (!pg || y > WTOP + 4 && WBOT - y < 220) page(); else if (y > WTOP + 4) y += 18;
+    pg.name = pg.name || run; marks.push([les ? 'Bài ' + les.n : name, les ? name : null, pg]);
+    const t = T(title.toUpperCase(), WX, y, WW, 12.5, { b: true, c: WR }); pg.items.push(t); y += textH(t) + 6; hl(y, WR, 1); y += 12;
+  }
+  function lessonHead(l) {
+    page(); run = `Bài ${l.n}`; pg.name = run + ' · Mở bài';
+    const a = T(`BÀI ${l.n}  ${l.zh}`, WX, y, WW, 20, { b: true, c: WR }); pg.items.push(a); y += textH(a) + 2;
+    const sub = [l.py, l.vi].filter(Boolean).join(' · '); if (sub) { const b = T(sub, WX, y, WW, 12, { c: '#8A5A44' }); pg.items.push(b); y += textH(b) + 4; }
+    if (l.sub) { const c = T(l.sub, WX, y, WW, 10, { c: WG }); pg.items.push(c); y += textH(c) + 4; }
+    y += 6; hl(y, WR, 1.6); y += 16; marks.push(['Bài ' + l.n, null, pg]);
+  }
+  // hàng 2 cột Trung | Việt, nền xen kẽ như bảng trên web
+  function biRow(i, zh, vi, zs = 13.5) {
+    const a = T(zh, WX + 24, 0, 258, zs, { c: WT }), b = T(vi, WX + 296, 0, WW - 302, 11.2, { c: '#4A3F38' });
+    const hh = Math.max(textH(a), textH(b)) + 14; need(hh);
+    if (i % 2) sh({ k: 'r', x: WX, y, w: WW, h: hh, f: WROW });
+    pg.items.push(T(String(i + 1), WX + 4, y + 7, 18, 7.5, { c: WG })); a.y = y + 7; b.y = y + 8; pg.items.push(a, b); y += hh; hl(y);
+  }
+  function para(v, s, o = {}, x = WX, w = WW, g = 6) { const t = T(v, x, 0, w, s, o); need(textH(t) + g); t.y = y; pg.items.push(t); y += textH(t) + g; return t; }
+  // khung nền nhạt quanh một nhóm dòng (đo trước, không tách trang thì vẽ khung)
+  function boxed(lines, fill = WBOX, bar) {
+    const pad = 10, its = lines.map(([v, s, o, g]) => { const t = T(v, WX + pad + (bar ? 8 : 0), 0, WW - pad * 2 - (bar ? 8 : 0), s, o); t._g = g ?? 5; return t; });
+    const hh = its.reduce((a, t) => a + textH(t) + t._g, pad * 2 - its[its.length - 1]._g);
+    if (hh < WBOT - WTOP - 40) { need(hh + 8); sh({ k: 'r', x: WX, y, w: WW, h: hh, f: fill, r: 6 }); if (bar) sh({ k: 'r', x: WX, y, w: 3, h: hh, f: bar }); let yy = y + pad; its.forEach(t => { t.y = yy; yy += textH(t) + t._g; delete t._g; pg.items.push(t); }); y += hh + 8; }
+    else its.forEach(t => { const g = t._g; delete t._g; need(textH(t) + g); t.y = y; pg.items.push(t); y += textH(t) + g; });
+  }
+  const answers = [];
+  for (const l of doc.lessons) {
+    les = l; lessonHead(l);
+    if (has('khoa') && (l.texts || []).length) {
+      section('Song ngữ', 'Dịch bài khóa · Trung | Việt');
+      l.texts.forEach(t => {
+        if (t.zh && t.zh !== '课文') { need(60); const a = para(t.zh, 13, { b: true, c: WBL }, WX, WW, 2); if (t.vi) para(t.vi, 10, { c: WG }, WX, WW, 8); else y += 6; }
+        hl(y); (t.pairs || []).forEach((p, i) => biRow(i, p[0], p[1])); y += 14;
+      });
+    }
+    const dpairs = (l.texts || []).flatMap(t => t.pairs || []).filter(p => p[0] && p[1]);
+    if (has('dich') && dpairs.length) {
+      const vz = doc.dich === 'vz', ans = [];
+      section('Luyện dịch', vz ? 'Luyện dịch · Việt → Trung' : 'Luyện dịch · Trung → Việt');
+      para('Viết bản dịch vào dòng kẻ · đáp án ở cuối sổ', 10, { c: WG }, WX, WW, 10);
+      dpairs.forEach((pr, i) => {
+        const src = vz ? pr[1] : pr[0], nl = Math.min(4, Math.max(2, Math.ceil(src.length / (vz ? 60 : 26)))), t = T((i + 1) + '. ' + src, WX, 0, WW, vz ? 12 : 13.5, { c: WT });
+        need(textH(t) + 8 + nl * 26 + 6); t.y = y; pg.items.push(t); y += textH(t) + 4;
+        for (let k = 0; k < nl; k++) { y += 26; sh({ k: 'l', x1: WX + 16, y1: y, x2: WX + WW, y2: y, s: '#E3D6C8', lw: 0.8 }); } y += 14;
+        ans.push((i + 1) + '. ' + (vz ? pr[0] : pr[1]));
+      });
+      answers.push([l, ans, 'Luyện dịch']);
+    }
+    if (has('tu') && (l.vocab || []).length) {
+      section('Từ vựng', `Từ vựng · ${l.vocab.length} từ`);
+      l.vocab.forEach((v, i) => {
+        const hz = T(v[0], WX + 24, 0, 150, 16, { b: true, c: WT }), py = T(v[1] || '', WX + 186, 0, 140, 11.5, { c: WP }), ty = VK[v[2]] || v[2] || '';
+        const tt = ty ? T(ty, WX + 186, 0, 140, 8.5, { c: WG }) : null, mn = T(v[3] || '', WX + 334, 0, WW - 338, 11.5, { c: WT });
+        const hh = Math.max(textH(hz), textH(py) + (tt ? textH(tt) + 1 : 0), textH(mn)) + 14; need(hh);
+        pg.items.push(T(String(i + 1), WX + 4, y + 10, 18, 7.5, { c: WG })); hz.y = y + 6; py.y = y + 7; mn.y = y + 8; pg.items.push(hz, py, mn);
+        if (tt) { tt.y = y + 7 + textH(py) + 1; pg.items.push(tt); } y += hh; hl(y);
+      });
+      y += 10;
+    }
+    if (has('np') && ((l.notes || []).length || (l.grammar || []).length)) {
+      section((l.grammar || []).length ? 'Ngữ pháp' : 'Chú thích', (l.grammar || []).length ? 'Ngữ pháp' : 'Chú thích');
+      (l.grammar || []).forEach((g, gi) => {
+        need(90); para(`${gi + 1}. ${g.title}`, 13.5, { b: true, c: WR }, WX, WW, 6);
+        if ((g.f || []).length) boxed(g.f.map(f => ['• ' + f, 12, { b: true, c: WT }]));
+        if (g.note) para(g.note, 11.2, { c: '#4A3F38' }, WX, WW, 8);
+        if ((g.ex || []).length) boxed(g.ex.flatMap(e => [[e[0], 13, { c: WT }, 1], [e[1], 10.5, { c: WG }, 7]]), '#FFFBF6', WR);
+        if ((g.warn || []).length) g.warn.forEach(w => para('⚠ ' + w, 10.8, { c: '#B4532A' }, WX, WW, 5));
+        y += 8;
+      });
+      if ((l.notes || []).length) {
+        if ((l.grammar || []).length) { need(60); para('CHÚ THÍCH', 11, { b: true, c: WR }, WX, WW, 6); }
+        l.notes.forEach(nt => { para('✦ ' + nt[0], 12.5, { b: true, c: WT }, WX, WW, 2); para(nt[1], 11, { c: '#4A3F38' }, WX + 14, WW - 14, 8); });
+      }
+    }
+    if (has('bt') && (l.ex || []).length) {
+      section('Bài tập', 'Bài tập');
+      const ans = [];
+      l.ex.forEach(e => {
+        need(80); boxed([[`（${e.no}）${e.h}`, 12.5, { b: true, c: WT }, 2], ...(e.hv ? [[e.hv, 10.5, { c: WG }, 0]] : [])]);
+        const a = [];
+        e.items.forEach((it, i) => {
+          const no = (i + 1) + '. ';
+          if (it.t === 'mc') {
+            const o = it.o.map((x, k) => '○ ' + 'ABCD'[k] + '. ' + x), mx = Math.max(...o.map(x => x.length)), tot = o.join('').length;
+            const v = mx > 15 ? o.join('\n') : tot > 24 ? [o.slice(0, 2).join('      '), o.slice(2).join('      ')].filter(Boolean).join('\n') : o.join('      ');
+            const q = T(no + (it.q || ''), WX, 0, WW, 13, { c: WT }), op = T(v, WX + 16, 0, WW - 16, 12, { c: WT }); need(textH(q) + textH(op) + 12);
+            q.y = y; y += textH(q) + 3; op.y = y; y += textH(op) + 10; pg.items.push(q, op); a.push(no + 'ABCD'[it.a]);
+          } else if (it.t === 'tf') { para(no + it.q, 13, { c: WT }, WX, WW, 3); para('○ Đúng      ○ Sai', 11.5, { c: WG }, WX + 16, WW - 16, 10); a.push(no + (it.a ? 'Đúng' : 'Sai')); }
+          else if (it.t === 'op') { it.q.forEach(q => para(q, 13, { c: WT }, WX, WW, 6)); y += 4; a.push(no + it.a.join(' / ')); }
+          else if (it.t === 'cz') { para(no + it.z.map((z, k) => k % 2 ? '（＿＿＿＿）' : z).join(''), 13, { c: WT }, WX, WW, 3); if (it.v) para(it.v, 10.5, { c: WG }, WX + 16, WW - 16, 10); a.push(no + it.z.filter((_, k) => k % 2).join(' · ')); }
+        });
+        ans.push(`（${e.no}）  ` + a.join('    ')); y += 6;
+      });
+      answers.push([l, ans]);
+    }
+  }
+  if (answers.length) {
+    les = null; run = 'Đáp án'; page(); pg.name = 'Đáp án'; marks.push(['Đáp án', null, pg]);
+    const t = T('ĐÁP ÁN', WX, y, WW, 20, { b: true, c: WR, al: 'c' }); pg.items.push(t); y += textH(t) + 14;
+    answers.forEach(([l, ans, kind]) => { need(60); para(`Bài ${l.n} · ` + (kind || l.zh), 12.5, { b: true, c: WR }, WX, WW, 4); hl(y, WR, 0.8); y += 8; ans.forEach(a => para(a, 11.5, { c: WT }, WX, WW, 6)); y += 10; });
+  }
+  return { pages, marks };
+}
+async function buildHocWeb(doc) {
+  const smp = 'BÀI Bài Từ vựng Song ngữ Đáp án ừ ớ ậ ễ ư ơ đ ' + (doc.lessons || []).map(l => (l.zh || '') + (l.vi || '')).join('').slice(0, 300);
+  await Promise.race([Promise.all(['500 12px', '700 12px'].map(w => document.fonts.load(w + ' ' + TFONT, smp).catch(() => {}))), new Promise(r => setTimeout(r, 3000))]);
+  vi = 0; const { pages, marks } = hocPagesWeb(doc);
+  // mục lục: mỗi bài 1 dòng bấm được, dưới ghi số trang từng phần
+  const groups = []; marks.forEach(([h, sub, p]) => { let g = groups[groups.length - 1]; if (!sub || !g || g.h !== h) { if (!sub) { groups.push({ h, p, subs: [] }); return; } g = { h, p, subs: [] }; groups.push(g); } if (!g.subs.some(s => s[0] === sub)) g.subs.push([sub, p]); });
+  const nToc = Math.max(1, Math.ceil(groups.length / 16)), PER = Math.ceil(groups.length / nToc), pno = p => pages.indexOf(p) + nToc + 1, tocs = [];
+  for (let t = 0; t < nToc; t++) {
+    const toc = { id: id().replace('bj', 'pg'), tpl: 'blank', paper: 'white', w: PW, h: PH, opt: { sh: [] }, items: [], name: nToc > 1 ? 'Mục lục ' + (t + 1) : 'Mục lục' };
+    toc.items.push(T('MỤC LỤC', WX, 56, WW, 22, { b: true, c: WR, al: 'c' }), T(short(doc.name, 70), WX, 90, WW, 11, { c: WG, al: 'c' }));
+    toc.opt.sh.push({ k: 'l', x1: WX, y1: 116, x2: WX + WW, y2: 116, s: WR, lw: 1.2 });
+    groups.slice(t * PER, t * PER + PER).forEach((g, k) => {
+      const yy = 132 + k * 42, l = doc.lessons.find(x => 'Bài ' + x.n === g.h);
+      toc.items.push({ id: id(), t: 'ln', r: 1, x: WX, y: yy, w: WW, h: 24, to: g.p.id, tx: short(g.h + (l ? ' · ' + l.zh + (l.vi ? ' · ' + l.vi : '') : ''), 56), n: pno(g.p) });
+      if (g.subs.length) { const tt = T(g.subs.map(([s, p]) => s + ' ' + pno(p)).join('  ·  '), WX + 16, yy + 25, WW - 20, 10, { c: WG }); tt.pl = g.subs.map(([s, p]) => [s, p.id]); toc.items.push(tt); }
+    });
+    tocs.push(toc);
+  }
+  pages.forEach(p => { if (!p.opt.sh) delete p.opt.sh; });
+  return [...tocs, ...pages];
+}
 /** dựng sổ học: mục lục (có liên kết) + các trang */
 export async function buildHoc(doc) {
+  if (doc.style === 'web') return buildHocWeb(doc);
   const VI = 'Mục lục Từ mới Bài khóa Ngữ pháp Chú thích Bài tập Đáp án Ôn ừ ớ ậ ễ ư ơ đ ă â ê ô ợ ữ ỷ ẫ ổ ọ ạ ả ã ấ ầ ẩ ắ ằ ẳ ẵ ặ ế ề ể ệ ố ồ ỗ ộ ớ ờ ở ỡ ứ ử ự ỳ ỹ ỵ í ì ỉ ĩ ị';
   const ZHT = Object.values(ZHN).join('') + (doc.lessons || []).map(l => (l.zh || '') + (l.vi || '')).join('');
   const fonts = ['torn', 'tornk', 'tornolive', 'zhcal', ...HSTYLES].flatMap(st => [want(fontFor(st, 40, 'Bài'), VI + ' ' + ZHT), want(fontFor(st, 40, '课文'), ZHT)]);
