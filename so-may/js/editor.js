@@ -608,7 +608,7 @@ function evs(e) { const l = e.getCoalescedEvents ? e.getCoalescedEvents() : null
 function inkAct(e, i, lx0, ly0, M) {
   const T = E.tool, c = T === 'pen' ? E.T.pen : T === 'hl' ? E.T.hl : E.T.shape;
   const real = e.pointerType === 'pen';
-  const it = { id: uid(), t: 's', k: T === 'hl' ? 'hl' : T === 'shape' ? 'ball' : c.k, c: c.cols[c.ci], w: c.ws[c.wi], P: [], live: true, v: 2 };
+  const it = { id: uid(), t: 's', k: T === 'hl' ? 'hl' : T === 'shape' ? 'ball' : c.k, c: c.cols[c.ci], w: c.ws[c.wi], P: [], live: true, v: 3 };
   if (!real && it.k !== 'hl') it.sp = 1;
   if (T === 'pen') { const pc = c.pk && c.pk[c.k]; if (pc && pc.th != null) it.th = pc.th; if (pc && pc.tp != null) it.tp = pc.tp; }
   if (T === 'shape') { it.sh = 1; it.sp = 1; }
@@ -642,16 +642,24 @@ function inkAct(e, i, lx0, ly0, M) {
       const r = recognize(it.P); if (r) { it.P = r; it.sh = 1; snapped = true; paint(); if (navigator.vibrate) navigator.vibrate(8); }
     }, 600);
   }
+  let praf = 0, pred = [];
+  function predOf(ev) {
+    if (!real || T !== 'pen' || M || !ev.getPredictedEvents) return [];
+    const out = [], l = ev.getPredictedEvents().slice(0, 2), P = it.P;
+    l.forEach(x => { const [px, py] = pos(x), [wx, wy] = toWorld(px, py), [lx, ly] = local(i, wx, wy); out.push(+lx.toFixed(2), +ly.toFixed(2), P[P.length - 1]); });
+    return out;
+  }
   const act = {
     move(ev) {
       if (snapped) return;
       let ch = false; evs(ev).forEach(x => { if (add(x)) ch = true; });
       const [x, y] = pos(ev);
       if (Math.hypot(x - sx, y - sy) > 4) { sx = x; sy = y; lastMove = performance.now(); arm(); }
-      if (ch) paint();
+      // vẽ tối đa 1 lần mỗi khung hình; thêm vài điểm "đoán trước" (bút Apple / Chrome) để mực theo kịp đầu bút
+      if (ch) { pred = predOf(ev); if (!praf) praf = requestAnimationFrame(() => { praf = 0; if (ended) return; const n = it.P.length; if (pred.length) it.P.push(...pred); paint(); it.P.length = n; }); }
     },
     up() {
-      clearTimeout(holdT); void lastMove; ended = true;
+      clearTimeout(holdT); void lastMove; ended = true; if (praf) { cancelAnimationFrame(praf); praf = 0; }
       const P = it.P, moved = Math.hypot(X0 - sx, Y0 - sy);
       const isTap = !M && performance.now() - T0 < 260 && P.length <= 9 && moved < 6;
       if (isTap && (tapAtLocal(i, P[0], P[1]) || false)) { done(); return; }
@@ -663,7 +671,7 @@ function inkAct(e, i, lx0, ly0, M) {
       commitAdd(i, [it]); if (M) { done(); draw(); } else { paintItemNow(i, it); clearLive(); }
       return it;
     },
-    cancel() { clearTimeout(holdT); ended = true; }
+    cancel() { clearTimeout(holdT); ended = true; if (praf) { cancelAnimationFrame(praf); praf = 0; } }
   };
   return act;
 }

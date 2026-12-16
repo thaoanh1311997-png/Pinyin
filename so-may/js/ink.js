@@ -42,11 +42,30 @@ const PENS2 = {
   ball: { thinning: 0.3, smoothing: 0.5, streamline: 0.22 },
   brush: { thinning: 0.88, smoothing: 0.55, streamline: 0.28 }
 };
+/* v3 (2026-12-16, "chưa mượt như GoodNotes"): làm mượt vị trí điểm 2 chiều (không gây trễ như streamline) rồi mới dựng nét */
+const PENS3 = {
+  pen: { thinning: 0.66, smoothing: 0.62, streamline: 0.3 },
+  ball: { thinning: 0.3, smoothing: 0.62, streamline: 0.3 },
+  brush: { thinning: 0.86, smoothing: 0.66, streamline: 0.34 }
+};
+const GK = [1, 4, 6, 4, 1];
+function smoothXY(pts) { // lọc Gauss 5 điểm, 2 lượt; giữ nguyên điểm đầu và cuối
+  const n = pts.length; if (n < 5) return;
+  for (let pass = 0; pass < 2; pass++) {
+    const src = pts.map(p => [p[0], p[1]]);
+    for (let i = 1; i < n - 1; i++) {
+      let sx = 0, sy = 0, sw = 0;
+      for (let k = -2; k <= 2; k++) { const j = i + k; if (j < 0 || j >= n) continue; const w = GK[k + 2]; sx += src[j][0] * w; sy += src[j][1] * w; sw += w; }
+      pts[i][0] = sx / sw; pts[i][1] = sy / sw;
+    }
+  }
+}
 function outline(it) {
-  const P = it.P, pts = [], v2 = it.v === 2;
+  const P = it.P, pts = [], v2 = it.v >= 2, v3 = it.v === 3;
   for (let i = 0; i < P.length; i += 3) pts.push([P[i], P[i + 1], P[i + 2]]);
   if (!it.sp) smoothPressure(pts, v2);
-  const o = Object.assign({}, PENS[it.k] || PENS.ball, v2 ? PENS2[it.k] || PENS2.ball : null);
+  if (v3) smoothXY(pts);
+  const o = Object.assign({}, PENS[it.k] || PENS.ball, v3 ? PENS3[it.k] || PENS3.ball : v2 ? PENS2[it.k] || PENS2.ball : null);
   return getStroke(pts, {
     size: it.w * (it.k === 'brush' ? 1.6 : it.k === 'pen' ? 1.25 : 1), thinning: it.th != null ? it.th : o.thinning, smoothing: o.smoothing, streamline: o.streamline,
     simulatePressure: !!it.sp, last: it.live ? false : true,
