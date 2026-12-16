@@ -290,6 +290,16 @@ html,body{overflow-x:clip}
 .qa-sum{text-align:center}
 .qa-sum .big{font-size:44px;font-weight:900;color:var(--green-text);line-height:1.1}
 .qa-sum p{margin:6px 0 0;color:var(--muted);font-weight:700}
+.qa-score{display:flex;align-items:center;gap:12px;border-radius:16px;padding:12px 14px;margin-top:4px}
+.qa-score .pt{font-size:30px;font-weight:900;line-height:1;flex:none}.qa-score .pt small{font-size:14px;opacity:.75}
+.qa-score b{display:block;font-size:16px}.qa-score span{display:block;font-size:13px;font-weight:700;opacity:.85}
+.qa-score.ok{background:var(--green-soft);color:var(--green-text)}.qa-score.mid{background:var(--orange-soft);color:var(--orange)}.qa-score.bad{background:var(--red-soft);color:var(--red)}
+.qa-hans{margin-top:8px;font:600 16px/1.5 var(--f-zh);color:var(--orange);background:var(--orange-soft);border-radius:12px;padding:8px 12px}
+.qa-rs{display:flex;flex-direction:column;gap:6px;margin:14px 0 4px;text-align:left}
+.qa-rs div{display:flex;gap:10px;align-items:center;border-radius:12px;padding:8px 12px;background:var(--soft);font:500 15px/1.4 var(--f-zh)}
+.qa-rs div i{font-style:normal;font-family:inherit;font-weight:900;flex:none;min-width:44px;text-align:center;border-radius:8px;padding:2px 0}
+.qa-rs .ok i{background:var(--green-soft);color:var(--green-text)}.qa-rs .mid i{background:var(--orange-soft);color:var(--orange)}.qa-rs .bad i{background:var(--red-soft);color:var(--red)}
+.qa-rs div span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qa-free{display:inline-block;font-size:12px;font-weight:900;border-radius:999px;padding:3px 9px;background:var(--blue-soft);color:var(--blue);margin-bottom:6px}
 .yl-h{display:flex;align-items:center;justify-content:space-between;margin:16px 2px 8px}
 .yl-h h3{margin:0;font-size:19px;font-weight:900;display:flex;align-items:center;gap:8px}
@@ -1474,6 +1484,14 @@ function qaZh(text){ // chữ + pinyin như phụ đề bài học (không gắn
 const qaNorm=s=>String(s||'').replace(/[\s，。！？、：；…“”‘’"'（）()《》,.!?:;]/g,'');
 function qaHit(ans,kw){ const a=qaNorm(ans), k=qaNorm(kw); if(!a||!k) return false; if(a.includes(k)) return true;
   const cs=[...new Set([...k])]; return cs.length>=3&&cs.filter(c=>a.includes(c)).length/cs.length>=.75; }
+function qaLcs(a,b){ const A=[...a], B=[...b]; if(!A.length||!B.length) return 0; let prev=new Array(B.length+1).fill(0);
+  for(let i=1;i<=A.length;i++){ const cur=[0]; for(let j=1;j<=B.length;j++) cur[j]=A[i-1]===B[j-1]?prev[j-1]+1:Math.max(prev[j],cur[j-1]); prev=cur; } return prev[B.length]; }
+// điểm 0–10 cho một câu trả lời: ý chính (từ khóa) + độ giống đáp án mẫu; câu trả lời lạc đề bị trừ
+function qaScore(mine,q){ const m=qaNorm(mine); if(!m) return 0; const a=qaNorm(q.a), l=qaLcs(m,a);
+  const rec=Math.min(1,l/Math.max(3,a.length*.6)), prec=l/m.length, kw=q.k&&q.k.length?q.k.filter(k=>qaHit(mine,k)).length/q.k.length:null;
+  let v=kw==null?rec:.65*kw+.35*rec; if(prec<.35) v*=prec/.35; return Math.round(v*20)/2; }
+const qaLv=p=>p>=7?'ok':p>=4?'mid':'bad';
+const qaLvTxt={ok:'Đúng rồi!',mid:'Gần đúng',bad:'Chưa đúng'};
 
 /* ---------- audio: the lesson recording, played by ranges (long silences between parts are skipped) ---------- */
 const QAA={el:null,les:null,url:'',stop:0,lines:null,onEnd:null,onProg:null,timer:0};
@@ -1527,19 +1545,20 @@ function qaMic(btn,ta,cont){
 
 /* ---------- screens ---------- */
 const qaBox=()=>$('#qa');
-function openQa(les){ QA.les=les; QA.ti=-1; QA.review=null; go('Qa'); qaList(); }
+function openQa(les,from){ QA.les=les; QA.from=from||''; QA.ti=-1; QA.review=null; QA.only=null; go('Qa'); qaList(); }
+function qaExit(){ qaPause(); qaMicStop(); stopAudio(); if(QA.from==='Lesson'&&LES&&LES===QA.les){ QA.from=''; show('Lesson'); renderModes(); window.scrollTo(0,0); } else { QA.from=''; go('Nghe'); } }
 function qaHead(les){ return `<div class="qa-head"><button class="qa-back" data-qaback aria-label="Quay lại">${IC.back}</button><span class="tg b${les.pack.book}">Quyển ${les.pack.book} · Bài ${les.pack.no}</span><b>${esc(les.pack.zh||('第'+les.pack.no+'课'))}</b></div>`; }
 function qaList(){
   const les=QA.les, box=qaBox(); if(!les||!box) return; qaPause(); qaMicStop(); QA.ti=-1; QA.review=null;
   const d=qaStore().d;
-  box.innerHTML=qaHead(les)+`<p class="qa-note">Chọn một bài văn. Nghe 2 lượt không nhìn chữ, rồi trả lời câu hỏi như thầy hỏi trên lớp, so đáp án, cuối cùng tự kể lại.</p><div class="qa-texts">${qaTexts(les).map((T,i)=>{ const r=d[les.pack.id+'|'+i];
-    return `<button class="qa-t" data-qt="${i}"><span class="n">${i+1}</span><span class="tx"><b>${esc(T.t)}</b><small>${esc(T.vi)} · ${T.q.length} câu hỏi · ~${Math.max(1,Math.round(qaLen(T,les)/60))} phút nghe</small></span><span class="st${r?' ok':''}">${r?'✓ '+r.ok+'/'+r.n:'Chưa làm'}</span></button>`; }).join('')}</div>`;
+  box.innerHTML=qaHead(les)+`<p class="qa-note">Chọn một bài văn. Nghe 2 lượt không nhìn chữ, trả lời câu hỏi như thầy hỏi, web chấm điểm từng câu (có gợi ý, làm lại được), cuối cùng tự kể lại.</p><div class="qa-texts">${qaTexts(les).map((T,i)=>{ const r=d[les.pack.id+'|'+i];
+    return `<button class="qa-t" data-qt="${i}"><span class="n">${i+1}</span><span class="tx"><b>${esc(T.t)}</b><small>${esc(T.vi)} · ${T.q.length} câu hỏi · ~${Math.max(1,Math.round(qaLen(T,les)/60))} phút nghe</small></span><span class="st${r?' ok':''}">${r?(r.p!=null?String(r.p).replace('.',',')+'/10':'✓ '+r.ok+'/'+r.n):'Chưa làm'}</span></button>`; }).join('')}</div>`;
   window.scrollTo(0,0);
 }
-function qaSteps(n){ const L=['Nghe','Trả lời','So đáp án','Kể lại']; return `<div class="qa-steps">${L.map((t,i)=>`<span class="${i+1===n?'on':i+1<n?'done':''}">${i+1}. ${t}</span>`).join('')}</div>`; }
+function qaSteps(n){ const L=['Nghe','Trả lời','Chấm điểm','Kể lại']; return `<div class="qa-steps">${L.map((t,i)=>`<span class="${i+1===n?'on':i+1<n?'done':''}">${i+1}. ${t}</span>`).join('')}</div>`; }
 async function qaStart(ti){
   const les=QA.les, T=qaTexts(les)[ti]; if(!T) return;
-  Object.assign(QA,{ti,step:1,qi:0,phase:'ask',ans:{},res:{},heard:0,retell:'',shown:false,review:null});
+  Object.assign(QA,{ti,step:1,qi:0,phase:'ask',ans:{},res:{},sc:{},hl:{},only:null,heard:0,retell:'',shown:false,review:null});
   const box=qaBox();
   if(!(QAA.les===les&&QAA.el)){
     box.innerHTML=qaHead(les)+`<div class="qa-card"><div class="media tts">${mascot()}<div style="flex:1;min-width:0"><b>Đang mở bài nghe…</b><small id="qaProg">Lần đầu tải file nghe (${((les.pack.size||0)/1048576).toFixed(1)} MB), lần sau mở ngay.</small></div></div></div>`;
@@ -1573,50 +1592,62 @@ function qaListen(){
 function qaCur(){ if(QA.review){ const f=qaFind(QA.review[QA.ri]); return f; } const T=qaTexts(QA.les)[QA.ti]; return {les:QA.les,ti:QA.ti,qi:QA.qi,T,q:T.q[QA.qi]}; }
 function qaAsk(){
   const f=qaCur(); if(!f){ qaDone(); return; } const {les,T,q}=f, box=qaBox(); QA.phase='ask'; QA.step=2;
-  const key=les.pack.id+'|'+f.ti+'|'+f.qi, n=QA.review?QA.review.length:T.q.length, i=QA.review?QA.ri:QA.qi;
-  const prev=QA.ans[key]||'';
+  const key=les.pack.id+'|'+f.ti+'|'+f.qi, n=QA.review?QA.review.length:QA.only?QA.only.length:T.q.length, i=QA.review?QA.ri:QA.only?QA.only.indexOf(QA.qi):QA.qi;
+  const prev=QA.ans[key]||'', hl=(QA.hl||{})[key]||0, hk=q.k&&q.k.length&&!q.f;
   box.innerHTML=(QA.review?`<div class="qa-head"><button class="qa-back" data-qaback aria-label="Quay lại">${IC.back}</button><span class="tg b${les.pack.book}">Ôn câu sai</span><b>${esc(T.t)}</b></div>`:qaHead(les)+qaSteps(2))+`<div class="qa-card">
     <div class="ln-h"><span class="no">${i+1}/${n}</span>${QA.review?'Quyển '+les.pack.book+' · Bài '+les.pack.no:'Câu hỏi'}</div>${q.f?'<span class="qa-free">Câu tự do · không chấm</span>':''}
     <div class="qa-q">${qaZh(q.q)}<button class="qa-ib" data-qsay aria-label="Đọc câu hỏi">${IC.spk}</button></div>
     <button class="qa-link" data-qvi>Xem nghĩa câu hỏi</button><div class="qa-vi" id="qaVi" hidden>${esc(q.qv)}</div>
     <div class="qa-ans"><textarea id="qaIn" rows="3" placeholder="Trả lời bằng tiếng Trung (nói hoặc gõ)…" lang="zh-CN">${esc(prev)}</textarea><button class="qa-mic" id="qaMic" aria-label="Nói câu trả lời">${IC.mic}</button></div>
     <div class="qa-msg" id="qaMsg"></div>
-    <div class="qa-hint" id="qaHint" hidden>${q.k.map(k=>`<span>${esc(k)}</span>`).join('')}</div>
-    <div class="qa-row">${q.k.length?`<button class="btn sm out" id="qaHintB">${IC.bulb} Gợi ý</button>`:''}<button class="btn sm out" id="qaRe">${IC.ear} ${QA.review?'Nghe lại đoạn này':'Nghe lại bài'}</button></div>
-    <button class="btn pri block" id="qaShow" style="margin-top:12px">Xem đáp án</button></div>`;
+    <div id="qaHintBox"></div>
+    <div class="qa-row">${hk?`<button class="btn sm out" id="qaHintB">${IC.bulb} Gợi ý</button>`:''}${(q.s||[]).length?`<button class="btn sm out" id="qaSrcB">${IC.ear} Nghe đoạn có đáp án</button>`:''}${QA.review?'':`<button class="btn sm out" id="qaRe">${IC.ear} Nghe lại bài</button>`}</div>
+    <button class="btn pri block" id="qaShow" style="margin-top:12px">${q.f?'Xem câu trả lời mẫu':'Chấm điểm'}</button></div>`;
   const ta=$('#qaIn'); ta.oninput=()=>{ QA.ans[key]=ta.value; };
   $('[data-qsay]').onclick=()=>{ qaPause(); qaMicStop(); speakQ(q.q); };
   $('[data-qvi]').onclick=e=>{ const v=$('#qaVi'); v.hidden=!v.hidden; e.target.textContent=v.hidden?'Xem nghĩa câu hỏi':'Ẩn nghĩa'; };
   $('#qaMic').onclick=()=>qaMic($('#qaMic'),ta,false);
-  if($('#qaHintB')) $('#qaHintB').onclick=()=>{ const h=$('#qaHint'); h.hidden=!h.hidden; };
-  $('#qaRe').onclick=async()=>{ if(QAA.el&&!QAA.el.paused){ qaPause(); return; }
-    if(QA.review){ if(!(QAA.les===les&&QAA.el)){ toast('Đang mở file nghe…'); if(!await qaPrep(les)) { toast('Chưa tải được file nghe, mạng yếu.'); return; } } qaPlaySrc(q,les); }
-    else { const L=qaLines(T,les); qaPlay(L[0].s-.15,L[L.length-1].e+.4,L); } };
-  $('#qaShow').onclick=()=>{ qaMicStop(); qaPause(); QA.ans[key]=ta.value; qaCompare(); };
+  // gợi ý 2 nấc: lần 1 hiện các ý chính cần có, lần 2 hiện mấy chữ đầu của đáp án
+  const hint=()=>{ const b=$('#qaHintBox'); if(!b) return; const lv=(QA.hl||{})[key]||0; let h='';
+    if(lv>=1) h+=`<div class="qa-hint">${q.k.map(k=>`<span>${esc(k)}</span>`).join('')}</div><div class="qa-msg">Câu trả lời nên có các ý này.</div>`;
+    if(lv>=2){ const a=[...q.a]; h+=`<div class="qa-hans">Đáp án bắt đầu: ${esc(a.slice(0,Math.min(8,Math.ceil(a.length/3))).join(''))}…</div>`; }
+    b.innerHTML=h; const hb=$('#qaHintB'); if(hb){ hb.innerHTML=IC.bulb+(lv>=2?' Hết gợi ý':lv?' Gợi ý thêm':' Gợi ý'); hb.disabled=lv>=2; } };
+  if($('#qaHintB')) $('#qaHintB').onclick=()=>{ QA.hl=QA.hl||{}; QA.hl[key]=Math.min(2,(QA.hl[key]||0)+1); hint(); };
+  hint();
+  const needAudio=async()=>{ if(QAA.les===les&&QAA.el) return true; toast('Đang mở file nghe…'); if(await qaPrep(les)) return true; toast('Chưa tải được file nghe, mạng yếu.'); return false; };
+  if($('#qaSrcB')) $('#qaSrcB').onclick=async()=>{ if(QAA.el&&!QAA.el.paused){ qaPause(); return; } if(await needAudio()) qaPlaySrc(q,les); };
+  if($('#qaRe')) $('#qaRe').onclick=async()=>{ if(QAA.el&&!QAA.el.paused){ qaPause(); return; } if(!await needAudio()) return; const L=qaLines(T,les); qaPlay(L[0].s-.15,L[L.length-1].e+.4,L); };
+  $('#qaShow').onclick=()=>{ qaMicStop(); qaPause(); QA.ans[key]=ta.value;
+    if(!q.f&&!ta.value.trim()&&!QA.skipOk){ const m=$('#qaMsg'); m.innerHTML='Bạn chưa trả lời. Bấm “Chấm điểm” lần nữa để xem đáp án luôn (câu này 0 điểm).'; QA.skipOk=key; return; }
+    QA.skipOk=null; qaCompare(); };
   speakQ(q.q);
 }
 function speakQ(t){ try{ if(window.BMVoice) BMVoice.speak(t,{who:'n'}); }catch(e){} }
 function qaMarkSrc(text,kws){ let h=esc(text); for(const k of kws){ const e=esc(k); if(e.length>1&&h.includes(e)) h=h.split(e).join('<mark>'+e+'</mark>'); } return h; }
 function qaCompare(){
   const f=qaCur(); const {les,T,q}=f, box=qaBox(); QA.phase='cmp'; QA.step=3;
-  const key=les.pack.id+'|'+f.ti+'|'+f.qi, mine=(QA.ans[key]||'').trim(), n=QA.review?QA.review.length:T.q.length, i=QA.review?QA.ri:QA.qi;
-  const hits=q.k.map(k=>qaHit(mine,k)), nh=hits.filter(Boolean).length;
+  const key=les.pack.id+'|'+f.ti+'|'+f.qi, mine=(QA.ans[key]||'').trim(), n=QA.review?QA.review.length:QA.only?QA.only.length:T.q.length, i=QA.review?QA.ri:QA.only?QA.only.indexOf(QA.qi):QA.qi;
+  const hits=q.k.map(k=>qaHit(mine,k)), nh=hits.filter(Boolean).length, pt=q.f?null:qaScore(mine,q), lv=pt==null?'':qaLv(pt);
+  if(pt!=null){ QA.sc=QA.sc||{}; QA.sc[key]=pt; }
+  const last=QA.review?QA.ri+1>=QA.review.length:QA.only?QA.only.indexOf(QA.qi)+1>=QA.only.length:QA.qi+1>=T.q.length;
   const src=(q.s||[]).map(j=>les.lines[j]&&les.lines[j].zh).filter(Boolean).join('');
   box.innerHTML=(QA.review?`<div class="qa-head"><button class="qa-back" data-qaback aria-label="Quay lại">${IC.back}</button><span class="tg b${les.pack.book}">Ôn câu sai</span><b>${esc(T.t)}</b></div>`:qaHead(les)+qaSteps(3))+`<div class="qa-card">
     <div class="ln-h"><span class="no">${i+1}/${n}</span>${esc(q.q)}</div>
+    ${pt!=null?`<div class="qa-score ${lv}"><div class="pt">${String(pt).replace('.',',')}<small>/10</small></div><div><b>${qaLvTxt[lv]}</b><span>${lv==='ok'?'Câu trả lời có đủ ý chính.':mine?'Còn thiếu ý, xem đáp án rồi bấm “Làm lại câu này”.':'Bạn chưa trả lời câu này.'}</span></div></div>`:''}
     <div class="qa-sec" style="border:0;padding-top:4px;margin-top:6px"><small>Bạn trả lời</small><div class="qa-mine${mine?'':' empty'}">${mine?esc(mine):'Bạn chưa trả lời câu này.'}</div>
       ${q.k.length&&!q.f?`<div class="qa-hint">${q.k.map((k,j)=>`<span class="${hits[j]?'hit':''}">${hits[j]?'✓ ':''}${esc(k)}</span>`).join('')}</div><div class="qa-msg">${mine?'Có '+nh+'/'+q.k.length+' ý chính trong câu trả lời của bạn.':'Ý chính cần có trong câu trả lời.'}</div>`:''}</div>
     <div class="qa-sec"><small>${q.f?'Một cách trả lời mẫu':'Đáp án mẫu'}</small><div class="qa-model">${qaZh(q.a)}<button class="qa-ib" data-qsaya aria-label="Đọc đáp án">${IC.spk}</button></div><div class="qa-vi">${esc(q.av)}</div></div>
     ${src?`<div class="qa-sec"><small>Trong bài nghe</small><div class="qa-src"><div class="t">${qaMarkSrc(src,q.k)}</div><button class="ib" data-qsrc aria-label="Nghe đoạn này">${IC.play}</button></div></div>`:''}
-    ${q.f?`<button class="btn pri block" data-qnext style="margin-top:16px">Câu tiếp →</button>`:`<div class="qa-mark"><button class="btn qa-ok" data-qok="1">✓ Trả lời được</button><button class="btn qa-no" data-qok="0">✗ Chưa được</button></div>`}</div>`;
+    ${q.f?`<button class="btn pri block" data-qnext style="margin-top:16px">${last?'Xong':'Câu tiếp →'}</button>`:`<div class="qa-mark"><button class="btn out" data-qredo>↻ Làm lại câu này</button><button class="btn pri" data-qnext>${last?'Xem kết quả':'Câu tiếp →'}</button></div>`}</div>`;
   $('[data-qsaya]').onclick=()=>{ qaPause(); speakQ(q.a); };
   if($('[data-qsrc]')) $('[data-qsrc]').onclick=async()=>{ if(QAA.el&&!QAA.el.paused){ qaPause(); return; } if(!(QAA.les===les&&QAA.el)){ toast('Đang mở file nghe…'); if(!await qaPrep(les)){ toast('Chưa tải được file nghe, mạng yếu.'); return; } } qaPlaySrc(q,les); };
-  const next=ok=>{ stopAudio(); qaPause();
-    if(ok!=null){ qaMark(key,ok); if(QA.review) QA.rres.push(ok); else QA.res[key]=ok; }
+  const next=()=>{ stopAudio(); qaPause();
+    if(pt!=null){ const ok=pt>=7; qaMark(key,ok); if(QA.review) QA.rres.push(ok); else QA.res[key]=ok; }
     if(QA.review){ QA.ri++; if(QA.ri>=QA.review.length) qaDone(); else qaAsk(); }
+    else if(QA.only){ const j=QA.only.indexOf(QA.qi)+1; if(j>=QA.only.length) qaDone(); else { QA.qi=QA.only[j]; qaAsk(); } }
     else { QA.qi++; if(QA.qi>=T.q.length) qaRetell(); else qaAsk(); } window.scrollTo(0,0); };
-  $$('[data-qok]').forEach(b=>b.onclick=()=>next(b.dataset.qok==='1'));
-  if($('[data-qnext]')) $('[data-qnext]').onclick=()=>next(null);
+  if($('[data-qredo]')) $('[data-qredo]').onclick=()=>{ stopAudio(); qaPause(); qaAsk(); window.scrollTo(0,0); };
+  $('[data-qnext]').onclick=next;
   window.scrollTo(0,0);
 }
 function qaRetell(){
@@ -1644,11 +1675,15 @@ function qaDone(){
   if(QA.review){ const ok=QA.rres.filter(Boolean).length, n=QA.rres.length, left=qaDue().length;
     box.innerHTML=`<div class="qa-card qa-sum">${mascot()}<div class="big">${ok}/${n}</div><p>${n-ok?'Câu chưa được sẽ hỏi lại vào ngày mai.':'Giỏi quá! Câu nào đúng 2 lần là Bánh Mì cho qua.'}${left?' Còn '+left+' câu đến hạn ôn.':''}</p><div class="qa-row"><button class="btn pri" id="qaBk">Về danh sách bài</button></div></div>`;
     QA.review=null; $('#qaBk').onclick=()=>go('Nghe'); return; }
-  const les=QA.les, T=qaTexts(les)[QA.ti], qs=T.q.filter(q=>!q.f).length, ok=Object.values(QA.res).filter(Boolean).length;
-  const s=qaStore(); s.d[les.pack.id+'|'+QA.ti]={ok,n:qs,at:Date.now()}; store.set('bb.qa',s);
-  const wrong=qs-ok, nextT=qaTexts(les)[QA.ti+1];
-  box.innerHTML=qaHead(les)+`<div class="qa-card qa-sum">${mascot()}<div class="big">${ok}/${qs}</div><p>${wrong?`${wrong} câu chưa được đã lưu ☁️, ngày mai Bánh Mì hỏi lại (máy nào đăng nhập cũng có).`:'Trả lời được hết rồi, giỏi quá!'}</p>
-    <div class="qa-row">${nextT?`<button class="btn pri" id="qaNx">Bài tiếp: ${esc(nextT.t.replace(/：.*/,''))}</button>`:''}<button class="btn out" id="qaAgain">Làm lại bài này</button><button class="btn out" id="qaBk">Danh sách bài</button></div></div>`;
+  const les=QA.les, T=qaTexts(les)[QA.ti], pre=les.pack.id+'|'+QA.ti+'|', sc=QA.sc||{};
+  const gi=T.q.map((q,i)=>i).filter(i=>!T.q[i].f), pts=gi.map(i=>sc[pre+i]||0), qs=gi.length, ok=pts.filter(p=>p>=7).length;
+  const avg=qs?Math.round(pts.reduce((a,b)=>a+b,0)/qs*10)/10:0, wrongI=gi.filter(i=>(sc[pre+i]||0)<7);
+  const s=qaStore(); s.d[les.pack.id+'|'+QA.ti]={ok,n:qs,p:avg,at:Date.now()}; store.set('bb.qa',s);
+  const nextT=qaTexts(les)[QA.ti+1];
+  box.innerHTML=qaHead(les)+`<div class="qa-card qa-sum">${mascot()}<div class="big">${String(avg).replace('.',',')}<small style="font-size:20px">/10</small></div><p>${ok}/${qs} câu đúng.${wrongI.length?` ${wrongI.length} câu chưa đúng đã lưu ☁️, ngày mai Bánh Mì hỏi lại.`:' Giỏi quá!'}</p>
+    <div class="qa-rs">${gi.map(i=>{ const p=sc[pre+i]||0; return `<div class="${qaLv(p)}"><i>${String(p).replace('.',',')}</i><span>${i+1}. ${esc(T.q[i].q)}</span></div>`; }).join('')}</div>
+    <div class="qa-row">${wrongI.length?`<button class="btn pri" id="qaWr">↻ Làm lại ${wrongI.length} câu chưa đúng</button>`:''}${nextT?`<button class="btn ${wrongI.length?'out':'pri'}" id="qaNx">Bài tiếp: ${esc(nextT.t.replace(/：.*/,''))}</button>`:''}<button class="btn out" id="qaAgain">Làm lại cả bài</button><button class="btn out" id="qaBk">Danh sách bài</button></div></div>`;
+  if($('#qaWr')) $('#qaWr').onclick=()=>{ QA.only=wrongI; QA.qi=wrongI[0]; wrongI.forEach(i=>{ delete QA.ans[pre+i]; }); qaAsk(); window.scrollTo(0,0); };
   if($('#qaNx')) $('#qaNx').onclick=()=>qaStart(QA.ti+1);
   $('#qaAgain').onclick=()=>qaStart(QA.ti);
   $('#qaBk').onclick=()=>qaList();
@@ -1663,7 +1698,7 @@ window.BM_QA={QA,QAA,qaTexts,qaZh,get les(){return NG.les;}};
 document.addEventListener('click',e=>{ const t=e.target.closest('[data-qt]'); if(t) qaStart(+t.dataset.qt);
   const m=e.target.closest('[data-ngmode]'); if(m){ store.set('bb.ngMode',m.dataset.ngmode); renderNghe(); }
   if(e.target.closest('[data-qadue]')) qaStartReview();
-  if(e.target.closest('[data-qaback]')){ if(!qaBack()) go('Nghe'); } });
+  if(e.target.closest('[data-qaback]')){ if(!qaBack()) qaExit(); } });
 function saveLesson(){
   if(!LES||LES.demo||LES.pack) return;
   const all=lessons().filter(x=>x.id!==LES.id);
@@ -2119,7 +2154,7 @@ function show(v){
   const prev=VIEW; VIEW=v;
   // phone back button / swipe-back returns to the page's home instead of leaving the site
   // a lesson opened from a list page (Bài đã học, Nghe giáo trình…) gets its own step, so back returns to that list
-  try{ if(v!=='Home'&&(!HDEP||((v==='Lesson'&&SUBV.includes(prev)||v==='Qa'&&prev==='Nghe')&&HDEP<2))){ history.pushState({bb:1},''); HDEP++; } }catch(e){}
+  try{ if(v!=='Home'&&(!HDEP||((v==='Lesson'&&SUBV.includes(prev)||v==='Qa'&&prev==='Nghe')&&HDEP<2||v==='Qa'&&prev==='Lesson'&&HDEP<3))){ history.pushState({bb:1},''); HDEP++; } }catch(e){}
   if(prev==='Qa'&&v!=='Qa'){ qaPause(); qaMicStop(); QA.ti=-1; QA.review=null; }
   try{ if(v==='Lesson'&&LES&&!LES.demo) localStorage.setItem('bb.open',JSON.stringify({id:LES.id,at:Date.now()})); else if(v!=='Lesson') localStorage.removeItem('bb.open'); }catch(e){}
   ['Home','New','Lesson','Words','Focus','Qa',...SUBV].forEach(n=>$('#v'+n).hidden=n!==v);
@@ -2149,12 +2184,12 @@ addEventListener('popstate',()=>{
   if(HOMEJUMP){ HOMEJUMP=false; HDEP=0; go('Home'); return; }
   HDEP=Math.max(0,HDEP-1);
   const sh=$('#sheet'); if(sh&&!sh.hidden&&VIEW!=='Home'){ closeSheet(); try{history.pushState({bb:1},''); HDEP++;}catch(e){} return; }
-  if(VIEW==='Qa'&&HDEP>0) go('Nghe');
+  if(VIEW==='Qa'&&HDEP>0) qaExit();
   else if(VIEW==='Lesson'&&SUBV.includes(BACKTO)&&HDEP>0) go(BACKTO);
   else if(VIEW!=='Home'){ HDEP=0; go('Home'); }
 });
 $('#goHome').onclick=goHome;
-$('#goBack').onclick=()=>{ if(VIEW==='Qa'){ if(qaBack()) return; if(HDEP>=2){ try{history.back();return;}catch(e){} } go('Nghe'); return; } if(VIEW==='Lesson'&&SUBV.includes(BACKTO)&&HDEP>=2){ try{history.back();return;}catch(e){} } if(VIEW==='Lesson'&&BACKTO!=='Home') go(BACKTO); else goHome(); };
+$('#goBack').onclick=()=>{ if(VIEW==='Qa'){ if(qaBack()) return; if(HDEP>=2){ try{history.back();return;}catch(e){} } qaExit(); return; } if(VIEW==='Lesson'&&SUBV.includes(BACKTO)&&HDEP>=2){ try{history.back();return;}catch(e){} } if(VIEW==='Lesson'&&BACKTO!=='Home') go(BACKTO); else goHome(); };
 $$('[data-nav]').forEach(b=>b.onclick=()=>{BACKTO='Home';go(b.dataset.nav);});
 $$('[data-go]').forEach(b=>b.onclick=()=>{const k=b.dataset.go; if(k==='video'){go('New');$('#tabVideo').click();} else if(k==='file'){go('New');$('#tabFile').click();} else if(k==='ngqa'||k==='nghe'){ store.set('bb.ngMode',k==='ngqa'?'qa':'sub'); go('Nghe'); } else go({words:'Words',focus:'Focus',lib:'Lib',yt:'Yt',samples:'Samples'}[k]||'Focus');});
 
@@ -2195,14 +2230,17 @@ function restorePos(pos){
   if(P&&P.media&&P.kind==='file'&&pos.t!=null){ const v=$('#vid'); const go=()=>{ if(LES===les&&v.isConnected&&v.currentTime<0.5){ try{v.currentTime=Math.max(0,pos.t-1);}catch(e){} } }; if(v.readyState>=1) go(); else v.addEventListener('loadedmetadata',go,{once:true}); }
   toast('Nghe tiếp từ câu '+(CUR+1)+(pos.t!=null&&P&&P.media?' ('+fmtT(pos.t)+')':'')+'. Bấm Phát để nghe tiếp.',3500);
 }
+const QAMODE={id:'qa',name:'Trả lời câu hỏi',desc:'Nghe bài văn, trả lời như thầy hỏi, web chấm điểm',icon:'<svg class="i" viewBox="0 0 32 32"><path d="M6 6.5h20a2.5 2.5 0 0 1 2.5 2.5v12a2.5 2.5 0 0 1-2.5 2.5H14l-6 4.5v-4.5H6A2.5 2.5 0 0 1 3.5 21V9A2.5 2.5 0 0 1 6 6.5z" stroke-width="2.4"/><path d="M12.5 12.5a3.5 3.5 0 1 1 4.6 3.3c-.7.3-1.1.9-1.1 1.6v.6" stroke-width="2.4"/><path d="M16 21.2h.01" stroke-width="3"/></svg>'};
+const modeList=()=>LES&&qaTexts(LES).length?[...MODES,QAMODE]:MODES;
 function renderModes(){
-  const html=MODES.map(m=>`<button class="mode ${m.id===MODE?'on':''}" data-mode="${m.id}"><span class="mi">${m.icon}</span><span><b>${m.name}</b><small>${m.desc}</small></span></button>`).join('');
+  const html=modeList().map(m=>`<button class="mode ${m.id===MODE?'on':''}" data-mode="${m.id}"><span class="mi">${m.icon}</span><span><b>${m.name}</b><small>${m.desc}</small></span></button>`).join('');
   $('#modesDesk').innerHTML=html;
   const mm=MODES.find(m=>m.id===MODE); $('#modeName').textContent=mm.name; $('#modeIcon').innerHTML=mm.icon;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;closeSheet();setMode(b.dataset.mode);});
-$('#openModes').onclick=()=>openSheet('<h2>Menu</h2><div class="modes">'+MODES.map(m=>`<button class="mode ${m.id===MODE?'on':''}" data-mode="${m.id}"><span class="mi">${m.icon}</span><span><b>${m.name}</b><small>${m.desc}</small></span></button>`).join('')+'</div>');
+$('#openModes').onclick=()=>openSheet('<h2>Menu</h2><div class="modes">'+modeList().map(m=>`<button class="mode ${m.id===MODE?'on':''}" data-mode="${m.id}"><span class="mi">${m.icon}</span><span><b>${m.name}</b><small>${m.desc}</small></span></button>`).join('')+'</div>');
 function setMode(m){
+  if(m==='qa'){ if(LES&&qaTexts(LES).length){ newRun(); stopRec(); stopListen(); openQa(LES,'Lesson'); } return; }
   newRun(); stopRec(); stopListen(); MODE=m; renderModes();
   if(!LES.lines.length&&GEN&&GEN.running&&GEN.les===LES&&m!=='shadow'){ toast('Bánh Mì đang làm phụ đề, xong rồi mới luyện được phần này nha.'); MODE='shadow'; renderModes(); return; }
   if(!LES.lines.length&&GEN&&GEN.running&&GEN.les===LES) return;
