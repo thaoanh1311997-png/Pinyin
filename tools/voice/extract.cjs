@@ -98,6 +98,7 @@ for (const f of ['hsk', 'life', 'talk', 'world', 'radicals']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/doc-hn4-15-25.js'), 'utf8'), sb);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/doc-hn1-1-25.js'), 'utf8'), sb);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/doc-nghe-q2.js'), 'utf8'), sb);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/doc-nghe-q3.js'), 'utf8'), sb);
   sb.window.ONTHI_DOCS.forEach(d => d.lessons.forEach(l => {
     (l.vocab || []).forEach(v => add(v[0], 'n', String(v[1]).split(' / ')[0], 'onthi'));
     (l.grammar || []).forEach(g => (g.ex || []).forEach(e => add(e[0], 'n', null, 'onthi-grammar'))); // trang Tổng hợp ngữ pháp
