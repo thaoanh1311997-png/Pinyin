@@ -44,9 +44,9 @@ const PENS2 = {
 };
 /* v3 (2026-12-16, "chưa mượt như GoodNotes"): làm mượt vị trí điểm 2 chiều (không gây trễ như streamline) rồi mới dựng nét */
 const PENS3 = {
-  pen: { thinning: 0.66, smoothing: 0.62, streamline: 0.3 },
-  ball: { thinning: 0.3, smoothing: 0.62, streamline: 0.3 },
-  brush: { thinning: 0.86, smoothing: 0.66, streamline: 0.34 }
+  pen: { thinning: 0.56, smoothing: 0.66, streamline: 0.32 },
+  ball: { thinning: 0.24, smoothing: 0.66, streamline: 0.32 },
+  brush: { thinning: 0.8, smoothing: 0.66, streamline: 0.34 }
 };
 const GK = [1, 4, 6, 4, 1];
 function smoothXY(pts) { // lọc Gauss 5 điểm, 2 lượt; giữ nguyên điểm đầu và cuối
@@ -59,11 +59,16 @@ function smoothXY(pts) { // lọc Gauss 5 điểm, 2 lượt; giữ nguyên đi�
       pts[i][0] = sx / sw; pts[i][1] = sy / sw;
     }
   }
+  // độ dày: lọc thêm để mép nét không gợn sóng ("rằn rằn")
+  for (let pass = 0; pass < 3; pass++) {
+    const pr = pts.map(p => p[2]);
+    for (let i = 0; i < n; i++) { let s = 0, w = 0; for (let k = -2; k <= 2; k++) { const j = i + k; if (j < 0 || j >= n) continue; s += pr[j] * GK[k + 2]; w += GK[k + 2]; } pts[i][2] = s / w; }
+  }
 }
 function outline(it) {
   const P = it.P, pts = [], v2 = it.v >= 2, v3 = it.v === 3;
   for (let i = 0; i < P.length; i += 3) pts.push([P[i], P[i + 1], P[i + 2]]);
-  if (!it.sp) smoothPressure(pts, v2);
+  if (!it.sp) smoothPressure(pts, v2, v3);
   if (v3) smoothXY(pts);
   const o = Object.assign({}, PENS[it.k] || PENS.ball, v3 ? PENS3[it.k] || PENS3.ball : v2 ? PENS2[it.k] || PENS2.ball : null);
   return getStroke(pts, {
@@ -73,17 +78,17 @@ function outline(it) {
   });
 }
 /** lực nhấn bút: bỏ số 0 / nhiễu (Safari gửi 0 ở sự kiện gộp) rồi làm mượt 2 chiều để nét không bị lốm đốm */
-function smoothPressure(pts, v2) {
+function smoothPressure(pts, v2, v3) {
   const n = pts.length; if (n < 2) return;
   let last = 0;
   for (let i = 0; i < n; i++) if (pts[i][2] > 0.08) { last = pts[i][2]; break; }
   if (!last) { pts.forEach(p => { p[2] = 0.5; }); return; }
   for (let i = 0; i < n; i++) { if (pts[i][2] > 0.08) last = pts[i][2]; else pts[i][2] = last; }
   // trung vị 5 điểm: bỏ gai nhiễu đơn lẻ
-  const raw = pts.map(p => p[2]), r = v2 ? 1 : 2;
+  const raw = pts.map(p => p[2]), r = v2 && !v3 ? 1 : 2;
   for (let i = 0; i < n; i++) { const w = raw.slice(Math.max(0, i - r), i + r + 1).sort((a, b) => a - b); pts[i][2] = w[w.length >> 1]; }
   // làm mượt 2 chiều (v2 nhẹ tay hơn để nét đổi dày mỏng kịp theo lực nhấn)
-  const k = v2 ? 0.45 : 0.22;
+  const k = v3 ? 0.18 : v2 ? 0.45 : 0.22;
   for (let i = 1; i < n; i++) pts[i][2] = pts[i - 1][2] + (pts[i][2] - pts[i - 1][2]) * k;
   for (let i = n - 2; i >= 0; i--) pts[i][2] = pts[i + 1][2] + (pts[i][2] - pts[i + 1][2]) * k;
   // v2: nhấn nhẹ vẫn ra nét rõ (cong lực nhấn), dải dày mỏng rộng hơn; không để nét quá mảnh
