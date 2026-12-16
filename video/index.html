@@ -690,6 +690,7 @@ body.v-Lesson .wrap{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))
     <button class="tile" data-go="video"><span class="ti r"><svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.3v5.4l4.6-2.7z" fill="currentColor"/></svg></span><span><b>Học từ video</b><span>Dán link YouTube</span></span></button>
     <button class="tile" data-go="file"><span class="ti b"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span><span><b>Sách / tài liệu</b><span>PDF, Word, ảnh chụp</span></span></button>
     <button class="tile" data-go="nghe" id="tileNghe" hidden><span class="ti p"><svg class="i" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/></svg></span><span><b>Nghe giáo trình</b><span id="tileNgheSub">Bài nghe có sẵn</span></span></button>
+    <button class="tile" data-go="ngqa" id="tileQa" hidden><span class="ti o"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 9h6M9 12h4"/></svg></span><span><b>Nghe rồi trả lời</b><span id="tileQaSub">Trả lời câu hỏi như trên lớp</span></span><span class="badge" id="qaBadge" hidden></span></button>
     <button class="tile" data-go="lib"><span class="ti t"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/></svg></span><span><b>Bài đã học</b><span id="tileLibSub">Mở lại bài cũ</span></span></button>
     <button class="tile" data-go="yt"><span class="ti r"><svg class="i" viewBox="0 0 24 24"><path d="M3 20h18M6 16V9M11 16V5M16 16v-5"/></svg></span><span><b>Video theo cấp HSK</b><span>HSK 1–6, bấm là học</span></span></button>
     <button class="tile" data-go="samples"><span class="ti y"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg></span><span><b>Bài mẫu</b><span id="tileSmpSub">Có sẵn giọng đọc</span></span></button>
@@ -1401,7 +1402,7 @@ async function ngAudio(les,onProg){
 }
 function renderNghe(){
   const tile=$('#tileNghe'), box=$('#nghe'); if(!box) return;
-  if(tile) tile.hidden=!NG.les.length; if(!NG.les.length){ box.innerHTML=''; if(VIEW==='Nghe') go('Home'); return; }
+  if(tile) tile.hidden=!NG.les.length; const tq=$('#tileQa'), hq=NG.les.some(x=>qaTexts(x).length); if(tq){ tq.hidden=!hq; const nd=hq?qaDue().length:0, bg=$('#qaBadge'); if(bg){ bg.hidden=!nd; bg.textContent=nd; } const qs=$('#tileQaSub'); if(qs&&hq) qs.textContent=[...new Set(NG.les.filter(x=>qaTexts(x).length).map(x=>x.pack.book))].sort((a,c)=>a-c).map(b=>'Quyển '+b).join(', ')+' · như thầy hỏi'; } if(!NG.les.length){ box.innerHTML=''; if(VIEW==='Nghe') go('Home'); return; }
   const hasQa=NG.les.some(x=>qaTexts(x).length), QM=hasQa&&ngMode()==='qa';
   $$('#ngSeg [data-ngmode]').forEach(b=>{ const on=b.dataset.ngmode===(QM?'qa':'sub'); b.classList.toggle('on',on); b.setAttribute('aria-selected',on); });
   const sg=$('#ngSeg'); if(sg) sg.hidden=!hasQa;
@@ -1436,7 +1437,18 @@ async function importNk(){
   else toast('Link mở bài nghe bị lỗi hoặc mạng yếu, bạn bấm lại link nha.',5000);
   return true;
 }
-window.addEventListener('hashchange',()=>importNk());
+window.addEventListener('hashchange',()=>{ importNk().then(r=>{ if(!r) openQaHash(); }); });
+// link from Tài liệu (môn Nghe): #nghe-qa or #nghe-qa-3 opens "Nghe rồi trả lời" (with that book unfolded)
+async function openQaHash(){
+  const m=/^#nghe-qa(?:-(\d))?$/.exec(location.hash); if(!m) return false;
+  history.replaceState(null,'',location.pathname+location.search);
+  if(!NG.les.length) await ngLoad();
+  if(!NG.les.some(x=>qaTexts(x).length)){ const S=window.BM_SYNC, st=S&&S.state&&S.state();
+    toast(st&&st.auth?'Máy này chưa nhận được bài nghe giáo trình, đợi ☁️ đồng bộ xong rồi mở lại nha.':'Đăng nhập ☁️ (tên + mật khẩu của bạn) là có bài nghe giáo trình và Nghe rồi trả lời.',7000);
+    if(!(st&&st.auth)) setTimeout(()=>{ try{ S.open(); }catch(e){} },900); return true; }
+  store.set('bb.ngMode','qa'); if(m[1]){ const b=+m[1], o=ngOpen(); if(!o.includes(b)) store.set('bb.ngOpen',[...o,b]); }
+  BACKTO='Home'; go('Nghe'); return true;
+}
 /* ---- Nghe rồi trả lời: mỗi bài văn trong bài nghe giáo trình (hội thoại chính, 短文) có câu hỏi soạn sẵn theo bài khóa.
    4 bước: nghe 2 lượt không chữ → trả lời (nói/gõ) → so đáp án + đoạn gốc → kể lại theo từ khóa.
    Câu chưa trả lời được lưu ở bb.qa (đồng bộ ☁️ như mọi cài đặt khác) để hôm sau hỏi lại. ---- */
@@ -2144,7 +2156,7 @@ addEventListener('popstate',()=>{
 $('#goHome').onclick=goHome;
 $('#goBack').onclick=()=>{ if(VIEW==='Qa'){ if(qaBack()) return; if(HDEP>=2){ try{history.back();return;}catch(e){} } go('Nghe'); return; } if(VIEW==='Lesson'&&SUBV.includes(BACKTO)&&HDEP>=2){ try{history.back();return;}catch(e){} } if(VIEW==='Lesson'&&BACKTO!=='Home') go(BACKTO); else goHome(); };
 $$('[data-nav]').forEach(b=>b.onclick=()=>{BACKTO='Home';go(b.dataset.nav);});
-$$('[data-go]').forEach(b=>b.onclick=()=>{const k=b.dataset.go; if(k==='video'){go('New');$('#tabVideo').click();} else if(k==='file'){go('New');$('#tabFile').click();} else go({words:'Words',focus:'Focus',nghe:'Nghe',lib:'Lib',yt:'Yt',samples:'Samples'}[k]||'Focus');});
+$$('[data-go]').forEach(b=>b.onclick=()=>{const k=b.dataset.go; if(k==='video'){go('New');$('#tabVideo').click();} else if(k==='file'){go('New');$('#tabFile').click();} else if(k==='ngqa'||k==='nghe'){ store.set('bb.ngMode',k==='ngqa'?'qa':'sub'); go('Nghe'); } else go({words:'Words',focus:'Focus',lib:'Lib',yt:'Yt',samples:'Samples'}[k]||'Focus');});
 
 async function openLesson(les){
   newRun(); stopRec();
@@ -3586,6 +3598,7 @@ window.addEventListener('hashchange',()=>importGrab());
 const OPEN0=(()=>{try{return JSON.parse(localStorage.getItem('bb.open')||'null');}catch(e){return null;}})();
 renderLib(); renderStats(); show('Home'); renderResume();
 (async()=>{ try{ const o=OPEN0; const nk=/^#nk=/.test(location.hash); if(!nk) await ngLoad(); if(VIEW==='Home'){ renderNghe(); renderLib(); renderResume(); }
+  if(/^#nghe-qa/.test(location.hash)){ await openQaHash(); return; }
   if(nk||!o||Date.now()-o.at>6*3600e3||/^#bb(sub|fix)=/.test(location.hash)) return; const x=findLes(o.id); if(x&&VIEW==='Home') openLesson(x); }catch(e){} })();
 // lessons saved on another device arrive quietly: refresh the list without touching what is playing
 addEventListener('bm-sync',()=>{ try{ pendingFixes(); if(ngKh()&&ngKh()!==NG.kh) ngRefresh(); if(VIEW==='Home'){ renderLib(); renderStats(); renderResume(); } else if(VIEW==='Lesson'&&needFile()&&$('#needFile')){ MDB.get(LES.id).then(m=>{ if(m&&(m.blob||m.buf)&&needFile()&&$('#needFile')) mountMedia(); }); } }catch(e){} });

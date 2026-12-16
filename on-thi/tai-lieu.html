@@ -206,6 +206,11 @@ table.bi col.num{width:28px}
 .small{font-size:12.5px}
 .btn-sm{padding:8px 14px;font-size:14px}
 .resume .inp{flex:1;min-width:160px}
+.qa-go{display:flex;align-items:center;gap:12px;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:12px 14px;margin:0 0 12px;text-decoration:none;color:var(--ink)}
+.qa-go .ic{width:42px;height:42px;border-radius:14px;background:#fff1e0;color:#e8730c;display:grid;place-items:center;flex:none}
+.qa-go .ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.qa-go b{display:block;font-size:16px}.qa-go small{color:var(--muted);font-size:13px}.qa-go .go{margin-left:auto;font-weight:800;color:#e8730c;white-space:nowrap}
+@media print{.qa-go{display:none}}
 
 @media (max-width:560px){
   .paper{padding:16px 12px;border-radius:14px}
@@ -1505,7 +1510,8 @@ $("#goBtn").onclick=function(){
 var RUN={}; /* tài liệu đang làm dở trong lúc mở xem */
 function refreshCur(d){ var y=window.scrollY; DOCS=DOCS.map(function(x){return x.id===d.id?d:x}); cur=d; if(!ls("tl.sel."+d.id)) sel=d.lessons.map(function(l){return l.n}); $("#resumeBox").innerHTML=resumeHTML(d); attachRun(); drawDocs(); drawTabs(); render(); window.scrollTo(0,y); }
 function attachRun(){ var r=cur&&RUN[cur.id], slot=$("#runSlot"); if(r&&slot){ slot.appendChild(r.steps); slot.appendChild(r.prog); } }
-function resumeHTML(d){ if(RUN[d.id]) return '<div class="resume" id="resume"><div><b>⏳ Đang làm các bài còn lại…</b> <span class="hint small">bài nào xong tự hiện thêm bên dưới, cứ học trước nha</span></div><div id="runSlot"></div></div>';
+function qaGoHTML(d){ var b=/q(\d)/.exec(d.id||""); return '<a class="qa-go noprint" href="../video/#nghe-qa'+(b?'-'+b[1]:'')+'"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 9h6M9 12h4"/></svg></span><span><b>Nghe rồi trả lời</b><small>Nghe bài văn, trả lời như thầy hỏi</small></span><span class="go">Mở ›</span></a>'; }
+function resumeHTML(d){ if(d.kind==="nghe") return qaGoHTML(d); if(RUN[d.id]) return '<div class="resume" id="resume"><div><b>⏳ Đang làm các bài còn lại…</b> <span class="hint small">bài nào xong tự hiện thêm bên dưới, cứ học trước nha</span></div><div id="runSlot"></div></div>';
   var p=d.pending||[]; if(!p.length) return ''; return '<div class="resume" id="resume"><div><b>⏳ Còn '+p.length+' bài chưa xong</b> <span class="hint small">('+esc(p.map(segLabel).join(", "))+')</span></div>'+(groqKey()?'':'<input class="inp" id="rkey" placeholder="Dán key AI Groq (gsk_…)" autocomplete="off">')+'<button class="btn btn-pri btn-sm" id="resumeBtn">▶ Làm tiếp</button><ul class="steps" id="rsteps"></ul><div class="progress hidden" id="rprog2"><i></i></div></div>'; }
 document.addEventListener("click",function(e){
   if(!e.target.closest||!e.target.closest("#resumeBtn")) return;

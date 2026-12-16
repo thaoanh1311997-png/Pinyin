@@ -83,6 +83,20 @@ const hz = sel => `[...document.querySelectorAll('${sel} .hz')].map(x=>x.textCon
     await pg.click('#qaBk'); await pg.waitForSelector('#vNghe:not([hidden])');
     await pg.click('[data-ngmode="sub"]'); await pg.click('.ng-book.b3 .ng-it'); await pg.waitForSelector('#vLesson:not([hidden])');
     ok(true, tag + ' subtitle mode still opens the normal lesson');
+    // own home tile "Nghe rồi trả lời" + link from Tài liệu (#nghe-qa-3)
+    await pg.evaluate(() => localStorage.removeItem('bb.open')); await pg.goto(BASE + 'video/');
+    await pg.waitForSelector('#tileQa:not([hidden])', { timeout: 20000 });
+    ok(await pg.isVisible('#tileQa'), tag + ' home has its own "Nghe rồi trả lời" tile');
+    await pg.click('#tileQa'); await pg.waitForSelector('#vNghe:not([hidden])');
+    ok(await pg.$eval('[data-ngmode="qa"]', e => e.classList.contains('on')), tag + ' tile opens question mode');
+    await pg.evaluate(() => localStorage.removeItem('bb.open')); await pg.goto(BASE + 'video/'); await pg.waitForSelector('#tileNghe:not([hidden])'); await pg.click('#tileNghe'); await pg.waitForSelector('#vNghe:not([hidden])');
+    ok(await pg.$eval('[data-ngmode="sub"]', e => e.classList.contains('on')), tag + ' "Nghe giáo trình" tile opens subtitle mode');
+    await pg.evaluate(() => localStorage.setItem('bb.ngOpen', '[]'));
+    await pg.goto(BASE + 'video/#nghe-qa-3'); await pg.waitForSelector('#vNghe:not([hidden]) .ng-book.b3.open', { timeout: 20000 });
+    ok(await pg.$eval('[data-ngmode="qa"]', e => e.classList.contains('on')) && !/#/.test(pg.url()), tag + ' link #nghe-qa-3 opens question mode with Quyển 3 unfolded');
+    await pg.goto(BASE + 'on-thi/tai-lieu.html'); await pg.evaluate(() => localStorage.setItem('tl.doc', 'nghe-q2')); await pg.reload();
+    await pg.waitForSelector('a.qa-go', { timeout: 20000 });
+    ok(/nghe-qa-2$/.test(await pg.getAttribute('a.qa-go', 'href')) && await pg.isVisible('a.qa-go'), tag + ' Tài liệu Nghe shows the "Nghe rồi trả lời" card');
     ok(!errs.length, tag + ' no page errors ' + errs.join(' | '));
     await b.close();
   }
