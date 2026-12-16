@@ -1,4 +1,4 @@
-name: Sổ Mây: kiểm tra viết bút trên WebKit (Safari)
+name: "Sổ Mây - kiểm tra viết bút trên WebKit (Safari)"
 on:
   workflow_dispatch:
 jobs:
