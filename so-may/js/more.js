@@ -110,6 +110,85 @@ async function readSel(ctx) {
 }
 
 /* ===================================================================== */
+/*                       DỊCH (khoanh vùng → AI)                           */
+/* ===================================================================== */
+const GROQ_MODELS = [{ id: 'moonshotai/kimi-k2-instruct-0905' }, { id: 'openai/gpt-oss-120b', x: { reasoning_effort: 'low' } }, { id: 'llama-3.3-70b-versatile' }];
+const groqKey = () => { try { return localStorage.getItem('bb.groq') || ''; } catch (e) { return ''; } };
+function dichCache(t, v) { let m = {}; try { m = JSON.parse(localStorage.getItem('bm.dich') || '{}') || {}; } catch (e) {} if (v === undefined) return m[t]; m[t] = v; const k = Object.keys(m); if (k.length > 150) k.slice(0, k.length - 150).forEach(x => delete m[x]); try { localStorage.setItem('bm.dich', JSON.stringify(m)); } catch (e) {} }
+async function aiDich(t, toZh) {
+  const key = groqKey(); if (!key) throw new Error('NOKEY');
+  const sys = toZh ? 'Bạn là giáo viên tiếng Trung dạy người Việt. Dịch câu/đoạn tiếng Việt người dùng gửi sang tiếng Trung giản thể tự nhiên, chính xác, đủ ý. Chỉ trả lời câu tiếng Trung, không pinyin, không giải thích.'
+    : 'Bạn là giáo viên tiếng Trung dạy người Việt. Dịch câu/đoạn tiếng Trung người dùng gửi sang tiếng Việt tự nhiên, chính xác, đủ ý, không thêm không bớt, giữ đúng số từ/lượng từ. Chỉ trả lời bản dịch tiếng Việt, không pinyin, không giải thích. Nếu có chỗ trống ____ hoặc (  ) thì giữ nguyên chỗ trống đó.';
+  let last = 'AI đang bận, lát nữa thử lại nha';
+  for (const m of GROQ_MODELS) {
+    const body = Object.assign({ model: m.id, temperature: 0.2, max_tokens: 1200, messages: [{ role: 'system', content: sys }, { role: 'user', content: t }] }, m.x || {});
+    let r; try { r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify(body) }); } catch (e) { last = 'Cần có mạng để dịch'; continue; }
+    if (r.status === 401) throw new Error('KEY');
+    if (!r.ok) { last = r.status === 429 ? 'Hết lượt AI miễn phí lúc này, lát nữa thử lại nha' : 'AI lỗi ' + r.status; continue; }
+    const j = await r.json(); const v = String(j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/^["“\s]+|["”\s]+$/g, '').trim();
+    if (v) return v;
+  }
+  throw new Error(last);
+}
+/** chữ viết tay nhiều dòng: gom nét theo dòng rồi nhận từng dòng */
+async function readLines(Ps, lang) {
+  const bs = Ps.map((P, k) => { let y1 = Infinity, y2 = -Infinity; for (let i = 1; i < P.length; i += 3) { y1 = Math.min(y1, P[i]); y2 = Math.max(y2, P[i]); } return { P, k, y1, y2 }; }).sort((a, b) => a.y1 - b.y1);
+  const hs = bs.map(o => o.y2 - o.y1).sort((a, b) => a - b), tol = 0.25 * (hs[Math.floor(hs.length * 0.75)] || 20), lines = [];
+  bs.forEach(o => { const L = lines[lines.length - 1]; if (L && o.y1 <= L.y2 + tol) { L.s.push(o); L.y2 = Math.max(L.y2, o.y2); } else lines.push({ s: [o], y2: o.y2 }); });
+  const out = await Promise.all(lines.map(L => recognize(L.s.sort((a, b) => a.k - b.k).map(o => o.P), lang).then(r => (r[0] || '').trim()).catch(() => '')));
+  return out.filter(Boolean).join(lang === 'zh_CN' ? '' : ' ');
+}
+async function translateSel(ctx) {
+  const body = h(`<div class="dc">
+    <div class="dc-lbl"><span>Chữ khoanh được</span><span class="dc-hw" hidden><button class="chip on" data-l="zh_CN">中文</button><button class="chip" data-l="vi">Tiếng Việt</button></span></div>
+    <textarea class="dc-src" rows="2" placeholder="Đang đọc chữ…"></textarea>
+    <div class="dc-lbl"><span class="dc-to">Bản dịch</span><button class="chip dc-re" hidden>↻ Dịch lại</button></div>
+    <div class="dc-out muted">Đang dịch…</div>
+    <div class="dc-acts"><button class="btn" data-a="say">${ic('speaker')}Nghe</button><button class="btn" data-a="copy">📋 Chép</button><button class="btn pri" data-a="put">✍️ Ghi lên trang</button></div></div>`);
+  const sh = sheet({ title: '🌐 Dịch', body, wide: !isPhone() });
+  const src = $('.dc-src', body), out = $('.dc-out', body), re = $('.dc-re', body);
+  let res = '', job = 0, lang = 'zh_CN';
+  const fit = () => { src.style.height = 'auto'; src.style.height = Math.min(160, src.scrollHeight + 2) + 'px'; };
+  async function read() {
+    let t = (ctx.texts || []).join(' ');
+    if (ctx.page.bg) t = ((await pdfTextIn(ctx.page, ctx.box)) + ' ' + t);
+    t = t.trim();
+    if (ctx.strokes.length) { $('.dc-hw', body).hidden = false; const r = await readLines(ctx.strokes, lang); if (r) t = (t ? t + ' ' : '') + r; }
+    return t;
+  }
+  async function run() {
+    const t = src.value.trim(), my = ++job; re.hidden = true;
+    if (!t) { out.className = 'dc-out muted'; out.textContent = navigator.onLine ? 'Chưa đọc ra chữ, khoanh rõ hơn hoặc gõ vào ô trên nha.' : 'Cần có mạng để đọc chữ viết tay'; return; }
+    const toZh = !HAN.test(t);
+    $('.dc-to', body).textContent = toZh ? 'Tiếng Trung' : 'Tiếng Việt';
+    const hit = dichCache((toZh ? '>zh ' : '') + t);
+    if (hit) { res = hit; out.className = 'dc-out' + (toZh ? ' zh' : ''); out.textContent = hit; return; }
+    out.className = 'dc-out muted'; out.textContent = 'Đang dịch…';
+    try { const v = await aiDich(t, toZh); if (my !== job) return; res = v; dichCache((toZh ? '>zh ' : '') + t, v); out.className = 'dc-out' + (toZh ? ' zh' : ''); out.textContent = v; }
+    catch (e) {
+      if (my !== job) return; res = '';
+      if (e.message === 'NOKEY' || e.message === 'KEY') {
+        if (e.message === 'KEY') try { localStorage.removeItem('bb.groq'); } catch (x) {}
+        out.className = 'dc-out';
+        out.innerHTML = `<div class="muted" style="margin-bottom:8px">${e.message === 'KEY' ? 'Key AI sai hoặc hết hạn.' : 'Cần key AI miễn phí'} (<a href="https://console.groq.com/keys" target="_blank" rel="noopener">lấy ở đây</a>):</div><div style="display:flex;gap:8px"><input class="dc-key" placeholder="gsk_…" style="flex:1;min-width:0"><button class="btn pri dc-ok">Lưu</button></div>`;
+        $('.dc-ok', out).onclick = () => { const v = $('.dc-key', out).value.trim(); if (!v) return; try { localStorage.setItem('bb.groq', v); } catch (x) {} run(); };
+      } else { out.className = 'dc-out muted'; out.textContent = e.message; }
+    }
+  }
+  src.oninput = () => { fit(); re.hidden = false; };
+  re.onclick = run;
+  $('.dc-hw', body).onclick = async e => { const b = e.target.closest('[data-l]'); if (!b || b.dataset.l === lang) return; lang = b.dataset.l; $$('.dc-hw .chip', body).forEach(x => x.classList.toggle('on', x === b)); src.value = ''; src.placeholder = 'Đang đọc chữ…'; out.textContent = ''; src.value = await read(); fit(); run(); };
+  $('.dc-acts', body).onclick = async e => {
+    const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, zh = HAN.test(src.value) ? src.value.trim() : res;
+    if (a === 'say') { if (zh && HAN.test(zh)) say(zh); else toast('Chưa có câu tiếng Trung để đọc'); }
+    else if (a === 'copy') { if (!res) return; try { await navigator.clipboard.writeText(res); toast('Đã chép bản dịch'); } catch (x) { toast('Không chép được'); } }
+    else if (a === 'put') { if (!res) return; ctx.insertText(res, { s: 12 }); sh.close(); toast('Đã ghi bản dịch phía trên'); }
+  };
+  try { src.value = await read(); } catch (e) { src.value = ''; }
+  src.placeholder = 'Gõ hoặc sửa câu cần dịch'; fit(); run();
+}
+
+/* ===================================================================== */
 /*                           TRA CHỮ (LASSO)                              */
 /* ===================================================================== */
 async function lookup(ctx) {
@@ -386,7 +465,7 @@ async function indexPage(p, nb) {
 
 /* ===================================================================== */
 export async function init() {
-  Object.assign(ED.HOOKS, { lookup, speak: speakSel, card: cardFromSel, exportPdf, print: printNb, indexPage, hwRecognize: recognize });
+  Object.assign(ED.HOOKS, { lookup, translate: translateSel, speak: speakSel, card: cardFromSel, exportPdf, print: printNb, indexPage, hwRecognize: recognize });
   Object.assign(HOOKS_EXT, { cardsTab, exportPdf, wsNotebook: () => import('./ws.js').then(m => m.wsNotebook()) });
   ED.HOOKS.ws = cb => import('./ws.js').then(m => m.wsSheet(cb));
   // số thẻ cần ôn hôm nay trên nút "Ôn thẻ"

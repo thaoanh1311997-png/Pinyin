@@ -868,7 +868,7 @@ function showSelMenu() {
   const its = selItems(); if (!its.length) return;
   const strokes = its.filter(x => x.t === 's').length, i = E.sel.pi, pdf = !!E.pages[i].bg;
   m = h(`<div class="selmenu">
-    ${strokes || pdf ? `<button class="hot" data-m="look">${ic('lookup')}Tra chữ</button><button data-m="say">${ic('speaker')}Đọc</button><button data-m="card">${ic('cards')}Thẻ ôn</button>` : ''}
+    ${strokes || pdf || its.some(x => x.t === 'x') ? `<button class="hot" data-m="look">${ic('lookup')}Tra chữ</button><button data-m="tr">🌐 Dịch</button><button data-m="say">${ic('speaker')}Đọc</button><button data-m="card">${ic('cards')}Thẻ ôn</button>` : ''}
     ${its.some(x => x.t === 's' && x.k !== 'hl') ? '<button data-m="conv"><b style="font-size:15px">T</b>Thành chữ</button>' : ''}
     <button data-m="cut">${ic('cut')}Cắt</button><button data-m="copy">${ic('copy')}Chép</button><button data-m="dup">${ic('dup')}Nhân đôi</button>
     ${its.length === 1 && its[0].lb ? `<button class="hot" data-m="lbed">✏️ Sửa nhãn</button>` : ''}
@@ -888,6 +888,7 @@ function showSelMenu() {
     else if (a === 'font') { const t0 = its.find(x => x.t === 'x'); fontPicker(b, t0.ff || '', k => { const news = its.map(it => it.t === 'x' ? Object.assign({}, it, { ff: k || undefined }) : it); replaceItems(i, its, news, true); setSel(i, news.map(x => x.id)); }); }
     else if (a === 'color') colorPicker(b, col => { const news = its.map(it => it.t === 's' || it.lb ? Object.assign({}, it, { c: col, _z: it._z || undefined }) : it); replaceItems(i, its, news, true); setSel(i, news.map(x => x.id)); });
     else if (a === 'look' && HOOKS.lookup) HOOKS.lookup(selContext());
+    else if (a === 'tr' && HOOKS.translate) HOOKS.translate(selContext());
     else if (a === 'say' && HOOKS.speak) HOOKS.speak(selContext());
     else if (a === 'card' && HOOKS.card) HOOKS.card(selContext());
   };
