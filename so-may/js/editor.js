@@ -782,11 +782,18 @@ function lassoAct(i) {
           const P = it.P; let inn = 0, n = 0;
           for (let k = 0; k < P.length; k += 3) { n++; if (pointInPoly(P[k], P[k + 1], poly)) inn++; }
           if (n && inn / n >= 0.55) ids.push(it.id);
-        } else { const b = bbox(it); if (pointInPoly((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, poly)) ids.push(it.id); }
+        } else { const b = inkBox(it); if (pointInPoly((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, poly)) ids.push(it.id); }
       }
       if (ids.length) setSel(i, ids, poly);
     }
   };
+}
+/** khung phần chữ thật sự (ô chữ có thể rộng hơn chữ nhiều, nhất là giấy học từ vựng) */
+function inkBox(it) {
+  const b = bbox(it); if (it.t !== 'x' || !it.v) return b;
+  const tw = Math.min(b[2] - b[0], Math.max(...String(it.v).split('\n').map(v => textW(Object.assign({}, it, { v })))));
+  const x0 = it.al === 'c' ? it.x + (it.w - tw) / 2 : it.al === 'r' ? it.x + it.w - tw : it.x;
+  return [x0, b[1], x0 + tw, b[3]];
 }
 function selItems() { return E.sel ? E.pages[E.sel.pi].items.filter(it => E.sel.ids.has(it.id)) : []; }
 function selBox() {
