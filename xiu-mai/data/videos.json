@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-16T22:14:57.236Z",
+ "updated": "2026-12-17T22:11:38.454Z",
  "channels": [
   {
    "key": "supersimple",
@@ -14,6 +14,11 @@
    "id": "UCLsooMJoIpl_7ux2jvdPB-Q",
    "title": "Super Simple Songs - Kids Songs",
    "videos": [
+    {
+     "id": "lGCLpg82QDU",
+     "t": "Best of 2026! 🌟 | Top Toddler Playlist from Super Simple Songs",
+     "d": "54:59"
+    },
     {
      "id": "-3AsLwDYFKs",
      "t": "Top 20 Kids Christmas Songs | 🎁🎄🎅 Happy Holidays from Super Simple Songs!",
@@ -128,11 +133,6 @@
      "id": "_nfCulGTBvM",
      "t": "Top 20 Healthy Kids Routines Songs 🧼🪥 | Super Simple’s 20th Anniversary! | Super Simple Songs",
      "d": "44:47"
-    },
-    {
-     "id": "tjT_nFtKTas",
-     "t": "Healthy Eating Song for Kids | I Love Eating Vegetables 🥕 | Bumble Nums & Super Simple Songs",
-     "d": "2:09"
     }
    ]
   },
@@ -150,6 +150,11 @@
    "id": "UCG2CL6EUjG8TVT1Tpl9nJdg",
    "title": "Ms Rachel - Toddler Learning Videos",
    "videos": [
+    {
+     "id": "OUkVaHNzNwY",
+     "t": "Toddler Learning Video with Ms Rachel - Educational Videos for Toddlers - Farm Animals & Colors",
+     "d": "44:42"
+    },
     {
      "id": "XN6OiXLO1to",
      "t": "Best Baby Songs with Ms Rachel - Nursery Rhymes for Babies - Open Shut Them + More",
@@ -264,11 +269,6 @@
      "id": "gFuEoxh5hd4",
      "t": "Blippi & Ms Rachel Learn Vehicles - Wheels on the Bus - Videos for Kids - Tractor, Car, Truck + More",
      "d": "30:07"
-    },
-    {
-     "id": "xkYved-ucGg",
-     "t": "Learn to Talk with Ms Rachel - Videos for Toddlers - Nursery Rhymes & Kids Songs - Speech Practice",
-     "d": "1:00:20"
     }
    ]
   },
@@ -831,6 +831,11 @@
    "title": "Numberblocks",
    "videos": [
     {
+     "id": "o7woavNWOEI",
+     "t": "Christmas Counting Songs for Kids | Learn to Count Compilation | Number Cartoon | Numberblocks",
+     "d": "1:18:51"
+    },
+    {
      "id": "pwKf-RcIJ2o",
      "t": "Number Quests for the Christmas Treasure | Learn to Count for Kids Compilation | Numberblocks",
      "d": "1:18:02"
@@ -944,11 +949,6 @@
      "id": "JMbRCt8MAgQ",
      "t": "What Makes A Shape, A Shape? | 2D Shapes Song for Kids | Fun Learning | Numberblocks",
      "d": "3:07"
-    },
-    {
-     "id": "L58JFJ_r0O8",
-     "t": "Patterns to Learn this Autumn | Learn to Count for Kids Compilation | Number Cartoon | Numberblocks",
-     "d": "1:20:35"
     }
    ]
   },
