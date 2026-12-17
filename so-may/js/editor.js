@@ -410,8 +410,7 @@ function onDown(e) {
   const [x, y] = pos(e);
   const rec = { x, y, x0: x, y0: y, type: e.pointerType, t: performance.now() };
   E.ptrs.set(e.pointerId, rec);
-  // tay đặt lên màn khi đang viết; vết chạm to (lòng bàn tay) sau khi đã dùng bút cũng bỏ qua, kẻo trang bị kéo giật
-  if (e.pointerType === 'touch' && (palmNow() || (E.penSeen && Math.max(e.width || 0, e.height || 0) > 40))) { rec.ig = 1; return; }
+  if (e.pointerType === 'touch' && palmNow()) { rec.ig = 1; return; } // tay đặt lên màn khi đang viết (iPad báo cỡ vết chạm của ngón tay cũng to, không dùng cỡ để lọc)
   if (E.hand) { stopInertia(); startNav(); return; } // bút đang tắt → chỉ cuộn
   stopInertia();
   if (e.pointerType === 'pen') { E.penAt = performance.now(); palmOff(); }
@@ -475,7 +474,7 @@ function palmNow() {
   const t = performance.now();
   if ([...E.ptrs.values()].some(p => p.type === 'pen')) return true;
   if ((E.act && E.act.type === 'pen') || (E.zbAct && E.zbAct.type === 'pen')) return true;
-  return t - (E.penUp || -1e9) < 900; // giữa 2 nét chữ bút nhấc lên một chút, tay vẫn tì màn
+  return t - (E.penUp || -1e9) < 600; // giữa 2 nét chữ bút nhấc lên một chút, tay vẫn tì màn
 }
 /** bút vừa chạm: tay đang đặt trên màn hình là lòng bàn tay → bỏ, trả khung nhìn về như cũ */
 function palmOff() {
