@@ -993,7 +993,7 @@ function segment(chars){
 const TK=new Map();
 // pinyin-pro misreads some polyphones; fix common words, and the particle 得 (dé → de / děi)
 let PYFIXED=false;
-const PYFIX={'看中文':'kàn zhōng wén','看中医':'kàn zhōng yī','看中国':'kàn zhōng guó','有空吗':'yǒu kòng ma','午有空':'wǔ yǒu kòng','一有空':'yì yǒu kòng','没空':'méi kòng','有空的时候':'yǒu kòng de shí hou',
+const PYFIX={'村子':'cūn zi','着什么急':'zháo shén me jí','看中文':'kàn zhōng wén','看中医':'kàn zhōng yī','看中国':'kàn zhōng guó','有空吗':'yǒu kòng ma','午有空':'wǔ yǒu kòng','一有空':'yì yǒu kòng','没空':'méi kòng','有空的时候':'yǒu kòng de shí hou',
  '七天假':'qī tiān jià','一天假':'yì tiān jià','请假':'qǐng jià','暑假':'shǔ jià','寒假':'hán jià','休假':'xiū jià','假期':'jià qī','发通知了':'fā tōng zhī le',
  '只需要':'zhǐ xū yào','只花':'zhǐ huā','只背':'zhǐ bèi','只会':'zhǐ huì','只剩':'zhǐ shèng','只带':'zhǐ dài','只读':'zhǐ dú','只比':'zhǐ bǐ','不少年':'bù shǎo nián',
  '干完':'gàn wán','干活':'gàn huó','相同':'xiāng tóng','听着':'tīng zhe','种庄稼':'zhòng zhuāng jia','种树':'zhòng shù','种菜':'zhòng cài','种花':'zhòng huā',
