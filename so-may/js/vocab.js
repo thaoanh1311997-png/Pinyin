@@ -105,6 +105,31 @@ function layout(ents, title) {
   return pages;
 }
 
+/* ---------- nguồn giáo trình cho ô "Lấy từ" ---------- */
+// sách có gói dịch sẵn (Tài liệu ôn, mở bằng file sách: khoá lưu ở tl.pk, đồng bộ ☁) + từ mới Hán ngữ có sẵn
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const unhex = h => new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)));
+async function openPack(kh) {
+  const h = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('id|' + kh)));
+  const r = await fetch('../on-thi/data/packs/' + h.slice(0, 24) + '.bin'); if (!r.ok) return null;
+  const b = await r.arrayBuffer(), k = await crypto.subtle.importKey('raw', unhex(kh), 'AES-GCM', false, ['decrypt']);
+  const d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, k, b.slice(12))));
+  return d && d.lessons ? d : null;
+}
+const docLs = d => (d.lessons || []).filter(l => (l.vocab || []).length).map(l => ({ n: l.n, t: l.zh, w: l.vocab.map(v => [v[0], v[1], v[3]]) }));
+let SRCS = null;
+async function sources() {
+  if (SRCS) return SRCS; const out = [];
+  let keys = []; try { keys = JSON.parse(localStorage.getItem('tl.pk') || '[]'); } catch (e) {}
+  for (const kh of Array.isArray(keys) ? keys : []) { try { const d = await openPack(kh); if (d) { const ls = docLs(d); if (ls.length) out.push({ name: d.name || 'Giáo trình', ls }); } } catch (e) {} }
+  try { await loadLessons(); const V = window.VO_LESSONS || [], m = l => ({ n: l.n, t: l.t, w: l.w.map(w => [w[0], w[2], w[3]]) });
+    if (V.some(l => l.n >= 15)) out.push({ name: 'Hán ngữ quyển 4 · Bài 15–25', ls: V.filter(l => l.n >= 15).map(m) });
+    if (V.some(l => l.n < 15)) out.push({ name: 'Hán ngữ · Bài 11–14', ls: V.filter(l => l.n < 15).map(m) }); } catch (e) {}
+  try { if (!(window.ONTHI_DOCS || []).some(d => d.id === 'hn1-1-25')) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '../on-thi/data/doc-hn1-1-25.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+    const d = (window.ONTHI_DOCS || []).find(x => x.id === 'hn1-1-25'); if (d) out.push({ name: d.name, ls: docLs(d) }); } catch (e) {}
+  return (SRCS = out);
+}
+
 /* ---------- bảng nhập ---------- */
 const EX = '你好, 学习, 朋友, 喜欢, 图书馆';
 export function vocabSheet(done) {
@@ -128,8 +153,12 @@ export function vocabSheet(done) {
     else if (b.dataset.v != null) { S[b.parentNode.dataset.k] = b.dataset.v; $$('button', b.parentNode).forEach(x => x.classList.toggle('on', x === b)); }
     save();
   });
-  loadLessons().then(() => { const sel = $('#vles', body); (window.VO_LESSONS || []).forEach((l, i) => sel.insertAdjacentHTML('beforeend', `<option value="${i}">Bài ${l.n} · ${esc(l.t)}</option>`)); }).catch(() => {});
-  $('#vles', body).onchange = e => { const l = (window.VO_LESSONS || [])[+e.target.value]; if (!l) return; l.w.forEach(w => PICK.set(w[0], w[3])); tx.value = S.text = l.w.map(w => w[0]).join(', '); tt.value = S.title = 'Bài ' + l.n + ' · Từ mới'; save(); count(); };
+  sources().then(src => { const sel = $('#vles', body); src.forEach((g, gi) => sel.insertAdjacentHTML('beforeend', `<optgroup label="${esc(g.name)}">${g.ls.map((l, i) => `<option value="${gi}:${i}">Bài ${l.n} · ${esc(l.t)}</option>`).join('')}</optgroup>`)); }).catch(() => {});
+  $('#vles', body).onchange = async e => {
+    const [gi, i] = String(e.target.value).split(':').map(Number), g = (SRCS || [])[gi], l = g && g.ls[i]; if (!l) return;
+    const L = await lessonMap(); l.w.forEach(w => { PICK.set(w[0], w[2]); L.set(w[0], { p: w[1], m: w[2] }); });
+    tx.value = S.text = l.w.map(w => w[0]).join(', '); tt.value = S.title = 'Bài ' + l.n + ' · Từ mới'; save(); count();
+  };
   count();
   sheet({ title: '📝 Giấy học từ vựng', body, wide: true, cls: 'ws-sheet', actions: [{ label: 'Huỷ', fn: c => c() }, { label: 'Tạo trang', primary: true, fn: async close => {
     const ents = parse(tx.value); if (!ents.length) { toast('Gõ ít nhất 1 từ nha'); return; }
