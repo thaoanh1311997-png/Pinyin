@@ -300,7 +300,7 @@ function resize() {
   E.dpr = Math.min(window.devicePixelRatio || 1, 3);
   [E.cv, E.lv].forEach(c => { c.width = Math.round(E.vw * E.dpr); c.height = Math.round(E.vh * E.dpr); c.style.width = E.vw + 'px'; c.style.height = E.vh + 'px'; });
 }
-function onResize() { if (!E) return; const was = E.z / fitZ(); resize(); E.z = fitZ() * (was || 1); clampView(); draw(); }
+function onResize() { if (!E) return; const was = E.z / fitZ(); resize(); E.z = fitZ() * (was || 1); if (Math.abs(was - 1) < 0.02) E.ox = E.vw / 2; clampView(); draw(); }
 let scT = 0;
 function scrollToPage(i, anim) {
   cancelAnimationFrame(scT);
@@ -396,11 +396,24 @@ function bindPointers() {
   st.addEventListener('pointerup', onUp);
   st.addEventListener('pointercancel', onCancel);
   st.addEventListener('wheel', onWheel, { passive: false });
-  ['touchstart', 'touchmove', 'touchend'].forEach(t => st.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false }));
+  ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(t => st.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false }));
+  if (!window.__smSweep) { window.__smSweep = 1; ['touchend', 'touchcancel'].forEach(t => document.addEventListener(t, e => sweepPtrs(e), true));
+  addEventListener('blur', () => sweepPtrs(null)); document.addEventListener('visibilitychange', () => { if (document.hidden) sweepPtrs(null); }); }
   st.addEventListener('contextmenu', e => e.preventDefault());
   ['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
 }
 function pos(e) { return [e.clientX - E.rect.left, e.clientY - E.rect.top]; }
+// iPad đôi khi không gửi pointerup/pointercancel (cử chỉ hệ thống, chuyển app…): con trỏ "treo" trong E.ptrs làm
+// mọi chạm sau bị coi là lòng bàn tay / ngón thứ hai → không kéo, không thu phóng được. Hết ngón trên màn thì dọn sạch.
+function sweepPtrs(e) {
+  if (!E || (e && e.touches && e.touches.length)) return;
+  const t = performance.now();
+  setTimeout(() => {
+    if (!E) return; let gone = false;
+    E.ptrs.forEach((p, id) => { if ((p.lt || p.t) <= t) { E.ptrs.delete(id); gone = true; if (E.act && E.act.pid === id) { const a = E.act; E.act = null; try { a.up({ pointerId: id, pointerType: p.type, clientX: p.x + E.rect.left, clientY: p.y + E.rect.top }); } catch (x) { clearLive(); } } } });
+    if (gone || E.nav) { E.nav = null; if (gone) E.penUp = 0; draw(); }
+  }, e ? 120 : 0);
+}
 function onDown(e) {
   if (!E) return;
   if (E.editing && e.target === E.stage) { finishText(); if (E.tool === 'text') return; }
@@ -434,7 +447,7 @@ function onDown(e) {
 function onMove(e) {
   if (!E) return;
   const p = E.ptrs.get(e.pointerId); if (!p) return;
-  const [x, y] = pos(e); p.x = x; p.y = y;
+  const [x, y] = pos(e); p.x = x; p.y = y; p.lt = performance.now();
   if (E.act && E.act.pid === e.pointerId) { E.act.move(e); return; }
   if (p.ig) return;
   if (E.nav) navMove();
@@ -468,7 +481,7 @@ let scrollT = 0;
 function bumpScroll() { $('.opts', E.el).classList.add('hide'); clearTimeout(scrollT); scrollT = setTimeout(() => { const o = E && $('.opts', E.el); if (o && o.innerHTML) o.classList.remove('hide'); }, 700); }
 
 /* ---------- cuộn / phóng ---------- */
-function navPts() { return [...E.ptrs.values()].filter(p => !p.ig && (p.type !== 'pen' || E.hand)); }
+function navPts() { return [...E.ptrs.values()].filter(p => !p.ig && (p.type !== 'pen' || E.hand || p.nv)); }
 /** đang viết bằng bút (hoặc vừa nhấc bút) → mọi chạm của tay bị bỏ qua */
 function palmNow() {
   const t = performance.now();
@@ -598,7 +611,7 @@ function beginAct(e, x, y) {
   if (E.act) E.act.move(e);
 }
 function startNavFromAct(e, x, y) { // chuột kéo ngoài trang = cuộn
-  E.ptrs.set(e.pointerId, { x, y, x0: x, y0: y, type: 'mouse', t: performance.now() });
+  E.ptrs.set(e.pointerId, { x, y, x0: x, y0: y, type: e.pointerType === 'pen' ? 'pen' : 'mouse', nv: 1, t: performance.now() }); // giữ loại 'pen': tay tì màn lúc bút chạm ngoài trang vẫn bị bỏ qua (trước đây thành 2 ngón → thu phóng lung tung)
   E.nav = { n: 1, lx: x, ly: y, vx: 0, vy: 0, t: performance.now() };
 }
 function endAct(e) { const a = E.act; E.act = null; if (a) a.up(e); }
