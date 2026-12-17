@@ -149,7 +149,7 @@ function setTool(t, user) {
 }
 /** tắt bút: ngón tay / bút chỉ để cuộn & phóng to, không viết */
 function setHand(on) { finishText(); if (on) { if (E.act) cancelAct(); clearSel(); } E.hand = !!on; setDev('hand', E.hand); paintTools(); E.el.classList.toggle('hand', E.hand); }
-function optsPop() { const o = $('.opts', E.el); o.classList.remove('hide'); }
+function optsPop() { const o = $('.opts', E.el); if (o.innerHTML) o.classList.remove('hide'); }
 function paintTools() {
   $$('.tl[data-t]', E.el).forEach(b => {
     const t = b.dataset.t, cfg = E.T[t];
@@ -176,7 +176,8 @@ function paintOpts() {
     html = `<div class="og"><button class="pk ${c.mode === 'stroke' ? 'on' : ''}" data-mode="stroke">Cả nét</button><button class="pk ${c.mode === 'part' ? 'on' : ''}" data-mode="part">Từng phần</button></div><span class="osep"></span>` + wds(c.ws, c.wi, 30) +
       `<span class="osep"></span><div class="og"><button class="pk ${c.hlOnly ? 'on' : ''}" data-hlonly="1">Chỉ dạ quang</button><button class="pk" data-clearpage="1">🧽 Xoá trang</button></div>`;
   } else if (t === 'lasso') {
-    html = `<div class="og"><span class="pk">✂️ Khoanh vùng để chọn, di chuyển, tra chữ</span>${E.clip ? '<button class="pk on" data-paste="1">📋 Dán</button>' : ''}</div>`;
+    // chỉ hiện thanh khi có thứ để dán (dòng hướng dẫn cũ che trang, hiện lại sau mỗi lần cuộn)
+    html = E.clip ? '<div class="og"><button class="pk on" data-paste="1">📋 Dán</button></div>' : '';
   } else if (t === 'shape') {
     html = '<div class="og"><span class="pk">✏️ Vẽ phác là tự thành hình chuẩn</span></div><span class="osep"></span>' + wds(c.ws, c.wi, 4) + '<span class="osep"></span>' + cols();
   } else if (t === 'text') {
@@ -188,7 +189,7 @@ function paintOpts() {
   } else if (t === 'laser') {
     html = cols().replace(/<button class="sw plus"[^>]*><i><\/i><\/button>/, '') + '<span class="pk">✨ Nét tự mờ đi, không lưu</span>';
   }
-  o.innerHTML = html; o.classList.remove('hide');
+  o.innerHTML = html; o.classList.toggle('hide', !html);
   o.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     const d = b.dataset;
@@ -464,7 +465,7 @@ function onWheel(e) {
   draw(); bumpScroll();
 }
 let scrollT = 0;
-function bumpScroll() { $('.opts', E.el).classList.add('hide'); clearTimeout(scrollT); scrollT = setTimeout(() => { if (E) $('.opts', E.el).classList.remove('hide'); }, 700); }
+function bumpScroll() { $('.opts', E.el).classList.add('hide'); clearTimeout(scrollT); scrollT = setTimeout(() => { const o = E && $('.opts', E.el); if (o && o.innerHTML) o.classList.remove('hide'); }, 700); }
 
 /* ---------- cuộn / phóng ---------- */
 function navPts() { return [...E.ptrs.values()].filter(p => !p.ig && (p.type !== 'pen' || E.hand)); }
