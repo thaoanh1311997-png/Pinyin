@@ -410,7 +410,8 @@ function onDown(e) {
   const [x, y] = pos(e);
   const rec = { x, y, x0: x, y0: y, type: e.pointerType, t: performance.now() };
   E.ptrs.set(e.pointerId, rec);
-  if (e.pointerType === 'touch' && palmNow()) { rec.ig = 1; return; } // tay đặt lên màn khi đang viết
+  // tay đặt lên màn khi đang viết; vết chạm to (lòng bàn tay) sau khi đã dùng bút cũng bỏ qua, kẻo trang bị kéo giật
+  if (e.pointerType === 'touch' && (palmNow() || (E.penSeen && Math.max(e.width || 0, e.height || 0) > 40))) { rec.ig = 1; return; }
   if (E.hand) { stopInertia(); startNav(); return; } // bút đang tắt → chỉ cuộn
   stopInertia();
   if (e.pointerType === 'pen') { E.penAt = performance.now(); palmOff(); }
@@ -474,7 +475,7 @@ function palmNow() {
   const t = performance.now();
   if ([...E.ptrs.values()].some(p => p.type === 'pen')) return true;
   if ((E.act && E.act.type === 'pen') || (E.zbAct && E.zbAct.type === 'pen')) return true;
-  return t - (E.penUp || -1e9) < 400;
+  return t - (E.penUp || -1e9) < 900; // giữa 2 nét chữ bút nhấc lên một chút, tay vẫn tì màn
 }
 /** bút vừa chạm: tay đang đặt trên màn hình là lòng bàn tay → bỏ, trả khung nhìn về như cũ */
 function palmOff() {
@@ -609,7 +610,7 @@ function evs(e) { const l = e.getCoalescedEvents ? e.getCoalescedEvents() : null
 function inkAct(e, i, lx0, ly0, M) {
   const T = E.tool, c = T === 'pen' ? E.T.pen : T === 'hl' ? E.T.hl : E.T.shape;
   const real = e.pointerType === 'pen';
-  const it = { id: uid(), t: 's', k: T === 'hl' ? 'hl' : T === 'shape' ? 'ball' : c.k, c: c.cols[c.ci], w: c.ws[c.wi], P: [], live: true, v: 3 };
+  const it = { id: uid(), t: 's', k: T === 'hl' ? 'hl' : T === 'shape' ? 'ball' : c.k, c: c.cols[c.ci], w: c.ws[c.wi], P: [], live: true, v: 4 };
   if (!real && it.k !== 'hl') it.sp = 1;
   if (T === 'pen') { const pc = c.pk && c.pk[c.k]; if (pc && pc.th != null) it.th = pc.th; if (pc && pc.tp != null) it.tp = pc.tp; }
   if (T === 'shape') { it.sh = 1; it.sp = 1; }

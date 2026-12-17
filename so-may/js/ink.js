@@ -79,10 +79,11 @@ function resample(pts, step) {
   return out;
 }
 function outline(it) {
-  const P = it.P, pts = [], v2 = it.v >= 2, v3 = it.v === 3;
+  const P = it.P, pts = [], v2 = it.v >= 2, v3 = it.v >= 3, v4 = it.v >= 4;
   for (let i = 0; i < P.length; i += 3) pts.push([P[i], P[i + 1], P[i + 2]]);
-  if (!it.sp) smoothPressure(pts, v2, v3, !!it.live);
-  if (v3) smoothXY(pts, !!it.live);
+  // v4: lúc đang viết và lúc nhấc bút vẽ y hệt nhau → nét không đổi dáng khi nhấc bút
+  if (!it.sp) smoothPressure(pts, v2, v3, !!it.live || v4);
+  if (v3) smoothXY(pts, !!it.live && !v4);
   const src = v3 ? resample(pts, Math.max(0.5, it.w * 0.3)) : pts;
   const o = Object.assign({}, PENS[it.k] || PENS.ball, v3 ? PENS3[it.k] || PENS3.ball : v2 ? PENS2[it.k] || PENS2.ball : null);
   return getStroke(src, {
@@ -129,7 +130,7 @@ export function pathOf(it) {
   let p = PC.get(it); if (p) return p;
   let o = it.k === 'hl' || it.sh ? null : outline(it);
   // phòng hờ: nét v3 tính ra số lỗi (NaN) thì vẽ lại kiểu cũ để nét không bị mất
-  if (o && it.v === 3 && (!o.length || o.some(q => !isFinite(q[0]) || !isFinite(q[1])))) o = outline(Object.assign({}, it, { v: 2 }));
+  if (o && it.v >= 3 && (!o.length || o.some(q => !isFinite(q[0]) || !isFinite(q[1])))) o = outline(Object.assign({}, it, { v: 2 }));
   p = o ? polyPath(o) : linePath(it.P);
   if (!it.live) PC.set(it, p);
   return p;
