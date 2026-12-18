@@ -32,11 +32,11 @@ button{border:0;background:none;cursor:pointer}
 .top small{display:block;font-size:12.5px;color:var(--muted);font-weight:500}
 
 /* tab 2 phần thi */
-.subj{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:18px;padding:4px;margin:0 0 14px}
+.subj{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:var(--soft);border-radius:18px;padding:4px;margin:0 0 14px}
 .subj button{border-radius:14px;padding:10px 6px;font-weight:700;font-size:15px;color:var(--muted);line-height:1.2}
 .subj button small{display:block;font-size:11.5px;font-weight:500;margin-top:2px}
 .subj button.on{background:var(--card);color:var(--ink);box-shadow:var(--bm-sh1,0 1px 3px rgba(0,0,0,.08))}
-.subj button.on[data-m="d"] small{color:var(--d)} .subj button.on[data-m="p"] small{color:var(--p)}
+.subj button.on[data-m="d"] small,.subj button.on[data-m="g"] small{color:var(--d)} .subj button.on[data-m="p"] small{color:var(--p)}
 
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .act{background:var(--card);border-radius:24px;box-shadow:var(--sh);padding:18px 14px 16px;text-align:left;position:relative;overflow:hidden;transition:transform .12s;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start}
@@ -216,7 +216,7 @@ html[data-theme="dark"] .bocBtn .ic{background:rgba(0,0,0,.2)}
 <script src="../shared/voice.js?v=2"></script>
 <script src="../trasua/lib/pinyin-pro.js"></script>
 <script src="khau-ngu-py.js?v=1"></script>
-<script src="data/khau-ngu.js?v=3"></script>
+<script src="data/khau-ngu.js?v=4"></script>
 <script src="data/boc-tham-np.js?v=1"></script>
 <div class="wrap">
   <div class="top">
@@ -241,16 +241,18 @@ var HAN=/[\u3400-\u9fff]/g;
 function hanCount(s){ return (String(s||"").match(HAN)||[]).length; }
 
 /* ================= 2 phần thi, tách riêng hoàn toàn =================
-   d = 👭 Giao tiếp 2 bạn (thi giữa kỳ, hội thoại A–B) · p = 🎤 Đoạn văn tự soạn (thi cuối kỳ, một mình nói)
+   d = 👭 Khẩu ngữ 2 bạn (thi giữa kỳ, hội thoại A–B) · g = 💬 Giao tiếp (cuối kỳ, bốc 8 đề, hội thoại A–B) · p = 🎤 Đoạn văn tự soạn (thi cuối kỳ, một mình nói)
    Mỗi bài lưu 1 khoá riêng kn.i.<id> (đồng bộ ☁ từng bài, máy nào thêm bài cũng không đè bài máy khác). */
 var MODE={
-  d:{ic:"👭",name:"Giao tiếp 2 bạn",sm:"Giữa kỳ · hội thoại",exam:{name:"Thi khẩu ngữ giữa kỳ",date:"2026-12-26"}},
-  p:{ic:"🎤",name:"Đoạn văn tự soạn",sm:"Cuối kỳ · một mình nói",exam:null}
+  d:{ic:"👭",name:"Khẩu ngữ",sm:"Giữa kỳ · 2 bạn",exam:{name:"Thi khẩu ngữ giữa kỳ",date:"2026-12-26"}},
+  g:{ic:"💬",name:"Giao tiếp",sm:"Cuối kỳ · bốc 8 đề",exam:null},
+  p:{ic:"🎤",name:"Đoạn văn",sm:"Tự soạn · 1 mình",exam:null}
 };
-var tab=ls("kn.tab")==="p"?"p":"d";
+var tab=/^[dgp]$/.test(ls("kn.tab")||"")?ls("kn.tab"):"d";
+function DLG(m){ return m==="d"||m==="g"; } /* d, g = hội thoại A–B */
 function setTab(m){ tab=m; ls("kn.tab",m); }
 var BUILTIN=window.KN_BUILTIN||[];
-function userItems(){ var a=[]; try{ for(var i=0;i<LS.length;i++){ var k=LS.key(i); if(k&&k.indexOf("kn.i.")===0){ var o=get(k,null); if(o&&o.id&&(o.m==="d"||o.m==="p")) a.push(o); } } }catch(e){} return a; }
+function userItems(){ var a=[]; try{ for(var i=0;i<LS.length;i++){ var k=LS.key(i); if(k&&k.indexOf("kn.i.")===0){ var o=get(k,null); if(o&&o.id&&(o.DLG(m)||o.m==="g"||o.m==="p")) a.push(o); } } }catch(e){} return a; }
 function hidden(){ return get("kn.hide",{})||{}; }
 function allItems(m){ var h=hidden(); return userItems().filter(function(x){return x.m===m}).sort(function(a,b){return (b.t||0)-(a.t||0)})
   .concat(BUILTIN.filter(function(x){return x.m===m&&!h[x.id]})); }
@@ -262,7 +264,10 @@ function topics(m){ /* chủ đề có sẵn + chủ đề lấy từ đề cư�
   function add(zh,vi){ zh=String(zh||"").trim(); if(!zh||seen[zh]) return; seen[zh]=1; out.push({zh:zh,vi:vi||""}); }
   (get("kn.tp."+m,[])||[]).forEach(function(t){ add(t.zh,t.vi); });
   BUILTIN.forEach(function(x){ if(x.m===m) add(x.tt,x.tv); });
+  if(m==="g") GT8.forEach(function(t){ add(t[0],t[1]); });
   return out; }
+/* 8 đề thi cuối kỳ Giao tiếp (bốc thăm, bạn thi ngẫu nhiên) */
+var GT8=[["在茶馆里一边喝茶一边谈论和茶有关的话题","Uống trà ở quán, nói chuyện về trà (người TQ và người nước ngoài)"],["周末请朋友来家里吃饭，介绍你做的菜","Mời bạn đến nhà ăn cơm, giới thiệu món mình nấu"],["吃快餐：省时方便还是没营养","Ăn đồ ăn nhanh: tiện hay không tốt?"],["去服装市场买东西，看谁最会砍价","Đi chợ quần áo, xem ai mặc cả giỏi nhất"],["你觉得什么是幸福","Theo bạn hạnh phúc là gì"],["你们最喜欢做什么工作","Các bạn thích làm công việc gì nhất"],["养宠物：各自不同的看法","Nuôi thú cưng: quan điểm khác nhau"],["讲述一部看过的电影，喜欢或不喜欢的理由","Kể một bộ phim đã xem, lý do thích hay không"]];
 function daysTo(d){ var t=new Date(d+"T08:00:00"), n=new Date(); n.setHours(0,0,0,0); return Math.round((t-n)/864e5); }
 function when(t){ if(!t) return ""; var d=new Date(t), n=new Date(); var s=d.getDate()+"/"+(d.getMonth()+1); if(d.toDateString()===n.toDateString()) s="hôm nay "+d.getHours()+":"+("0"+d.getMinutes()).slice(-2); return s; }
 
@@ -400,7 +405,7 @@ var SYS_TP=[
 ].join("\n");
 function fill(s,o){ return s.replace(/\{(\w+)\}/g,function(_,k){ return o[k]!=null?o[k]:"{"+k+"}"; }); }
 function tidyZh(z){ z=String(z||"").replace(/[ \t\u3000]+/g,"").replace(/([\u3400-\u9fff”])([,])/g,"$1，").replace(/([\u3400-\u9fff”])([.?!;:])(?![\d])/g,function(_,a,b){ return a+{".":"。","?":"？","!":"！",";":"；",":":"："}[b]; }); return z.trim(); }
-function cleanLines(L,m){ return (Array.isArray(L)?L:[]).map(function(x){ return {s:m==="d"?(/^[Bb乙]/.test(String(x&&x.s||""))?"B":"A"):"",zh:tidyZh(x&&x.zh),vi:String(x&&x.vi||"").trim()}; }).filter(function(x){ return hanCount(x.zh)>0; }); }
+function cleanLines(L,m){ return (Array.isArray(L)?L:[]).map(function(x){ return {s:DLG(m)?(/^[Bb乙]/.test(String(x&&x.s||""))?"B":"A"):"",zh:tidyZh(x&&x.zh),vi:String(x&&x.vi||"").trim()}; }).filter(function(x){ return hanCount(x.zh)>0; }); }
 
 /* ================= router ================= */
 var busy=false, dirty=false;
@@ -426,11 +431,11 @@ function head(t,s){ $("#ttl").textContent=t; $("#sub").textContent=s; var n=t.re
 function home(){
   head("🗣️ Khẩu ngữ","Bài mẫu · Sửa bài");
   var M=MODE[tab], ex=M.exam, items=allItems(tab);
-  var h='<div class="subj" id="subj">'+["d","p"].map(function(k){ return '<button data-m="'+k+'" class="'+(k===tab?'on':'')+'">'+MODE[k].ic+' '+MODE[k].name+'<small>'+MODE[k].sm+'</small></button>'; }).join("")+'</div>';
+  var h='<div class="subj" id="subj">'+["d","g","p"].map(function(k){ return '<button data-m="'+k+'" class="'+(k===tab?'on':'')+'">'+MODE[k].ic+' '+MODE[k].name+'<small>'+MODE[k].sm+'</small></button>'; }).join("")+'</div>';
   if(ex){ var d=daysTo(ex.date); if(d>=0) h+='<div class="exam">📅 '+esc(ex.name)+' <span class="cd">'+(d===0?'<b>Hôm nay</b>':'còn <b>'+d+'</b> ngày')+'</span></div>'; }
   h+='<div class="acts"><button class="act mau" data-go="mau"><div class="ic">💡</div><b>Bài mẫu</b><span>Chưa có ý / có ý tưởng</span></button>'+
      '<button class="act sua" data-go="sua"><div class="ic">✍️</div><b>Sửa bài</b><span>Gõ hoặc tải bài của mày</span></button></div>';
-  if(BOC.length) h+='<button class="bocBtn" data-go="boc"><div class="ic">🎲</div><div><b>Bốc thăm ngữ pháp</b><span>'+BOC.length+' điểm · đặt câu khi thi</span></div><span class="go">›</span></button>';
+  if(BOC.length&&tab==="d") h+='<button class="bocBtn" data-go="boc"><div class="ic">🎲</div><div><b>Bốc thăm ngữ pháp</b><span>'+BOC.length+' điểm · đặt câu khi thi</span></div><span class="go">›</span></button>';
   var mine=items.filter(function(x){return !x.b}), bi=items.filter(function(x){return x.b});
   h+='<h3 class="sec">📂 Bài của mày</h3>'+(mine.length?'<div class="list">'+mine.map(row).join("")+'</div>':'<div class="empty">Chưa có bài nào. Bấm 💡 hoặc ✍️ ở trên nha.</div>');
   if(bi.length) h+='<h3 class="sec">⭐ Bài mẫu có sẵn</h3><div class="list">'+bi.map(row).join("")+'</div>';
@@ -544,17 +549,18 @@ function bocTham(){
 }
 
 /* ================= 💡 BÀI MẪU ================= */
-var LEN={d:[["Ngắn",12],["Vừa",16],["Dài",22]],p:[["Ngắn",180],["Vừa",260],["Dài",360]]};
+var LEN={g:[["Ngắn",12],["Vừa",16],["Dài",22]],d:[["Ngắn",12],["Vừa",16],["Dài",22]],p:[["Ngắn",180],["Vừa",260],["Dài",360]]};
+SPEC.g=SPEC.d; CHK.g=CHK.d; KIND.g=KIND.d; FIXS.g=FIXS.d; TIPS.g=TIPS.d;
 function formMau(){
   var M=MODE[tab]; head("💡 Bài mẫu",M.ic+" "+M.name);
   var dr=get("kn.mdraft."+tab,{})||{}, ln=dr.len!=null?dr.len:1, tps=topics(tab);
   app.innerHTML='<div class="box">'+
-    '<div class="lab">📌 Chủ đề</div><input class="inp zh" id="tp" placeholder="'+(tab==="d"?'VD: 说说你的爱好 · Sở thích':'VD: 我的家乡 · Quê hương tôi')+'" value="'+esc(dr.tp||"")+'">'+
+    '<div class="lab">📌 Chủ đề</div><input class="inp zh" id="tp" placeholder="'+(DLG(tab)?'VD: 说说你的爱好 · Sở thích':'VD: 我的家乡 · Quê hương tôi')+'" value="'+esc(dr.tp||"")+'">'+
     '<div class="chips" id="tps">'+tps.map(function(t,i){ return '<button class="chip zh" data-i="'+i+'" title="'+esc(t.vi)+'">'+esc(t.zh)+'</button>'; }).join("")+'<button class="chip add" id="dcBtn">📎 Đề cương</button></div>'+
     '<div class="panel hidden" id="dc"><div class="lab">📎 Dán đề cương / danh sách đề <small>hoặc tải file, ảnh</small></div><textarea id="dcTx" placeholder="Dán nội dung ôn tập thầy cô cho vào đây…"></textarea>'+
       '<div class="row" style="margin-top:8px"><label class="btn sm ln file">📄 Tải file / ảnh<input type="file" id="dcFile" accept=".docx,.txt,.pdf,image/*"></label><button class="btn sm" id="dcGo" style="margin-left:auto">✨ Lấy chủ đề</button></div></div>'+
     '<div class="lab">✨ Ý của mày <small>không bắt buộc</small></div><textarea id="idea" placeholder="Có ý thì ghi vào (tiếng Việt cũng được), bài mẫu sẽ viết theo đúng ý đó. VD: kể chuyện cuối tuần đưa Bánh Mì đi công viên, bé thích cho cá ăn…">'+esc(dr.idea||"")+'</textarea>'+
-    '<div class="lab">📏 Độ dài</div><div class="chips" id="lens">'+LEN[tab].map(function(l,i){ return '<button class="chip'+(i===ln?' on':'')+'" data-l="'+i+'">'+l[0]+' <small>· '+(tab==="d"?l[1]+' lượt':'~'+l[1]+' chữ')+'</small></button>'; }).join("")+'</div>'+
+    '<div class="lab">📏 Độ dài</div><div class="chips" id="lens">'+LEN[tab].map(function(l,i){ return '<button class="chip'+(i===ln?' on':'')+'" data-l="'+i+'">'+l[0]+' <small>· '+(DLG(tab)?l[1]+' lượt':'~'+l[1]+' chữ')+'</small></button>'; }).join("")+'</div>'+
     keyBox()+
     '<button class="btn pri" id="goMau">✨ Ra bài mẫu</button><div id="st" class="hidden"></div></div>';
   var tp=$("#tp"), idea=$("#idea");
@@ -586,15 +592,15 @@ function makeMau(topic,idea,N,replaceId){
   status("✍️ Đang viết bài mẫu…","",1);
   var user="题目："+(topic||"（学生没写题目，请根据学生的想法定一个题目）")+(idea?"\n我的想法："+idea:"");
   var sys=fill(SYS_MAU,{SPEC:fill(SPEC[m],{N:N})}), first;
-  groq([{role:"system",content:sys},{role:"user",content:user}],m==="d"?3800:3200,onWait).then(function(j){
-    first=j; var L=cleanLines(j.lines,m); if(L.length<(m==="d"?6:3)) throw new Error("AI viết chưa đủ, bấm lại nha");
+  groq([{role:"system",content:sys},{role:"user",content:user}],DLG(m)?3800:3200,onWait).then(function(j){
+    first=j; var L=cleanLines(j.lines,m); if(L.length<(DLG(m)?6:3)) throw new Error("AI viết chưa đủ, bấm lại nha");
     status("🔍 Đang soát lại từng câu cho chuẩn…","",1);
-    return groq([{role:"system",content:fill(SYS_MAU_CHK,{CHK:CHK[m]})},{role:"user",content:user+"\n\n范文JSON：\n"+JSON.stringify({title_zh:j.title_zh,title_vi:j.title_vi,lines:L,vocab:j.vocab})}],m==="d"?4200:3600,onWait,j._m)
+    return groq([{role:"system",content:fill(SYS_MAU_CHK,{CHK:CHK[m]})},{role:"user",content:user+"\n\n范文JSON：\n"+JSON.stringify({title_zh:j.title_zh,title_vi:j.title_vi,lines:L,vocab:j.vocab})}],DLG(m)?4200:3600,onWait,j._m)
       .then(function(c){ var L2=cleanLines(c.lines,m); return L2.length>=L.length*0.8?c:j; },function(e){ if(/KEY/.test(e.message)) throw e; return j; });
   }).then(function(j){
     var it={id:replaceId||newId(),m:m,k:"mau",tt:tidyZh(j.title_zh||topic)||topic,tv:String(j.title_vi||"").trim(),idea:idea,topic:topic,N:N,
       lines:cleanLines(j.lines,m),vocab:(j.vocab||[]).map(function(v){ return [tidyZh(v&&v.zh),String(v&&v.vi||"").trim()]; }).filter(function(v){return v[0]&&v[1]}).slice(0,12)};
-    if(m==="d") it.lines.forEach(function(l,i){ if(!l.s) l.s=i%2?"B":"A"; });
+    if(DLG(m)) it.lines.forEach(function(l,i){ if(!l.s) l.s=i%2?"B":"A"; });
     saveItem(it); busy=false; dirty=false; put("kn.mdraft."+m,null);
     go("#x/"+encodeURIComponent(it.id));
   }).catch(function(e){ busy=false; if(btn) btn.disabled=false; status("😥 "+esc(keyErr(e)),"bad"); if(/key/i.test(keyErr(e))&&$("#keyBox")==null) formMau(); });
@@ -607,24 +613,24 @@ function viewMau(it){
   var lines=it.lines||[];
   var h='<div class="head"><div class="tz zh">'+esc(it.tt)+'</div>'+(it.tp||it.tt?'<div class="tp">'+esc(it.tp||py(it.tt))+'</div>':'')+(it.tv?'<div class="tv">'+esc(it.tv)+'</div>':'')+
     (it.idea?'<div class="hint">✨ Theo ý: '+esc(it.idea)+'</div>':'')+
-    '<div class="tg" id="tg"><button data-t="py" class="'+(VIEW.py?'on':'')+'">Pinyin</button><button data-t="vi" class="'+(VIEW.vi?'on':'')+'">Tiếng Việt</button><button data-t="hide">'+(m==="d"?'🙈 Che lời A':'🙈 Che chữ')+'</button><button class="playall" id="playAll">▶ Nghe cả bài</button></div></div>';
+    '<div class="tg" id="tg"><button data-t="py" class="'+(VIEW.py?'on':'')+'">Pinyin</button><button data-t="vi" class="'+(VIEW.vi?'on':'')+'">Tiếng Việt</button><button data-t="hide">'+(DLG(m)?'🙈 Che lời A':'🙈 Che chữ')+'</button><button class="playall" id="playAll">▶ Nghe cả bài</button></div></div>';
   h+='<div class="lines'+(VIEW.py?'':' noPy')+(VIEW.vi?'':' noVi')+'" id="lines">'+lines.map(function(l,i){
-    var cls=m==="d"?(l.s==="B"?"B":"A"):"P";
-    return '<div class="ln '+cls+'">'+(m==="d"?'<div class="who">'+esc(l.s||"A")+'</div>':'')+'<div class="bub" data-i="'+i+'"><div class="z zh">'+esc(l.zh)+'</div><div class="y">'+esc(l.py||py(l.zh))+'</div>'+(l.vi?'<div class="v">'+esc(l.vi)+'</div>':'')+'</div></div>'; }).join("")+'</div>';
+    var cls=DLG(m)?(l.s==="B"?"B":"A"):"P";
+    return '<div class="ln '+cls+'">'+(DLG(m)?'<div class="who">'+esc(l.s||"A")+'</div>':'')+'<div class="bub" data-i="'+i+'"><div class="z zh">'+esc(l.zh)+'</div><div class="y">'+esc(l.py||py(l.zh))+'</div>'+(l.vi?'<div class="v">'+esc(l.vi)+'</div>':'')+'</div></div>'; }).join("")+'</div>';
   if((it.vocab||[]).length) h+='<h3 class="sec">📒 Từ & mẫu câu</h3><div class="voc">'+it.vocab.map(function(v){ var z=String(v[0]), p=vocPy(z); return '<div><b class="zh">'+esc(z)+'</b>'+(p?'<i>'+esc(p)+'</i>':'')+'<span>'+esc(v[1])+'</span></div>'; }).join("")+'</div>';
   h+='<div class="foot"><button class="btn ln" id="toSua">✍️ Tự viết bài này</button>'+(it.b?'':'<button class="btn ln" id="again">🔄 Bài khác</button>')+'<button class="btn ln dan" id="del">🗑 '+(it.b?'Ẩn':'Xoá')+'</button></div><div id="st" class="hidden"></div>';
   app.innerHTML=h;
   var box=$("#lines"), hideOn=false;
   $("#tg").onclick=function(e){ var b=e.target.closest("button[data-t]"); if(!b) return; var t=b.dataset.t;
-    if(t==="hide"){ hideOn=!hideOn; b.classList.toggle("on",hideOn); box.classList.toggle(m==="d"?"hideA":"hideAll",hideOn); box.querySelectorAll(".peek").forEach(function(x){x.classList.remove("peek")}); if(hideOn) toast("Nhìn tiếng Việt rồi nói · chạm để xem"); return; }
+    if(t==="hide"){ hideOn=!hideOn; b.classList.toggle("on",hideOn); box.classList.toggle(DLG(m)?"hideA":"hideAll",hideOn); box.querySelectorAll(".peek").forEach(function(x){x.classList.remove("peek")}); if(hideOn) toast("Nhìn tiếng Việt rồi nói · chạm để xem"); return; }
     VIEW[t]=VIEW[t]?0:1; put("kn.view",VIEW); b.classList.toggle("on",!!VIEW[t]); box.classList.toggle(t==="py"?"noPy":"noVi",!VIEW[t]); };
   box.onclick=function(e){ var b=e.target.closest(".bub"); if(!b) return; var l=lines[+b.dataset.i];
-    if(hideOn&&(m!=="d"||l.s!=="B")&&!b.classList.contains("peek")){ b.classList.add("peek"); return; }
-    stopSay(); say(l.zh,b,m==="d"?(l.s==="B"?"n":"f"):"n"); };
+    if(hideOn&&(!DLG(m)||l.s!=="B")&&!b.classList.contains("peek")){ b.classList.add("peek"); return; }
+    stopSay(); say(l.zh,b,DLG(m)?(l.s==="B"?"n":"f"):"n"); };
   $("#playAll").onclick=function(){ var me=playing; if(this.textContent.indexOf("⏸")===0){ stopSay(); return; } stopSay(); me=playing; this.textContent="⏸ Dừng";
     var bs=box.querySelectorAll(".bub"), i=0, self=this;
     (function nx(){ if(me!==playing) return; if(i>=lines.length){ self.textContent="▶ Nghe cả bài"; return; } var b=bs[i], l=lines[i]; b.scrollIntoView({behavior:"smooth",block:"center"});
-      say(l.zh,b,m==="d"?(l.s==="B"?"n":"f"):"n").then(function(ok){ if(!ok||me!==playing){ if(me===playing) self.textContent="▶ Nghe cả bài"; return; } i++; setTimeout(nx,350); }); })(); };
+      say(l.zh,b,DLG(m)?(l.s==="B"?"n":"f"):"n").then(function(ok){ if(!ok||me!==playing){ if(me===playing) self.textContent="▶ Nghe cả bài"; return; } i++; setTimeout(nx,350); }); })(); };
   $("#toSua").onclick=function(){ put("kn.sdraft."+m,{tp:it.tt,tx:(get("kn.sdraft."+m,{})||{}).tx||""}); go("#sua"); };
   if($("#again")) $("#again").onclick=function(){ if(!groqKey()){ go("#mau"); return; } $("#st").classList.remove("hidden"); makeMau(it.topic||it.tt,it.idea||"",it.N||LEN[m][1][1],null); };
   $("#del").onclick=function(){ if(it.b){ var hh=hidden(); hh[it.id]=1; put("kn.hide",hh); toast("Đã ẩn bài mẫu có sẵn"); }
@@ -640,7 +646,7 @@ function formSua(editId){
   app.innerHTML='<div class="box">'+
     '<div class="lab">📌 Chủ đề <small>không bắt buộc</small></div><input class="inp zh" id="tp" list="tpl" placeholder="VD: 说说你的周末" value="'+esc(dr.tp||"")+'"><datalist id="tpl">'+tps.map(function(t){ return '<option value="'+esc(t.zh)+'">'+esc(t.vi)+'</option>'; }).join("")+'</datalist>'+
     '<div class="lab">📝 Bài của mày <span class="cnt" id="cnt"></span></div>'+
-    '<textarea class="big" id="tx" placeholder="'+(tab==="d"?'Gõ hoặc dán bài vào đây, mỗi lượt một dòng:\nA：你好！好久不见……\nB：…':'Gõ hoặc dán đoạn văn của mày vào đây…')+'">'+esc(dr.tx||"")+'</textarea>'+
+    '<textarea class="big" id="tx" placeholder="'+(DLG(tab)?'Gõ hoặc dán bài vào đây, mỗi lượt một dòng:\nA：你好！好久不见……\nB：…':'Gõ hoặc dán đoạn văn của mày vào đây…')+'">'+esc(dr.tx||"")+'</textarea>'+
     '<div class="row" style="margin-top:8px"><label class="btn sm ln file">📄 Tải file<input type="file" id="fIn" accept=".docx,.txt,.pdf,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>'+
     '<label class="btn sm ln file">📷 Chụp / ảnh<input type="file" id="iIn" accept="image/*"></label><button class="btn sm ln" id="clr" style="margin-left:auto">✕ Xoá chữ</button></div>'+
     '<div class="hint">Word · PDF · txt · ảnh chụp bài viết tay đều được. Lấy chữ xong nhớ xem lại cho đúng bài của mày.</div>'+
@@ -687,7 +693,7 @@ function doSua(topic,src,editId){
 }
 function hanOnlyLine(s){ var l=String(s).split("\n").map(function(x){return x.replace(/^[^：]{1,4}：/,"")}).filter(function(x){return hanCount(x)})[0]||""; return l.length>16?l.slice(0,16)+"…":l; }
 function cleanRes(j,m){
-  var fixed=(Array.isArray(j.fixed)?j.fixed:[]).map(function(x){ return {s:m==="d"?String(x&&x.s||"").trim().replace(/[:：]$/,""):"",zh:tidyZh(x&&x.zh),vi:String(x&&x.vi||"").trim()}; }).filter(function(x){return hanCount(x.zh)});
+  var fixed=(Array.isArray(j.fixed)?j.fixed:[]).map(function(x){ return {s:DLG(m)?String(x&&x.s||"").trim().replace(/[:：]$/,""):"",zh:tidyZh(x&&x.zh),vi:String(x&&x.vi||"").trim()}; }).filter(function(x){return hanCount(x.zh)});
   var errs=(Array.isArray(j.errs)?j.errs:[]).map(function(e){ return {sai:String(e&&e.sai||"").trim(),dung:String(e&&e.dung||"").trim(),loai:String(e&&e.loai||"").trim(),muc:e&&e.muc==="nen"?"nen":"sai",vi:String(e&&e.vi||"").trim()}; })
     .filter(function(e){ return (e.sai||e.dung)&&e.vi&&e.sai!==e.dung; });
   return {errs:errs,fixed:fixed,nx:String(j.nx||"").trim(),tips:(Array.isArray(j.tips)?j.tips:[]).map(String).filter(function(x){return x.trim()}).slice(0,3)};
@@ -705,7 +711,7 @@ function diff(a,b){
   return out;
 }
 function fixedText(it){ var hasLab=/^[^：\n]{1,4}：/m.test(it.src);
-  return it.res.fixed.map(function(x){ return (it.m==="d"&&hasLab&&x.s?x.s+"：":"")+x.zh; }).join(it.m==="d"||/\n/.test(it.src)?"\n":""); }
+  return it.res.fixed.map(function(x){ return (DLG(it.m)&&hasLab&&x.s?x.s+"：":"")+x.zh; }).join(DLG(it.m)||/\n/.test(it.src)?"\n":""); }
 function viewSua(it){
   var m=it.m, M=MODE[m], r=it.res||{errs:[],fixed:[],tips:[]}; head("✍️ Bài đã sửa",M.ic+" "+M.name);
   var E=r.errs.filter(function(e){return e.muc!=="nen"}), N=r.errs.filter(function(e){return e.muc==="nen"});
@@ -720,14 +726,14 @@ function viewSua(it){
     return '<div class="er'+(e.muc==="nen"?' nen':'')+'"><div class="eh"><span class="no">'+(i+1)+'</span>'+(e.loai?'<span class="ty">'+esc(e.loai)+'</span>':'')+(e.muc==="nen"?'<span>nên sửa cho tự nhiên</span>':'')+'</div>'+
       '<div class="fx zh">'+(e.sai?'<s>'+esc(e.sai)+'</s>':'')+'<span class="ar">→</span><b>'+esc(e.dung||"(bỏ)")+'</b></div><div class="why">'+esc(e.vi)+'</div></div>'; }).join("")+'</div>';
   h+='<h3 class="sec">✅ Bài đã sửa <span style="margin-left:auto" class="tg" id="tg2"><button data-t="py" class="'+(VIEW.py?'on':'')+'">Pinyin</button><button data-t="vi" class="'+(VIEW.vi?'on':'')+'">Tiếng Việt</button></span></h3>';
-  h+='<div class="lines'+(VIEW.py?'':' noPy')+(VIEW.vi?'':' noVi')+'" id="lines">'+r.fixed.map(function(l,i){ var cls=m==="d"&&l.s?(/^B|乙/.test(l.s)?"B":"A"):"P";
+  h+='<div class="lines'+(VIEW.py?'':' noPy')+(VIEW.vi?'':' noVi')+'" id="lines">'+r.fixed.map(function(l,i){ var cls=DLG(m)&&l.s?(/^B|乙/.test(l.s)?"B":"A"):"P";
     return '<div class="ln '+cls+'">'+(cls!=="P"?'<div class="who">'+esc(l.s.slice(0,2))+'</div>':'')+'<div class="bub" data-i="'+i+'"><div class="z zh">'+esc(l.zh)+'</div><div class="y">'+esc(py(l.zh))+'</div>'+(l.vi?'<div class="v">'+esc(l.vi)+'</div>':'')+'</div></div>'; }).join("")+'</div>';
   if(r.tips&&r.tips.length) h+='<h3 class="sec">🌟 Gợi ý để bài hay hơn</h3><div class="tips"><ul>'+r.tips.map(function(t){return '<li>'+esc(t)+'</li>'}).join("")+'</ul></div>';
   h+='<div class="foot"><button class="btn ln" id="edit">✏️ Sửa & chấm lại</button><button class="btn ln" id="copy">📋 Chép bài đã sửa</button><button class="btn ln dan" id="del">🗑 Xoá</button></div>';
   app.innerHTML=h;
   var box=$("#lines");
   $("#tg2").onclick=function(e){ var b=e.target.closest("button[data-t]"); if(!b) return; var t=b.dataset.t; VIEW[t]=VIEW[t]?0:1; put("kn.view",VIEW); b.classList.toggle("on",!!VIEW[t]); box.classList.toggle(t==="py"?"noPy":"noVi",!VIEW[t]); };
-  box.onclick=function(e){ var b=e.target.closest(".bub"); if(!b) return; var l=r.fixed[+b.dataset.i]; stopSay(); say(l.zh,b,m==="d"&&/^B|乙/.test(l.s)?"n":"f"); };
+  box.onclick=function(e){ var b=e.target.closest(".bub"); if(!b) return; var l=r.fixed[+b.dataset.i]; stopSay(); say(l.zh,b,DLG(m)&&/^B|乙/.test(l.s)?"n":"f"); };
   $("#edit").onclick=function(){ history.pushState(null,"","#sua"); formSua(it.id); };
   $("#copy").onclick=function(){ var t=fixedText(it); try{ navigator.clipboard.writeText(t).then(function(){ toast("Đã chép bài đã sửa"); },function(){ toast("Máy chưa cho chép, giữ tay vào chữ để chép nha"); }); }catch(e){ toast("Máy chưa cho chép"); } };
   $("#del").onclick=function(){ if(!confirmDel()) return; put("kn.i."+it.id,null); toast("Đã xoá"); go("#"); };
