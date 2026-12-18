@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17T22:11:38.454Z",
+ "updated": "2026-12-18T22:08:57.171Z",
  "channels": [
   {
    "key": "supersimple",
@@ -287,6 +287,11 @@
    "title": "Dave and Ava - Nursery Rhymes and Baby Songs",
    "videos": [
     {
+     "id": "jtXtO_rKV5Y",
+     "t": "🎊 Deck The Halls - Dave and Ava Nursery Rhymes and Christmas Songs 🎊",
+     "d": "40:11"
+    },
+    {
      "id": "5vnbtDn6pNI",
      "t": "🎁 Opposites for Kids | Christmas Time | Dave and Ava Nursery Rhymes and Christmas Songs 🎁",
      "d": "5:00"
@@ -400,11 +405,6 @@
      "id": "L6K4Tu-6-kE",
      "t": "🫶 New Opposites for Kids | Nursery Rhymes and Baby Songs | Dave and Ava 🫶",
      "d": "3:56"
-    },
-    {
-     "id": "04RdSVg8d50",
-     "t": "😻 Little Kittens  | Dave and Ava Nursery Rhymes | Alphabet Train | Baby Rhymes and Kids Songs 😻",
-     "d": "39:14"
     }
    ]
   },
@@ -695,6 +695,11 @@
    "title": "Sesame Street",
    "videos": [
     {
+     "id": "fVhIESqeI3s",
+     "t": "Show Kindness with Elmo and Friends! 🥰 | FOUR Sesame Street Full Episodes",
+     "d": "1:42:13"
+    },
+    {
      "id": "hbn_W5AL1Dw",
      "t": "Winter Car Race with Elmo, Abby, & Cookie Monster 🏎️ ❄️  | Sesame Street Racers",
      "d": "2:35"
@@ -808,11 +813,6 @@
      "id": "52U_rJfsqpk",
      "t": "What’s That Sound with Elmo & Peppa Pig! 🔊 | Sesame Street & Peppa Pig",
      "d": "2:16"
-    },
-    {
-     "id": "qMgts5PPTns",
-     "t": "Mecha Builders' Halloween Adventure 🎃 | 45 Mins | Sesame Street Full Episodes",
-     "d": "45:27"
     }
    ]
   },
@@ -830,6 +830,11 @@
    "id": "UCPlwvN0w4qFSP1FllALB92w",
    "title": "Numberblocks",
    "videos": [
+    {
+     "id": "yDoCg_creF8",
+     "t": "The Snowy Adventures of Numberblock 4  | Learn to Count for Kids | Number Cartoon | Numberblocks",
+     "d": "1:20:46"
+    },
     {
      "id": "o7woavNWOEI",
      "t": "Christmas Counting Songs for Kids | Learn to Count Compilation | Number Cartoon | Numberblocks",
@@ -944,11 +949,6 @@
      "id": "J_gp1OWzelY",
      "t": "First Grade Math | Learn to Count for Kids Compilation | Number Cartoon | Numberblocks",
      "d": "1:15:36"
-    },
-    {
-     "id": "JMbRCt8MAgQ",
-     "t": "What Makes A Shape, A Shape? | 2D Shapes Song for Kids | Fun Learning | Numberblocks",
-     "d": "3:07"
     }
    ]
   },
@@ -1103,6 +1103,11 @@
    "title": "Pocoyo English - Official Channel",
    "videos": [
     {
+     "id": "LjqnTxekmJU",
+     "t": "🍭🎁 Pocoyo's Christmas CANDY SPEEDRUN! Pocoyo's PARKOUR GAME | Pocoyo English | Cartoons for Kids",
+     "d": "3:31"
+    },
+    {
      "id": "_yzY022VgwY",
      "t": "🎁 Is the PATO DOLL on Pocoyo's Santa's List? Christmas Toy List | Pocoyo English | Cartoons for Kids",
      "d": "1:04:12"
@@ -1216,11 +1221,6 @@
      "id": "kem4ryTX47I",
      "t": "🟣 Pocoyo is STUCK Purple! Can Doctor Elly Fix him? | POCOYO ENGLISH | Cartoons for Kids",
      "d": "6:07"
-    },
-    {
-     "id": "pHyCG8--rcg",
-     "t": "🎸 Pocoyo the ROCKSTAR! 🤘 Can Pato Become a Star Too? | POCOYO TV ENGLISH | Musical Cartoons for Kids",
-     "d": "48:36"
     }
    ]
   },
