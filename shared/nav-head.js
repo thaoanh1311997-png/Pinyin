@@ -31,7 +31,9 @@
   window.BM_THEME_GET = function () { return th; };
   if (document.readyState === 'loading') {
     // cài thành app (Chrome / Edge / Android / iPhone): chung một manifest cho mọi trang Bánh Mì
-    if (!document.querySelector('link[rel="manifest"]')) document.write('<link rel="manifest" href="' + BASE + 'manifest.webmanifest?v=2"><meta name="apple-mobile-web-app-title" content="Bánh Mì"><meta name="application-name" content="Bánh Mì">');
+    if (!document.querySelector('link[rel="manifest"]')) document.write('<link rel="manifest" href="' + BASE + 'manifest.webmanifest?v=3"><meta name="apple-mobile-web-app-title" content="Bánh Mì"><meta name="application-name" content="Bánh Mì">');
+    // dịp lễ tết: lịch + hình trang trí (nav.js dùng)
+    if (!window.BM_LE_API) document.write('<script src="' + BASE + 'shared/le.js?v=1"><\/script>');
     document.write('<link rel="stylesheet" id="bm-theme-css" href="' + BASE + 'shared/theme.css?v=13">');
     // đồng bộ giữa các máy: phải chạy trước code của trang
     if (!window.BM_SYNC) document.write('<script src="' + BASE + 'shared/sync.js?v=9"><\/script>');

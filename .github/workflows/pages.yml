@@ -33,6 +33,10 @@ jobs:
       - name: Trà Sữa news photos (thumbnails into the site, not committed)
         continue-on-error: true
         run: node trasua/tools/thumbs.mjs
+      - name: Icon app theo dịp lễ tết (chỉ bản đưa lên, không commit)
+        continue-on-error: true
+        env: {TZ: Asia/Ho_Chi_Minh}
+        run: node tools/le/manifest.cjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

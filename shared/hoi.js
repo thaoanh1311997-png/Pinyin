@@ -207,7 +207,7 @@
   var hs = document.createElement('style'); hs.textContent = '@media print{#bm-hoi-host{display:none!important}}#bm-hoi-host{all:initial}'; document.head.appendChild(hs);
   var shadow = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
 
-  var MASCOT = BASE + 'shared/banhmi' + (window.BM_NOEL && window.BM_NOEL() ? '-noel' : '') + '.svg';
+  var LEc = window.BM_LE && window.BM_LE(), MASCOT = BASE + 'shared/' + (LEc ? 'le/' + LEc.id : 'banhmi') + '.svg';
   var STAR = '<svg viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>';
   var SEND = '<svg viewBox="0 0 24 24"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>';
   var root = document.createElement('div'); root.id = 'bm-hoi';
