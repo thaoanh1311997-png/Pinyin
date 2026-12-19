@@ -561,6 +561,7 @@ function tapAt(x, y) {
   if (E.addRect && x >= E.addRect[0] && x <= E.addRect[0] + E.addRect[2] && y >= E.addRect[1] && y <= E.addRect[1] + E.addRect[3]) { addChooser(E.pages.length - 1, true); return true; }
   const i = pageAt(wx, wy); if (i < 0) return false;
   const [lx, ly] = local(i, wx, wy), it = hitInteractive(i, lx, ly);
+  if (!it && E.tool === 'text' && !E.hand) { textAt(i, lx, ly); return true; } // chế độ chỉ bút: chạm ngón tay vẫn mở khung gõ chữ
   if (!it) { if (E.zb) { const p = E.pages[i]; E.zb.pi = i; moveZb(lx - E.zb.w * 0.15, ly - (E.zb.h || 60) / 2, true); return true; } return false; }
   if (it.t === 'tp') { const n = Object.assign({}, it, { o: !it.o }); replaceItems(i, [it], [n], true); }
   else if (it.t === 'au') playAudio(it);
@@ -1000,8 +1001,8 @@ async function convSel(i, its, zh) {
 let mcx = null;
 function textW(it) { if (!mcx) mcx = document.createElement('canvas').getContext('2d'); mcx.font = (it.b ? '700 ' : '500 ') + it.s + 'px ' + tfont(it); return mcx.measureText(it.v).width; }
 function hwTextAct(e, i, lx0, ly0) {
-  const c = E.T.text, it = { id: uid(), t: 's', k: 'ball', c: c.cols[c.ci], w: 1.8, P: [], live: true, hw: 1 };
-  let moved = false; const [X0, Y0] = pos(e);
+  const c = E.T.text, it = { id: uid(), t: 's', k: 'ball', c: c.cols[c.ci], w: 1.8, P: [], live: true, hw: 1, v: 4 };
+  let moved = false; const [X0, Y0] = pos(e); if (E.hw) clearTimeout(E.hwT); // đặt bút xuống = còn viết tiếp, chưa đổi chữ
   function add(ev) { const [x, y] = pos(ev), [wx, wy] = toWorld(x, y), [a, b] = local(i, wx, wy); it.P.push(+a.toFixed(2), +b.toFixed(2), 0.5); }
   return {
     move(ev) {
@@ -1011,7 +1012,7 @@ function hwTextAct(e, i, lx0, ly0) {
     },
     up() {
       clearLive();
-      if (!moved) { if (E.hw && E.hw.ids.length) { hwFlush(); return; } textAt(i, lx0, ly0); return; }
+      if (!moved && !(E.hw && E.hw.ids.length && E.hw.pi === i)) { textAt(i, lx0, ly0); return; } // đang viết dở: chấm ngắn (丶, dấu chấm) là một nét, không phải chạm
       if (E.hw && E.hw.pi !== i) hwFlush();
       delete it.live; forget(it); commitAdd(i, [it]); draw();
       if (!E.hw) E.hw = { pi: i, ids: [] };
