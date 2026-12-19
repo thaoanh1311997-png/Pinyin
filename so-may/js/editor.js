@@ -105,6 +105,9 @@ function mount() {
     <div class="drawer"><div class="dh"><span>Các trang</span><button class="ib" data-a="addend" title="Thêm trang">${ic('plus')}</button><button class="ib" data-a="closepg" title="Đóng">${ic('x')}</button></div><div class="thumbs"></div></div>
   </div>`);
   r.appendChild(el);
+  // iOS tự cuộn khung #ed (dù overflow:hidden) khi focus ô gõ chữ nằm ngoài màn → cả giao diện lệch sang một bên, toạ độ chạm lệch theo
+  el.addEventListener('scroll', () => { if (el.scrollLeft || el.scrollTop) { el.scrollLeft = 0; el.scrollTop = 0; } }, { passive: true });
+  if (!window.__smNoScroll) { window.__smNoScroll = 1; addEventListener('scroll', () => { if (window.scrollX && document.getElementById('ed')) scrollTo(0, window.scrollY); }, { passive: true }); }
   E.el = el; E.stage = $('#stage', el); E.cv = $('#main', el); E.lv = $('#live', el); E.ctx = E.cv.getContext('2d'); E.lctx = E.lv.getContext('2d');
   $('.ttl', el).textContent = E.nb.title;
   el.addEventListener('click', onBarClick);
@@ -207,7 +210,7 @@ function paintOpts() {
     if (d.bold) c.b = !c.b;
     if (d.hl) c.hl = d.hl;
     // đang gõ dở 1 ô chữ: đổi font / cỡ / đậm / màu trên thanh là áp luôn cho ô đó
-    const edSty = (k, v) => { if (E.tool === 'text' && E.editing) { E.editing.cu[k] = v; E.editing.place(); setTimeout(() => E.editing && E.editing.ta.focus(), 0); } };
+    const edSty = (k, v) => { if (E.tool === 'text' && E.editing) { E.editing.cu[k] = v; E.editing.place(); setTimeout(() => { if (E && E.editing) { try { E.editing.ta.focus({ preventScroll: true }); } catch (x) {} E.el.scrollLeft = 0; } }, 0); } };
     if (d.ffp) { fontPicker(b, c.ff || '', k => { c.ff = k; edSty('ff', k || undefined); saveTools(); paintOpts(); }); return; }
     if (t === 'text') { if (d.si != null) edSty('s', c.ss[c.si]); if (d.bold) edSty('b', c.b || undefined); if (d.ci != null && d.ci !== '+') edSty('c', c.cols[c.ci]); }
     if (d.pat != null) c.pat = +d.pat;
@@ -416,7 +419,7 @@ function sweepPtrs(e) {
 }
 function onDown(e) {
   if (!E) return;
-  if (E.editing && e.target === E.stage) { finishText(); if (E.tool === 'text') return; }
+  if (E.editing && e.target === E.stage) { finishText(); if (E.tool === 'text' && e.pointerType !== 'pen') return; } // bút: đóng khung gõ và viết tiếp luôn, không nuốt nét đầu
   closeMenu();
   try { E.stage.setPointerCapture(e.pointerId); } catch (x) {}
   E.rect = E.stage.getBoundingClientRect();
@@ -1003,6 +1006,7 @@ function textW(it) { if (!mcx) mcx = document.createElement('canvas').getContext
 function hwTextAct(e, i, lx0, ly0) {
   const c = E.T.text, it = { id: uid(), t: 's', k: 'ball', c: c.cols[c.ci], w: 1.8, P: [], live: true, hw: 1, v: 4 };
   let moved = false; const [X0, Y0] = pos(e); if (E.hw) clearTimeout(E.hwT); // đặt bút xuống = còn viết tiếp, chưa đổi chữ
+  if (E.hwDot) { const d = E.hwDot; E.hwDot = null; clearTimeout(d.tm); hwKeep(d.i, d.it); } // chấm bút vừa rồi là nét đầu của chữ (讠, 说…)
   function add(ev) { const [x, y] = pos(ev), [wx, wy] = toWorld(x, y), [a, b] = local(i, wx, wy); it.P.push(+a.toFixed(2), +b.toFixed(2), 0.5); }
   return {
     move(ev) {
@@ -1012,14 +1016,24 @@ function hwTextAct(e, i, lx0, ly0) {
     },
     up() {
       clearLive();
-      if (!moved && !(E.hw && E.hw.ids.length && E.hw.pi === i)) { textAt(i, lx0, ly0); return; } // đang viết dở: chấm ngắn (丶, dấu chấm) là một nét, không phải chạm
-      if (E.hw && E.hw.pi !== i) hwFlush();
-      delete it.live; forget(it); commitAdd(i, [it]); draw();
-      if (!E.hw) E.hw = { pi: i, ids: [] };
-      E.hw.ids.push(it.id); clearTimeout(E.hwT); E.hwT = setTimeout(hwFlush, 1000);
+      if (!moved && !(E.hw && E.hw.ids.length && E.hw.pi === i)) {
+        // chạm 1 cái: ngón tay → mở khung gõ ngay (bàn phím bật được). Bút → có thể là nét chấm đầu chữ (讠 của 话, 说):
+        // chạm vào chữ có sẵn thì sửa chữ đó; chỗ trống thì chờ 0,6s, có nét tiếp theo = viết tay, không có = mở khung gõ
+        if (e.pointerType !== 'pen' || textHit(i, lx0, ly0)) { textAt(i, lx0, ly0); return; }
+        E.hwDot = { i, it, tm: setTimeout(() => { const d = E && E.hwDot; if (!d || d.it !== it) return; E.hwDot = null; if (E.tool === 'text') textAt(i, lx0, ly0); }, 600) };
+        return;
+      }
+      hwKeep(i, it);
     }
   };
 }
+function hwKeep(i, it) {
+  if (E.hw && E.hw.pi !== i) hwFlush();
+  delete it.live; forget(it); commitAdd(i, [it]); draw();
+  if (!E.hw) E.hw = { pi: i, ids: [] };
+  E.hw.ids.push(it.id); clearTimeout(E.hwT); E.hwT = setTimeout(hwFlush, 1000);
+}
+function textHit(i, lx, ly) { return E.pages[i].items.some(it => { if (it.t !== 'x') return false; const b = inkBox(it); return lx >= b[0] - 4 && lx <= b[2] + 4 && ly >= b[1] - 4 && ly <= b[3] + 4; }); }
 async function hwFlush() {
   clearTimeout(E.hwT); const job = E.hw; E.hw = null;
   if (!job || !E) return;
@@ -1068,12 +1082,14 @@ function editText(i, it, isNew) {
   const place = () => {
     const it = cu;
     const L = E.lay[i], z = E.z;
-    Object.assign(ta.style, { left: (E.ox + (L.x + it.x) * z) + 'px', top: (E.oy + (L.y + it.y) * z) + 'px', width: (it.w * z + 4) + 'px', fontSize: (it.s * z) + 'px', color: it.c, fontWeight: it.b ? 700 : 500, fontFamily: tfont(it) });
+    const lf = E.ox + (L.x + it.x) * z;
+    Object.assign(ta.style, { left: lf + 'px', top: (E.oy + (L.y + it.y) * z) + 'px', width: Math.max(60, Math.min(it.w * z + 4, E.vw - Math.max(0, lf) - 6)) + 'px', maxWidth: (E.vw - 6) + 'px', fontSize: (it.s * z) + 'px', color: it.c, fontWeight: it.b ? 700 : 500, fontFamily: tfont(it) });
     ta.style.height = 'auto'; ta.style.height = Math.max(it.s * z * 1.4, ta.scrollHeight) + 'px';
   };
   E.editing.place = place;
   ta.oninput = place; place(); draw();
-  setTimeout(() => ta.focus(), 30);
+  const fo = () => { try { ta.focus({ preventScroll: true }); } catch (x) { ta.focus(); } E.el.scrollLeft = 0; E.el.scrollTop = 0; };
+  fo(); setTimeout(() => { if (E && E.editing && E.editing.ta === ta && document.activeElement !== ta) fo(); }, 30); // focus ngay trong lúc chạm để iPad bật bàn phím
 }
 function finishText() {
   if (!E || !E.editing) return;
