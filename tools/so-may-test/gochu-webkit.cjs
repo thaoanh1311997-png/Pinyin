@@ -5,14 +5,14 @@ const out = []; const log = (...a) => { const s = a.map(x => typeof x === 'strin
 (async () => {
   const b = await pw[ENGINE].launch();
   for (const dn of ['iPad Pro 11', 'iPhone 13']) {
-    const ctx = await b.newContext({ ...pw.devices[dn] }); const p = await ctx.newPage(); const errs = [];
+    const ctx = await b.newContext({ ...pw.devices[dn], serviceWorkers: 'block' }); const p = await ctx.newPage(); const errs = [];
     p.on('pageerror', e => errs.push('pageerror ' + e.message));
     const ans = ['话', '说'], seen = [];
     await p.route('https://inputtools.google.com/**', r => { const n = JSON.parse(r.request().postData()).requests[0].ink.length; seen.push(n); r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(['SUCCESS', [['', [ans.shift() || '?']]]]) }); });
     await p.goto(BASE); await p.waitForTimeout(2500);
     await p.evaluate(async () => { const A = await import('./js/app.js'); const nb = await A.createNb('T', { c: 0, p: 0, e: '📓' }, [{ tpl: 'grid' }]); A.go(nb.id); });
     await p.waitForTimeout(2500);
-    await p.click('[data-t="text"]'); await p.waitForTimeout(300);
+    await p.click('[data-t="text"]'); await p.waitForTimeout(300); await p.evaluate(async () => { const E = (await import('./js/editor.js'))._st(); E.T.text.hl = 'zh'; });
     const st = () => p.evaluate(async () => { const ed = document.getElementById('ed'), ta = document.getElementById('txted'), r = ed.getBoundingClientRect(), E = (await import('./js/editor.js'))._st(); return { sl: ed.scrollLeft, st: ed.scrollTop, wx: scrollX, edL: Math.round(r.left), edW: Math.round(r.width), vw: innerWidth, ta: !!ta, foc: document.activeElement === ta, taR: ta ? Math.round(ta.getBoundingClientRect().right) : 0, txt: E.pages[0].items.filter(i => i.t === 'x').map(i => i.v), ink: E.pages[0].items.filter(i => i.t === 's').length }; });
     const res = {};
     // phóng to + lệch phải như ảnh người dùng, chạm bằng ngón tay ở bên phải
