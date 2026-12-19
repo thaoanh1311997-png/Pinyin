@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18T22:08:57.171Z",
+ "updated": "2026-12-19T22:03:12.113Z",
  "channels": [
   {
    "key": "supersimple",
@@ -559,6 +559,11 @@
    "title": "Maple Leaf Learning",
    "videos": [
     {
+     "id": "HWtCB-qCHj4",
+     "t": "Learn Christmas Vocabulary | Talking Flashcards",
+     "d": "3:04"
+    },
+    {
      "id": "DaFn0HiEFyM",
      "t": "Learn Nature & Geology Vocabulary | Talking Flashcards",
      "d": "1:58"
@@ -672,11 +677,6 @@
      "id": "d-KE8OickO8",
      "t": "Let's Go to Japan! - Around the World",
      "d": "5:37"
-    },
-    {
-     "id": "rI8Zzzan2c4",
-     "t": "Look at All the Sea Animals! | Sing and Play Blue Adventures | Simple Skits and Songs for Kids",
-     "d": "1:53"
     }
    ]
   },
@@ -831,6 +831,11 @@
    "title": "Numberblocks",
    "videos": [
     {
+     "id": "UCNkdmv_Jbo",
+     "t": "How Many Sleeps 'til Christmas - Full Song | Learn to Count for Kids | Numberblocks",
+     "d": "1:09:11"
+    },
+    {
      "id": "yDoCg_creF8",
      "t": "The Snowy Adventures of Numberblock 4  | Learn to Count for Kids | Number Cartoon | Numberblocks",
      "d": "1:20:46"
@@ -944,11 +949,6 @@
      "id": "cNJK7uxJaU0",
      "t": "Who Sent the Space Signal? | Learn to Count for Kids Compilation | Number Cartoon | Numberblocks",
      "d": "57:57"
-    },
-    {
-     "id": "J_gp1OWzelY",
-     "t": "First Grade Math | Learn to Count for Kids Compilation | Number Cartoon | Numberblocks",
-     "d": "1:15:36"
     }
    ]
   },
@@ -966,6 +966,11 @@
    "id": "UCj_mFUb-47d9QNiJ5556LjQ",
    "title": "Hey Duggee Official",
    "videos": [
+    {
+     "id": "TZ7PmwJTDao",
+     "t": "The Twelve Duggees of Christmas 🐾🎄 | Hey Duggee",
+     "d": "47:22"
+    },
     {
      "id": "IdEd2bEryRk",
      "t": "Cosy Christmas Moments | 45+ Minutes | Hey Duggee",
@@ -1080,11 +1085,6 @@
      "id": "gztKxg2HJXE",
      "t": "Duggee's Best Reading & Learning Adventures! | Hey Duggee",
      "d": "24:42"
-    },
-    {
-     "id": "aA4ViASnU1I",
-     "t": "Summer Outdoors with the Squirrels 🌞 | Hey Duggee",
-     "d": "25:34"
     }
    ]
   },
