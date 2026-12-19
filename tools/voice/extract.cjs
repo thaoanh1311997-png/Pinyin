@@ -16,7 +16,7 @@ const PYRE = /^[a-zA-Züāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜńňǹ�
 const out = new Map(); const srcCount = {};
 function add(text, who, py, src) {
   if (typeof text !== 'string' || !CJK.test(text)) return;
-  const k = V.norm(text); if (!k || /[A-Za-z]/.test(k) || k.length > 400) return;
+  const k = V.norm(text); if (!k || (/[A-Za-z]/.test(k) && !/^[^A-Za-z]*HSK[^A-Za-z]*$/.test(k)) || k.length > 400) return; // chữ Latin: chỉ nhận 'HSK' (thu tay, đọc H-S-K)
   who = who || 'n';
   const id = who + '|' + k;
   const old = out.get(id);
@@ -116,6 +116,11 @@ for (const f of ['hsk', 'life', 'talk', 'world', 'radicals']) {
 { const sb = { window: {} }; sb.window.window = sb.window; vm.createContext(sb);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/boc-tham-np.js'), 'utf8'), sb);
   sb.window.KN_BOC.forEach(g => g.L.forEach(l => l.x.forEach(x => add(x[1].replace(/[\[\]]/g, ''), 'n', x[2], 'onthi-boc')))); }
+
+// ---- Ôn thi: Khẩu ngữ · bài mẫu có sẵn (hội thoại: A = giọng f, B = giọng n; đoạn văn: n — đúng như khau-ngu.html gọi say())
+{ const sb = { window: {} }; sb.window.window = sb.window; vm.createContext(sb);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/khau-ngu.js'), 'utf8'), sb);
+  sb.window.KN_BUILTIN.forEach(it => (it.lines || []).forEach(l => add(l.zh, it.m === 'p' ? 'n' : (l.s === 'B' ? 'n' : 'f'), l.py || null, 'onthi-kn'))); }
 
 // pinyin từng chữ (dạng số, chưa biến điệu) để giọng AI đọc đúng như pinyin hiện trên web
 const TONE = { 'ā':'a1','á':'a2','ǎ':'a3','à':'a4','ē':'e1','é':'e2','ě':'e3','è':'e4','ī':'i1','í':'i2','ǐ':'i3','ì':'i4','ō':'o1','ó':'o2','ǒ':'o3','ò':'o4','ū':'u1','ú':'u2','ǔ':'u3','ù':'u4','ǖ':'v1','ǘ':'v2','ǚ':'v3','ǜ':'v4','ü':'v0' };
