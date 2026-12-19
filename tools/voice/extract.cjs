@@ -85,6 +85,7 @@ for (const f of ['hsk', 'life', 'talk', 'world', 'radicals']) {
 // ---- Trang chủ
 { const h = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const hi = h.match(/var HI=(\[[\s\S]*?\]\]);/); if (hi) vm.runInNewContext(hi[1]).forEach(x => add(x[0], 'n', null, 'home'));
+  const hn = h.match(/var HI_NOEL=(\[[\s\S]*?\]\]);/); if (hn) vm.runInNewContext(hn[1]).forEach(x => add(x[0], 'n', null, 'home'));
   const q = h.match(/var Q=(\[[\s\S]*?\]);\n/); if (q) vm.runInNewContext(q[1]).forEach(x => add(x[0], 'n', x[1] && PYRE.test(x[1]) ? x[1] : null, 'home')); }
 
 // ---- Video: bài mẫu

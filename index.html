@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Bánh Mì · Học tiếng Trung mỗi ngày</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="shared/nav-head.js?v=19"></script>
+<script src="shared/nav-head.js?v=20"></script>
 <meta name="description" content="Bánh Mì: học tiếng Trung qua video, đọc báo, luyện thi HSK, ôn thi trên lớp và đọc giáo trình PDF có pinyin. Tất cả trong một trang.">
 <meta name="theme-color" content="#FFF7EC">
 <link rel="icon" href="shared/banhmi.svg" type="image/svg+xml">
@@ -165,7 +165,7 @@ html[data-theme="dark"] .allok{color:#5FDBA5}
 </style>
 </head>
 <body>
-<script src="shared/nav.js?v=23"></script>
+<script src="shared/nav.js?v=24"></script>
 <script src="shared/voice.js?v=2"></script>
 <script>document.addEventListener("DOMContentLoaded",function(){var a=document.getElementById("gbChu");if(a&&window.BM_LIVE){a.style.display="none";BM_LIVE("chu-han/",function(ok){a.style.display=ok?"":"none"})}});</script>
 <div class="floaty" aria-hidden="true"><span style="left:4%;top:18%">学</span><span style="right:6%;top:34%;animation-delay:-4s">汉</span><span style="left:8%;top:62%;animation-delay:-8s;font-size:30px">字</span><span style="right:10%;top:80%;animation-delay:-2s;font-size:34px">好</span></div>
@@ -281,6 +281,8 @@ html[data-theme="dark"] .allok{color:#5FDBA5}
   /* Bánh Mì nói */
   var HI=[['你好！','Xin chào!'],['加油！','Cố lên!'],['你真棒！','Bạn giỏi quá!'],['我们一起学吧！','Mình cùng học nhé!'],['今天学习了吗？','Hôm nay học chưa?'],['慢慢来～','Cứ từ từ nha~']];
   var hiN=0, bud=$('buddy'), bub=$('bubble');
+  var HI_NOEL=[['圣诞节快乐！','Giáng sinh vui vẻ!']];
+  if(window.BM_NOEL&&BM_NOEL()){HI.unshift(HI_NOEL[0]);bub.textContent=HI[0][0];bub.title=HI[0][1];}
   function say(t){try{if(window.BMVoice)BMVoice.speak(t,{rate:.9});}catch(e){}}
   function poke(){hiN=(hiN+1)%HI.length;bub.textContent=HI[hiN][0];bub.title=HI[hiN][1];bub.style.animation='none';bub.offsetWidth;bub.style.animation='';bud.classList.remove('jump');bud.offsetWidth;bud.classList.add('jump');say(HI[hiN][0]);}
   bud.addEventListener('click',poke);bud.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();poke();}});
