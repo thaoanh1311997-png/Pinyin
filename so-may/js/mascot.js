@@ -1,5 +1,5 @@
 /* Linh vật "Mây": đám mây tròn trịa cầm bút chì, nhún nhảy, chớp mắt, vẫy tay */
-export const MASCOT_SVG = (anim = true) => `<svg class="mascot${anim ? ' live' : ''}" viewBox="0 0 140 122" aria-hidden="true"${anim ? '' : ' xmlns="http://www.w3.org/2000/svg"'}><defs>
+const BASE_SVG = (anim = true) => `<svg class="mascot${anim ? ' live' : ''}" viewBox="0 0 140 122" aria-hidden="true"${anim ? '' : ' xmlns="http://www.w3.org/2000/svg"'}><defs>
 <linearGradient id="smG" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#EEF3FF"/><stop offset="1" stop-color="#D9D2FF"/></linearGradient>
 <radialGradient id="smC" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FF7E9D" stop-opacity=".85"/><stop offset="1" stop-color="#FF7E9D" stop-opacity="0"/></radialGradient>
 <linearGradient id="smP" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFC94D"/><stop offset="1" stop-color="#FF8A5B"/></linearGradient></defs>
@@ -18,4 +18,19 @@ export const MASCOT_SVG = (anim = true) => `<svg class="mascot${anim ? ' live' :
 <g class="smArm"><g transform="rotate(-38 116 58)"><rect x="108" y="22" width="9" height="35" rx="2.5" fill="url(#smP)" stroke="#B5592E" stroke-width="1.8"/><path d="M108.5 30h8" stroke="#FFE08A" stroke-width="2"/><path d="M108 57l4.5 9 4.5-9z" fill="#FFE2B8" stroke="#B5592E" stroke-width="1.8" stroke-linejoin="round"/><path d="M111.3 63.4l1.2 2.6 1.2-2.6z" fill="#3A3A3A"/><rect x="108" y="19" width="9" height="6.5" rx="2" fill="#FF9BB0" stroke="#B5592E" stroke-width="1.8"/></g>
 <ellipse cx="114" cy="70" rx="6.4" ry="5.6" fill="#EEF3FF" stroke="#5B7FD6" stroke-width="2.4"/></g>
 </g></svg>`;
+/* Giáng sinh (1–27/12): Mây đeo cài tóc tuần lộc + nhánh tầm gửi; icon trang cũng đổi theo */
+const A='M47 42C44 31 38 23 33 11M41 28C36 27 31 24 27 19M44 35C40 34 37 32 35 30';
+const B='M86 44C88 33 91 25 95 13M89 30C94 29 98 26 101 21M87 37C91 37 94 36 96 34';
+const ANT_BACK = `<g class="smXmas" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${A}" stroke="#6B3E1E" stroke-width="7.4"/><path d="${A}" stroke="#C98A55" stroke-width="4.2"/><path d="${B}" stroke="#6B3E1E" stroke-width="7.4"/><path d="${B}" stroke="#C98A55" stroke-width="4.2"/><path d="M35 15c1 2 2 4 3 7M94 17c-.6 2-1.2 4-2 6" stroke="#E6B78A" stroke-width="1.6" opacity=".8"/></g>`;
+const ANT_FRONT = `<g class="smXmas"><path d="M44 40c-6-4-12-3-15 1 5 3 11 3 15-1z" fill="#2FA36B" stroke="#1E7A4E" stroke-width="1.6" stroke-linejoin="round"/><path d="M46 40c3-6 9-8 14-6-2 5-8 7-14 6z" fill="#3CC37A" stroke="#1E7A4E" stroke-width="1.6" stroke-linejoin="round"/><circle cx="44" cy="42" r="3.2" fill="#E8394D" stroke="#9E2330" stroke-width="1.3"/><circle cx="48.5" cy="43" r="2.8" fill="#FF5470" stroke="#9E2330" stroke-width="1.3"/><circle cx="46" cy="38.6" r="2.6" fill="#E8394D" stroke="#9E2330" stroke-width="1.3"/><circle cx="43" cy="41" r=".9" fill="#fff" opacity=".8"/></g>`;
+const _d = new Date();
+export const XMAS = _d.getMonth() === 11 && _d.getDate() <= 27;
+export const MASCOT_SVG = (anim = true, xmas = XMAS) => {
+  const s = BASE_SVG(anim);
+  return xmas ? s.replace('<path d="M33 101c', ANT_BACK + '<path d="M33 101c').replace('<path d="M49 55q5-4', ANT_FRONT + '<path d="M49 55q5-4') : s;
+};
 export const MASCOT = MASCOT_SVG(true);
+if (XMAS && typeof document !== 'undefined') document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]').forEach(l => {
+  const h = l.getAttribute('href') || '';
+  if (/^(icon-(32|192)|icon|apple-touch-icon)\.(png|svg)/.test(h)) l.setAttribute('href', h.replace(/^(icon|apple-touch-icon)/, '$1-xmas').replace(/^icon-xmas-/, 'icon-xmas-'));
+});

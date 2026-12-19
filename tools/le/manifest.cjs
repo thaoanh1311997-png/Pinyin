@@ -9,4 +9,10 @@ const map = { 'shared/app-192.png': '-192', 'shared/app-512.png': '-512', 'share
 const fix = i => { if (map[i.src] && fs.existsSync(path.join(ROOT, 'shared/le', t.id + map[i.src] + '.png'))) i.src = 'shared/le/' + t.id + map[i.src] + '.png'; };
 (m.icons || []).forEach(fix); (m.shortcuts || []).forEach(s => (s.icons || []).forEach(fix));
 fs.writeFileSync(F, JSON.stringify(m, null, 2) + '\n');
+// Sổ Mây (web riêng): dịp Giáng sinh thì icon Mây đeo cài tóc tuần lộc
+if (t.id === 'noel') {
+  const SF = path.join(ROOT, 'so-may/manifest.json'), sm = JSON.parse(fs.readFileSync(SF, 'utf8'));
+  sm.icons.forEach(i => { const n = i.src.replace(/^(icon|apple-touch-icon)/, '$1-xmas'); if (fs.existsSync(path.join(ROOT, 'so-may', n.split('?')[0]))) i.src = n; });
+  fs.writeFileSync(SF, JSON.stringify(sm, null, 1) + '\n');
+}
 console.log('Icon app dịp', t.name, '→', m.icons.map(i => i.src).join(', '));
