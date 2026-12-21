@@ -31,12 +31,12 @@ const out = []; const log = (...a) => { const s = a.map(x => typeof x === 'strin
     await p.evaluate(async () => { const E = (await import('./js/editor.js'))._st(); E.z = 1.2; E.ox = E.vw / 2; E.oy = 120; })
     await write(80, 700); await p.waitForTimeout(2200); res.hua = await st();
     res.huaBox = await p.evaluate(async () => { const E = (await import("./js/editor.js"))._st(); return E.pages[0].items.filter(i => i.t === "x").map(i => [i.v, Math.round(E.ox + (E.lay[0].x + i.x) * E.z), Math.round(i.w * E.z), i.s]); });
-    await write(200, 700); await p.waitForTimeout(2200); res.shuo = await st(); res.strokesPerReq = seen.slice();
+    await write(200, 700); await p.touchscreen.tap(Math.round(W * 0.6), 900); await p.waitForTimeout(2200); res.shuo = await st(); /* tay lỡ chạm lúc vừa viết: không mở khung gõ */ res.strokesPerReq = seen.slice();
     await p.evaluate(() => { const s = document.getElementById('stage'); const f = t => s.dispatchEvent(new PointerEvent(t, { pointerId: 9, pointerType: 'pen', isPrimary: true, clientX: 150, clientY: 950, pressure: .5, bubbles: true, cancelable: true, buttons: t === 'pointerup' ? 0 : 1 })); f('pointerdown'); f('pointerup'); });
     await p.waitForTimeout(1000); res.penTap = await st();
     await p.setViewportSize({ width: ctx._options && 0 || (await p.evaluate(() => innerHeight)), height: W }); await p.waitForTimeout(800); res.rot = await st();
     fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + '/gochu-' + dn.replace(/ /g, '') + '.png' });
-    const ok = [res.fingerTap, res.typed, res.hua, res.shuo, res.rot].every(r => !r.sl && !r.st && !r.wx && r.edL === 0 && r.edW === r.vw) && res.fingerTap.ta && res.fingerTap.taR <= res.fingerTap.vw && res.shuo.txt.join('|').includes('话说') && res.strokesPerReq.join() === '8,8' && res.penTap.ta && res.penTap.ink === 0;
+    const ok = [res.fingerTap, res.typed, res.hua, res.shuo, res.rot].every(r => !r.sl && !r.st && !r.wx && r.edL === 0 && r.edW === r.vw) && res.fingerTap.ta && res.fingerTap.taR <= res.fingerTap.vw && !res.shuo.ta && res.shuo.txt.join('|').includes('话说') && res.strokesPerReq.join() === '8,8' && res.penTap.ta && res.penTap.ink === 0;
     log(ENGINE, dn, ok ? 'OK' : 'LOI', res, errs);
     await ctx.close();
   }
