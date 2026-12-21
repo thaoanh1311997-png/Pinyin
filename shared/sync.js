@@ -279,7 +279,7 @@
     var ids = Object.keys(dirtyRec); if (!ids.length) return Promise.resolve();
     var byDb = {};
     ids.forEach(function (id) { var p = id.split('|'); (byDb[p[0]] = byDb[p[0]] || []).push(id); });
-    var chain = Promise.resolve(), n = 0;
+    var chain = Promise.resolve(), n = 0, failN = 0, failE = null;
     Object.keys(byDb).forEach(function (dn) {
       chain = chain.then(function () { return openDB(dn); }).then(function (d) {
         var c2 = Promise.resolve();
@@ -296,14 +296,14 @@
                   return api('/rest/v1/rec?on_conflict=user_id,id', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([{ user_id: auth.uid, id: id, db: dn, st: st, data: data, t: times[id] || now(), del: val === undefined }]) });
                 })
                 .then(function () { delete dirtyRec[id]; saveState(); })
-                .catch(function (e) { if (e.big) { delete dirtyRec[id]; saveState(); toast('Có 1 file quá lớn (trên 400MB) nên chỉ lưu trên máy này'); } else throw e; });
+                .catch(function (e) { if (e.big) { delete dirtyRec[id]; saveState(); toast('Có 1 file quá lớn (trên 400MB) nên chỉ lưu trên máy này'); } else { failN++; failE = failE || e; console.warn('[bm-sync] push', id, e); } }); // 1 mục lỗi không chặn các mục sau
             });
           });
         });
         return c2.then(function () { d.close(); }, function (e) { d.close(); throw e; });
       });
     });
-    return chain;
+    return chain.then(function () { if (failE) throw failE; });
   }
 
   /* ================= KÉO VỀ ================= */
