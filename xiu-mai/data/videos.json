@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-19T22:03:12.113Z",
+ "updated": "2026-12-21T00:42:50.430Z",
  "channels": [
   {
    "key": "supersimple",
@@ -695,6 +695,11 @@
    "title": "Sesame Street",
    "videos": [
     {
+     "id": "TweunDW-EAo",
+     "t": "Mecha Builders' Festive Holiday Decorations ✨  | Sesame Street Full Episodes",
+     "d": "23:23"
+    },
+    {
      "id": "fVhIESqeI3s",
      "t": "Show Kindness with Elmo and Friends! 🥰 | FOUR Sesame Street Full Episodes",
      "d": "1:42:13"
@@ -808,11 +813,6 @@
      "id": "8H_rHojWFkk",
      "t": "Elmo & Friends Visit the Farm!  🐄 🐖 🐤  | FOUR Sesame Street Full Episodes",
      "d": "1:42:14"
-    },
-    {
-     "id": "52U_rJfsqpk",
-     "t": "What’s That Sound with Elmo & Peppa Pig! 🔊 | Sesame Street & Peppa Pig",
-     "d": "2:16"
     }
    ]
   },
@@ -830,6 +830,11 @@
    "id": "UCPlwvN0w4qFSP1FllALB92w",
    "title": "Numberblocks",
    "videos": [
+    {
+     "id": "wjJv_mWhGAk",
+     "t": "The Twelve Days of Christmas Numberblocks Special | Learn to Count | Number Cartoon | Numberblocks",
+     "d": "1:12:04"
+    },
     {
      "id": "UCNkdmv_Jbo",
      "t": "How Many Sleeps 'til Christmas - Full Song | Learn to Count for Kids | Numberblocks",
@@ -944,11 +949,6 @@
      "id": "i8HP2Btj7kk",
      "t": "Super Duper Counting Games with the Numberblocks | Learn to Count for Kids | Numberblocks",
      "d": "53:42"
-    },
-    {
-     "id": "cNJK7uxJaU0",
-     "t": "Who Sent the Space Signal? | Learn to Count for Kids Compilation | Number Cartoon | Numberblocks",
-     "d": "57:57"
     }
    ]
   },
