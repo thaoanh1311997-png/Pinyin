@@ -795,7 +795,10 @@ async function clearPage() {
   const del = p.items.filter(it => !keep(it)), reopen = p.items.filter(it => it.t === 'tp' && it.o);
   if (!del.length && !reopen.length) { toast('Không có gì để xoá'); return; }
   // xoá nhanh, không hỏi; lỡ tay thì bấm Hoàn tác ngay trên thông báo
-  replaceItems(i, del.concat(reopen), reopen.map(it => Object.assign({}, it, { o: false })), true);
+  // giữ nguyên thứ tự: băng che lại đúng chỗ cũ (trước đây chèn hết vào một chỗ → chữ bị vẽ đè lên băng, như mất keo)
+  const gone = new Set(del.map(x => x.id)), shut = new Set(reopen.map(x => x.id)), before = p.items.slice();
+  p.items = p.items.filter(it => !gone.has(it.id)).map(it => shut.has(it.id) ? Object.assign({}, it, { o: false }) : it);
+  pushUndo({ pg: p.id, before, after: p.items.slice() }); markDirty(p); draw();
   toast('🧽 Đã xoá nội dung trang ' + (i + 1), 'Hoàn tác', () => E && doUndo());
 }
 

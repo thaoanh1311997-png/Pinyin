@@ -288,7 +288,9 @@ export function drawPage(c, pg, o = {}) {
     if (!e) { c.fillStyle = PAPERS.white.line; c.font = '700 14px ' + FONT; c.textAlign = 'center'; c.fillText('Đang mở trang PDF…', pg.w / 2, pg.h / 2); }
   }
   const v = o.view;
-  for (const it of pg.items) {
+  // chữ in sẵn của giấy từ vựng (g) luôn nằm dưới cùng: băng che (keo) không bao giờ bị chữ vẽ đè lên, dù thứ tự trong trang bị xáo
+  for (const pass of [1, 0]) for (const it of pg.items) {
+    if (((it.g && it.t === 'x') ? 1 : 0) !== pass) continue;
     if (o.hide && o.hide.has(it.id)) continue;
     if (v) { const b = bbox(it); if (b[2] < v[0] || b[0] > v[2] || b[3] < v[1] || b[1] > v[3]) continue; }
     drawItem(c, it, dark, o);
