@@ -50,7 +50,7 @@ export async function openEditor(nbId, root, onBack, goPage) {
   E = {
     nb, pages, root, onBack, z: 1, ox: 0, oy: 0, dpr: Math.min(window.devicePixelRatio || 1, 3), tool: dev('tool', 'pen'), T: loadTools(),
     undo: [], redo: [], dirty: new Set(), sel: null, clip: null, act: null, nav: null, ptrs: new Map(), lay: [], maxW: 595, totalH: 0,
-    penOnly: dev('penOnly', 'auto'), hand: dev('hand', false), penSeen: dev('penSeen', false), tap2: dev('tap2', true), playing: null, audio: null
+    penOnly: dev('poMig', 0) ? dev('penOnly', 'auto') : (setDev('poMig', 1), setDev('penOnly', 'auto'), 'auto'), /* 1 lần: bỏ chế độ 'ngón tay cũng vẽ' lỡ bật trong menu ⋯ */ hand: dev('hand', false), penSeen: dev('penSeen', false), tap2: dev('tap2', true), playing: null, audio: null
   };
   if (!TOOLS.some(t => t[0] === E.tool)) E.tool = 'pen';
   E.lastInk = ['pen', 'hl', 'shape'].includes(E.tool) ? E.tool : 'pen';
@@ -191,7 +191,8 @@ function paintOpts() {
   const cols = () => '<div class="og">' + c.cols.map((x, i) => `<button class="sw ${i === c.ci ? 'on' : ''}" data-ci="${i}" style="--c:${x}" title="Màu"><i></i></button>`).join('') + '<button class="sw plus" data-ci="+" title="Màu khác"><i></i></button></div>';
   const wds = (ws, wi, max) => '<div class="og">' + ws.map((w, i) => { const d = Math.max(4, Math.min(20, w / max * 20)); return `<button class="wd ${i === wi ? 'on' : ''}" data-wi="${i}" title="Cỡ"><i style="width:${d}px;height:${d}px"></i></button>`; }).join('') + '</div>';
   if (t === 'pen') {
-    html = '<div class="og">' + Object.keys(PENS).map(k => `<button class="pk ${c.k === k ? 'on' : ''}" data-k="${k}">${PENS[k].name}</button>`).join('') + '</div><span class="osep"></span>' + wds(c.ws, c.wi, 4) + '<span class="osep"></span>' + cols();
+    html = '<div class="og">' + Object.keys(PENS).map(k => `<button class="pk ${c.k === k ? 'on' : ''}" data-k="${k}">${PENS[k].name}</button>`).join('') + '</div><span class="osep"></span>' + wds(c.ws, c.wi, 4) + '<span class="osep"></span>' + cols() +
+      `<span class="osep"></span><div class="og"><button class="pk ${penOnlyNow() ? '' : 'on'}" data-finger="1">👆 Viết bằng ngón tay</button></div>`;
   } else if (t === 'hl') {
     html = `<div class="og"><button class="pk ${c.line ? 'on' : ''}" data-line="1"><span class="em">📏</span>Kẻ thẳng</button></div><span class="osep"></span>` + wds(c.ws, c.wi, 24) + '<span class="osep"></span>' + cols();
   } else if (t === 'eraser') {
@@ -223,6 +224,7 @@ function paintOpts() {
     if (d.wi != null) { if (+d.wi === c.wi) { penPanel(b); return; } c.wi = +d.wi; }
     if (d.k) c.k = d.k;
     if (d.line) c.line = !c.line;
+    if (d.finger) { E.penOnly = penOnlyNow() ? 'off' : 'on'; setDev('penOnly', E.penOnly); toast(E.penOnly === 'off' ? '👆 Ngón tay cũng viết được (2 ngón để cuộn)' : '✍️ Chỉ bút viết, ngón tay để cuộn & phóng to'); }
     if (d.mode) c.mode = d.mode;
     if (d.hlonly) c.hlOnly = !c.hlOnly;
     if (d.back) { c.back = !c.back; toast(c.back ? '↩️ Tẩy xong nhấc bút lên là tự về bút' : 'Đã tắt tự về bút'); }
