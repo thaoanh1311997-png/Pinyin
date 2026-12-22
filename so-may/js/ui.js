@@ -56,7 +56,7 @@ export function ic(name, cls = '') { return '<svg class="ic ' + cls + '" viewBox
 /* ---------- công cụ vẽ: icon bút có đầu màu ---------- */
 // Biểu tượng công cụ & menu: hình màu do ChatGPT vẽ (img/tool/*.webp); chấm nhỏ ở góc = màu đang chọn
 const timg = (k, c) => '<span class="tsvg tim"><img src="img/tool/' + k + '.webp" alt="" draggable="false">' + (c ? '<i style="background:' + c + '"></i>' : '') + '</span>';
-export const EMO_IMG = { '🎨': 'palette', '📑': 'toc', '🔗': 'link', '📤': 'pdf', '➕': 'addpage', '✍️': 'pencil', '🧽': 'sponge', '🖨️': 'print', '🔎': 'zoom', '📐': 'fit', '📅': 'cal', '👆': 'tapundo', '🌓': 'theme' };
+export const EMO_IMG = { '🎨': 'palette', '📑': 'toc', '🔗': 'link', '📤': 'pdf', '➕': 'addpage', '✍️': 'pencil', '🧽': 'sponge', '🖨️': 'print', '🔎': 'zoom', '📐': 'fit', '📅': 'cal', '👆': 'tapundo', '🌓': 'theme', '🧮': 'calc', '📏': 'ruler', '📖': 'read' };
 export const TOOL_SVG = {
   pen: c => timg('pen', c),
   hl: c => timg('hl', c),
