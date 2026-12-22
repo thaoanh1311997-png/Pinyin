@@ -35,7 +35,7 @@ const PATS = ['', 'repeating-linear-gradient(45deg,rgba(255,255,255,.13) 0 10px,
 function coverBg(cv) { const c = COVERS[cv.c % COVERS.length]; if (c.art) return `${artUrl(c.art)} center / cover no-repeat, linear-gradient(160deg, ${c.a}, ${c.b})`; return (PATS[cv.p || 0] ? PATS[cv.p || 0] + ',' : '') + `linear-gradient(160deg, ${c.a}, ${c.b})`; }
 function coverHtml(nb, cls = '') {
   const cv = nb.cover || { c: 0 }, c = COVERS[cv.c % COVERS.length];
-  if (nb.thumb) return `<div class="cov paper ${cls}"><img class="thumb" src="${nb.thumb}" alt=""><div class="gloss"></div></div>`;
+  if (nb.thumb && !nb.lock) return `<div class="cov paper ${cls}"><img class="thumb" src="${nb.thumb}" alt=""><div class="gloss"></div></div>`;
   const emo = c.art ? '' : (cv.e || c.e);
   return `<div class="cov ${c.art ? 'art' : ''} ${cls}" style="background:${coverBg(cv)}"><div class="spine"></div><div class="band"></div><div class="lab">${esc(nb.title)}</div>${emo ? `<div class="emo">${emo}</div>` : ''}<div class="gloss"></div></div>`;
 }
@@ -108,11 +108,11 @@ function paintLib() {
     const folders = [...new Set(live.map(n => n.folder).filter(Boolean))].sort();
     let list = live;
     if (L.folder === '★') list = list.filter(n => n.fav); else if (L.folder) list = list.filter(n => n.folder === L.folder);
-    if (L.q) { const q = fold(L.q); list = live.filter(n => fold(n.title).includes(q) || (n.ocr && fold(n.ocr).includes(q))); }
+    if (L.q) { const q = fold(L.q); list = live.filter(n => fold(n.title).includes(q) || (n.ocr && !n.lock && fold(n.ocr).includes(q))); }
     list = list.slice().sort(L.sort === 'name' ? (a, b) => a.title.localeCompare(b.title, 'vi') : (a, b) => (b.at || 0) - (a.at || 0));
     body.innerHTML = `<div class="subbar"><button class="chip ${!L.folder ? 'on' : ''}" data-f="">Tất cả</button><button class="chip ${L.folder === '★' ? 'on' : ''}" data-f="★">⭐ Yêu thích</button>${folders.map(f => `<button class="chip ${L.folder === f ? 'on' : ''}" data-f="${esc(f)}">${ic('folder')}${esc(f)}</button>`).join('')}<span class="sp"></span><button class="chip" data-sort>${ic('sort')}${L.sort === 'name' ? 'Theo tên' : 'Mới sửa'}</button></div>
       <div class="shelf">${L.q ? '' : `<button class="nb new" data-new><div class="cov"><div class="in"><span class="pl">${ic('plus')}</span>Sổ mới</div></div></button>`}
-      ${list.map(n => `<div class="nb" data-id="${n.id}"><button class="cvb" data-open="${n.id}" aria-label="${esc(n.title)}" style="display:block;width:100%">${coverHtml(n, n.land ? 'land' : '')}</button>${n.fav ? '<span class="fav">⭐</span>' : ''}
+      ${list.map(n => `<div class="nb" data-id="${n.id}"><button class="cvb" data-open="${n.id}" aria-label="${esc(n.title)}" style="display:block;width:100%">${coverHtml(n, n.land ? 'land' : '')}</button>${n.fav ? '<span class="fav">⭐</span>' : ''}${n.lock ? '<span class="lk">🔒</span>' : ''}
         <div class="meta"><div><div class="t">${esc(n.title)}</div><div class="d">${fmtAgo(n.at || n.created || Date.now())} · ${n.n || (n.pages || []).length} trang</div></div><button class="mb" data-m="${n.id}" aria-label="Tuỳ chọn">${ic('more')}</button></div></div>`).join('')}</div>
       ${!list.length ? `<div class="empty">${MASCOT}<div>${L.q ? 'Không thấy sổ nào khớp “' + esc(L.q) + '”' : 'Chưa có sổ nào ở đây'}</div></div>` : ''}`;
     $$('[data-f]', body).forEach(b => b.onclick = () => { L.folder = b.dataset.f; paintLib(); });
@@ -208,9 +208,9 @@ function nbMenu(b, n) {
     !n.thumb ? { emoji: '🎨', label: 'Đổi bìa', fn: () => coverPicker(n) } : null,
     { emoji: '⭐', label: n.fav ? 'Bỏ yêu thích' : 'Yêu thích', fn: async () => { n.fav = !n.fav; await S.put('nb', n); paintLib(); } },
     { emoji: '📁', label: 'Chuyển thư mục', sub: n.folder || '', fn: () => folderPicker(n) },
-    { emoji: '📑', label: 'Nhân đôi', fn: () => dupNb(n) },
-    { emoji: '📤', label: 'Xuất PDF', fn: async () => { const ps = (await S.getMany('pg', n.pages)).filter(Boolean).map(S.pageIn); HOOKS_EXT.exportPdf && HOOKS_EXT.exportPdf(n, ps); } },
-    { emoji: '🔗', label: 'Gửi link xem', fn: async () => { const ps = (await S.getMany('pg', n.pages)).filter(Boolean).map(S.pageIn); (await import('./share.js')).shareSheet(n, ps, Math.min(n.last || 0, ps.length - 1)); } },
+    { emoji: '📑', label: 'Nhân đôi', fn: async () => { if (n.lock && !(await (await import('./tools3.js')).unlockNb(n))) return; dupNb(n); } },
+    { emoji: '📤', label: 'Xuất PDF', fn: async () => { if (n.lock && !(await (await import('./tools3.js')).unlockNb(n))) return; const ps = (await S.getMany('pg', n.pages)).filter(Boolean).map(S.pageIn); HOOKS_EXT.exportPdf && HOOKS_EXT.exportPdf(n, ps); } },
+    { emoji: '🔗', label: 'Gửi link xem', fn: async () => { if (n.lock && !(await (await import('./tools3.js')).unlockNb(n))) return; const ps = (await S.getMany('pg', n.pages)).filter(Boolean).map(S.pageIn); (await import('./share.js')).shareSheet(n, ps, Math.min(n.last || 0, ps.length - 1)); } },
     '-', { icon: 'trash', label: 'Bỏ vào thùng rác', danger: true, fn: async () => { n.del = Date.now(); await S.put('nb', n); paintLib(); toast('Đã bỏ “' + n.title + '” vào thùng rác', 'Hoàn tác', async () => { delete n.del; await S.put('nb', n); paintLib(); }); } }
   ]);
 }
@@ -486,7 +486,9 @@ async function route() {
   if (m) {
     if (ED.isOpen() && ED.currentNb() && ED.currentNb().id === m[1]) return;
     ED.closeEditor(); app.innerHTML = '';
-    const nb = NBS.find(n => n.id === m[1]); document.title = (nb ? nb.title + ' · ' : '') + 'Sổ Mây';
+    const nb = (await S.get('nb', m[1])) || NBS.find(n => n.id === m[1]); document.title = (nb ? nb.title + ' · ' : '') + 'Sổ Mây';
+    // sổ đã khoá: hỏi mã trước khi mở
+    if (nb && nb.lock && !(await (await import('./tools3.js')).unlockNb(nb))) { location.hash = ''; if (!$('#lib')) await showLib(); return; }
     await ED.openEditor(m[1], app, () => { history.length > 1 && /so=/.test(location.hash) ? (location.hash = '') : (location.hash = ''); }, m[2] != null ? +m[2] : null);
   } else { if (ED.isOpen() || !$('#lib')) { await showLib(); } }
 }

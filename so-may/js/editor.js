@@ -1,7 +1,7 @@
 /* Sổ Mây · trình viết: khung nhìn, bút, tẩy, lasso, chữ, sticker, băng dính, ghi âm, trang */
 import { $, $$, h, esc, ic, uid, clamp, isPhone, toast, sheet, menu, closeMenu, ask, confirmBox, pickFile, busy, TOOL_SVG } from './ui.js';
 import * as S from './store.js';
-import { pathOf, forget, drawStroke, recognize, strokeHit, eraseSplit, pointInPoly, PENS } from './ink.js';
+import { pathOf, forget, drawStroke, recognize, strokeHit, eraseSplit, pointInPoly, PENS, bboxP } from './ink.js';
 import { drawPage, drawItem, bbox, setOnReady, setLinkResolver, renderPageCanvas, renderPdfPage, AU_W, AU_H, textLines, TFONT, tfont, imageOf, FONTS } from './render.js';
 import { tplById, nextDate, PAPERS } from './tpl.js';
 import { ST, ST_KEYS, labelW, labelH, drawLabel, want, fontFor, DOODLES, doodleUrl, doodleSize, CUT_KEYS } from './deco.js';
@@ -40,7 +40,7 @@ export function inkBusy() { return !!(E && writingNow()); }
 /** các trang đang mở trong bộ nhớ (để khỏi đọc lại cả sổ từ IndexedDB) */
 window.BM_INK = inkBusy; // shared/sync.js hỏi trước mỗi lượt đồng bộ
 /** cho js/tools2.js (đánh dấu trang, phát lại, hỏi AI) */
-const API = { get E() { return E; }, draw, drawNow: () => drawNow(), curPage, scrollToPage: i => scrollToPage(i, true), markDirty: p => markDirty(p), insertText: v => insertText(v), pageTf: (c, i) => pageTf(c, i), clearLive: () => clearLive(), sel: () => E && E.sel ? selContext() : null, renderPageCanvas: (p, sc) => renderPageCanvas(p, sc, true) };
+const API = { get E() { return E; }, draw, drawNow: () => drawNow(), curPage, scrollToPage: i => scrollToPage(i, true), markDirty: p => markDirty(p), insertText: v => insertText(v), pageTf: (c, i) => pageTf(c, i), clearLive: () => clearLive(), sel: () => E && E.sel ? selContext() : null, renderPageCanvas: (p, sc) => renderPageCanvas(p, sc, true), addItems: items => { const k = curPage(); commitAdd(k, items); draw(); return k; }, viewCenter: k => viewCenter(k), save: () => flush() };
 export function openPages(nbId) { return E && E.nb.id === nbId ? E.pages : null; }
 
 /* ===================================================================== */
@@ -59,6 +59,7 @@ export async function openEditor(nbId, root, onBack, goPage) {
     undo: [], redo: [], dirty: new Set(), sel: null, clip: null, act: null, nav: null, ptrs: new Map(), lay: [], maxW: 595, totalH: 0,
     penOnly: dev('poMig', 0) ? dev('penOnly', 'auto') : (setDev('poMig', 1), setDev('penOnly', 'auto'), 'auto'), /* 1 lần: bỏ chế độ 'ngón tay cũng vẽ' lỡ bật trong menu ⋯ */ hand: dev('hand', false), penSeen: dev('penSeen', false), tap2: dev('tap2', true), playing: null, audio: null
   };
+  E.spread = dev('spread', false);
   if (!TOOLS.some(t => t[0] === E.tool)) E.tool = 'pen';
   E.lastInk = ['pen', 'hl', 'shape'].includes(E.tool) ? E.tool : 'pen';
   mount();
@@ -109,7 +110,7 @@ function mount() {
       <div class="r"><button class="ib" data-a="undo" title="Hoàn tác" aria-label="Hoàn tác">${ic('undo')}</button><button class="ib" data-a="redo" title="Làm lại" aria-label="Làm lại">${ic('redo')}</button><button class="ib" data-a="add" title="Thêm trang" aria-label="Thêm trang">${ic('plus')}</button><button class="ib" data-a="more" title="Thêm" aria-label="Thêm">${ic('more')}</button></div>
     </div>
     <div class="opts"></div>
-    <div class="lrail" role="toolbar" aria-label="Công cụ"><button class="lr" data-a="calc" title="Máy tính" aria-label="Máy tính"><img src="img/tool/calc.webp" alt=""><small>Máy tính</small></button><button class="lr" data-a="ruler" title="Thước kẻ" aria-label="Thước kẻ"><img src="img/tool/ruler.webp" alt=""><small>Thước</small></button><button class="lr" data-a="read" title="Đọc sách" aria-label="Đọc sách"><img src="img/tool/read.webp" alt=""><small>Đọc sách</small></button><button class="lr" data-a="bookmark" title="Đánh dấu trang" aria-label="Đánh dấu trang"><img src="img/tool/bookmark.webp" alt=""><small>Đánh dấu</small></button><button class="lr" data-a="replay" title="Phát lại nét viết" aria-label="Phát lại nét viết"><img src="img/tool/replay.webp" alt=""><small>Phát lại</small></button><button class="lr" data-a="ai" title="Hỏi AI" aria-label="Hỏi AI"><img src="img/tool/ai.webp" alt=""><small>Hỏi AI</small></button></div>
+    <div class="lrail" role="toolbar" aria-label="Công cụ"><button class="lr" data-a="calc" title="Máy tính" aria-label="Máy tính"><img src="img/tool/calc.webp" alt=""><small>Máy tính</small></button><button class="lr" data-a="ruler" title="Thước kẻ" aria-label="Thước kẻ"><img src="img/tool/ruler.webp" alt=""><small>Thước</small></button><button class="lr" data-a="read" title="Đọc sách" aria-label="Đọc sách"><img src="img/tool/read.webp" alt=""><small>Đọc sách</small></button><button class="lr" data-a="bookmark" title="Đánh dấu trang" aria-label="Đánh dấu trang"><img src="img/tool/bookmark.webp" alt=""><small>Đánh dấu</small></button><button class="lr" data-a="replay" title="Phát lại nét viết" aria-label="Phát lại nét viết"><img src="img/tool/replay.webp" alt=""><small>Phát lại</small></button><button class="lr" data-a="ai" title="Hỏi AI" aria-label="Hỏi AI"><img src="img/tool/ai.webp" alt=""><small>Hỏi AI</small></button><button class="lr" data-a="table" title="Chèn bảng kẻ" aria-label="Chèn bảng kẻ"><img src="img/tool/table.webp" alt=""><small>Bảng</small></button><button class="lr" data-a="fill" title="Tô kín hình" aria-label="Tô kín hình"><img src="img/tool/fill.webp" alt=""><small>Tô màu</small></button><button class="lr" data-a="mindmap" title="Sơ đồ tư duy" aria-label="Sơ đồ tư duy"><img src="img/tool/mindmap.webp" alt=""><small>Sơ đồ</small></button><button class="lr" data-a="spread" title="Xem 2 trang" aria-label="Xem 2 trang"><img src="img/tool/spread.webp" alt=""><small>2 trang</small></button><button class="lr" data-a="present" title="Trình chiếu" aria-label="Trình chiếu"><img src="img/tool/present.webp" alt=""><small>Trình chiếu</small></button><button class="lr" data-a="lock" title="Khoá sổ" aria-label="Khoá sổ"><img src="img/tool/lock.webp" alt=""><small>Khoá sổ</small></button></div>
     <button class="qsw" data-a="qsw" title="Đổi nhanh Bút ⇄ Tẩy" aria-label="Đổi nhanh Bút và Tẩy"></button>
     <div class="pgno fade"></div>
     <div class="dim"></div>
@@ -137,6 +138,8 @@ function mount() {
   paintTools(); paintOpts(); paintUndo();
   refreshTocs();
   resize();
+  if (E.spread) { const sb = $(".lr[data-a=\"spread\"]", E.el); if (sb) sb.classList.add("on"); }
+  if (E.nb.lock) { const lb = $(".lr[data-a=\"lock\"]", E.el); if (lb) lb.classList.add("on"); }
 }
 function onBarClick(e) {
   const b = e.target.closest('[data-a],[data-x]'); if (!b || !E) return;
@@ -144,6 +147,9 @@ function onBarClick(e) {
   if (a === 'calc') { openCalcTool(); return; }
   if (a === 'ruler') { toggleRuler(); return; }
   if (a === 'read') { openReadMode(); return; }
+  if (a === 'spread') { toggleSpread(); return; }
+  if (a === 'fill') { setFill(!E.fillMode); return; }
+  if (a === 'table' || a === 'mindmap' || a === 'present' || a === 'lock') { lazy('tools3').then(m => m[a](API, b)).catch(() => {}); return; }
   if (a === 'bookmark' || a === 'replay' || a === 'ai') { lazy('tools2').then(m => m[a](API, b)).catch(() => {}); return; }
   if (a === 'qsw') { if (!E.qswMoved) quickSwap(); E.qswMoved = false; }
   else if (a === 'back') { E.onBack(); }
@@ -161,6 +167,7 @@ function onBarClick(e) {
   else if (a === 'hand') { setHand(!E.hand); toast(E.hand ? '✋ Đang cuộn: chạm bút để viết lại' : '✏️ Đã bật bút'); }
 }
 function setTool(t, user) {
+  if (E.fillMode) setFill(false);
   // chạm lại công cụ đang dùng = mở bảng chỉnh (kiểu GoodNotes)
   if (E.tool === t && user && !E.hand) { if (t === 'pen' || t === 'hl' || t === 'shape') penPanel($('.tl[data-t="' + t + '"]', E.el)); return; }
   if (E.hand) setHand(false);
@@ -321,8 +328,49 @@ function widthPicker(anchor, c) {
 /* ===================================================================== */
 function layout() {
   let y = 0, mw = 0;
-  E.lay = E.pages.map(p => { const r = { x: -p.w / 2, y }; y += p.h + GAP; mw = Math.max(mw, p.w); return r; });
+  if (spreadOn()) { // 2 trang cạnh nhau: trang lẻ bên trái, trang chẵn bên phải
+    E.lay = [];
+    for (let i = 0; i < E.pages.length; i += 2) {
+      const a = E.pages[i], b = E.pages[i + 1];
+      E.lay[i] = { x: -GAP / 2 - a.w, y }; if (b) E.lay[i + 1] = { x: GAP / 2, y };
+      mw = Math.max(mw, 2 * Math.max(a.w, b ? b.w : 0) + GAP); y += Math.max(a.h, b ? b.h : 0) + GAP;
+    }
+  } else E.lay = E.pages.map(p => { const r = { x: -p.w / 2, y }; y += p.h + GAP; mw = Math.max(mw, p.w); return r; });
   E.maxW = mw || 595; E.totalH = y + ADD_H;
+}
+/* ---------- tô kín hình: chạm vào trong 1 hình khép kín để tô màu bút đang chọn ---------- */
+function setFill(on) {
+  E.fillMode = !!on; const b = $('.lr[data-a="fill"]', E.el); if (b) b.classList.toggle('on', E.fillMode);
+  if (on) toast('🎨 Chạm vào trong hình khép kín để tô màu · chạm lại nút để thôi');
+}
+function closedLoop(it) {
+  if (it.t !== 's' || it.k === 'hl' || !it.P || it.P.length < 12) return false;
+  const P = it.P, n = P.length, [x1, y1, x2, y2] = bboxP(P), sz = Math.max(x2 - x1, y2 - y1);
+  return sz >= 10 && Math.hypot(P[0] - P[n - 3], P[1] - P[n - 2]) < Math.max(14, sz * 0.25);
+}
+function inLoop(P, x, y) { let c = false; for (let i = 0, j = P.length - 3; i < P.length; j = i, i += 3) { const xi = P[i], yi = P[i + 1], xj = P[j], yj = P[j + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+function fillDown(e, x, y) {
+  const x0 = x, y0 = y;
+  E.act = { pid: e.pointerId, type: e.pointerType, t0: performance.now(),
+    move(ev) { const [mx, my] = pos(ev); if (e.pointerType !== 'pen' && Math.hypot(mx - x0, my - y0) > 10) { E.act = null; startNav(); } },
+    up() {
+      const [wx, wy] = toWorld(x0, y0), i = pageAt(wx, wy); if (i < 0) return;
+      const [lx, ly] = local(i, wx, wy), p = E.pages[i];
+      // hình nhỏ nhất chứa điểm chạm (hình lồng trong hình thì tô hình trong)
+      let best = null, ba = 1e12;
+      p.items.forEach(it => { if (!closedLoop(it) || !inLoop(it.P, lx, ly)) return; const [a, b, c, d] = bboxP(it.P), ar = (c - a) * (d - b); if (ar < ba) { ba = ar; best = it; } });
+      if (!best) { toast('Chạm vào bên trong một hình khép kín nha'); return; }
+      const pc = E.T.pen, col = pc.cols[pc.ci], n = Object.assign({}, best); Object.defineProperty(n, '_z', { value: best._z, writable: true });
+      if (n.fl === col) delete n.fl; else n.fl = col;
+      replaceItems(i, [best], [n], true);
+    } };
+}
+function spreadOn() { return !!(E.spread && !isPhone()); }
+function toggleSpread() {
+  if (isPhone()) { toast('Màn hình điện thoại nhỏ quá, xem 2 trang trên iPad nha'); return; }
+  const i = curPage(); E.spread = !E.spread; setDev('spread', E.spread); layout(); fit(); scrollToPage(i);
+  const b = $('.lr[data-a="spread"]', E.el); if (b) b.classList.toggle('on', E.spread);
+  toast(E.spread ? '📖 Xem 2 trang cạnh nhau' : 'Xem từng trang');
 }
 function topOff() { const b = $('.bar', E.el); return (b ? b.offsetHeight : 60) + 14; }
 function fitZ() { const vw = E.vw, pad = isPhone() ? 40 : 52; /* chừa chỗ cho cột công cụ sát mép trái */ return clamp(Math.min(vw - pad * 2, 880) / E.maxW, 0.15, 3); }
@@ -356,7 +404,10 @@ function goPageId(id) {
 export function curPage() {
   if (!E || !E.lay.length) return 0;
   const wy = (E.vh * 0.42 - E.oy) / E.z;
-  for (let i = 0; i < E.lay.length; i++) if (wy < E.lay[i].y + E.pages[i].h + GAP / 2) return i;
+  for (let i = 0; i < E.lay.length; i++) if (wy < E.lay[i].y + E.pages[i].h + GAP / 2) {
+    if (spreadOn() && i % 2 === 0 && E.pages[i + 1]) { const wx = (E.vw / 2 - E.ox) / E.z; if (wx > 0) return i + 1; }
+    return i;
+  }
   return E.lay.length - 1;
 }
 function toWorld(cx, cy) { return [(cx - E.ox) / E.z, (cy - E.oy) / E.z]; }
@@ -472,6 +523,7 @@ function onDown(e) {
   E.ptrs.set(e.pointerId, rec);
   if (e.pointerType === 'touch' && palmNow()) { rec.ig = 1; return; }
   if (e.pointerType !== 'pen' && E.ruler && !E.act && (rulerHit(x, y) || E.rg)) { rec.ru = 1; rulerDown(); return; } // tay giữ / xoay thước // tay đặt lên màn khi đang viết (iPad báo cỡ vết chạm của ngón tay cũng to, không dùng cỡ để lọc)
+  if (E.fillMode && (e.pointerType === 'pen' || E.ptrs.size === 1)) { fillDown(e, x, y); return; }
   if (E.hand) { stopInertia(); startNav(); return; } // bút đang tắt → chỉ cuộn
   stopInertia();
   if (e.pointerType === 'pen') { E.penAt = performance.now(); palmOff(); }
