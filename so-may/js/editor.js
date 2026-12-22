@@ -1184,16 +1184,28 @@ function editText(i, it, isNew) {
     Object.assign(ta.style, { left: lf + 'px', top: (E.oy + (L.y + it.y) * z) + 'px', width: Math.max(60, Math.min(it.w * z + 4, E.vw - Math.max(0, lf) - 6)) + 'px', maxWidth: (E.vw - 6) + 'px', fontSize: (it.s * z) + 'px', color: it.c, fontWeight: it.b ? 700 : 500, fontFamily: tfont(it) });
     ta.style.height = 'auto'; ta.style.height = Math.max(it.s * z * 1.4, ta.scrollHeight) + 'px';
   };
-  E.editing.place = place;
-  ta.oninput = place; place(); draw();
+  // nút ✥ để cầm khung chữ dời đi ngay lúc đang gõ
+  const gp = h('<div class="txgrip" title="Kéo để dời khung chữ">✥</div>');
+  E.el.appendChild(gp); E.editing.gp = gp;
+  const place0 = place;
+  const place2 = () => { place0(); const r = ta.getBoundingClientRect(), er = E.el.getBoundingClientRect(); gp.style.left = Math.max(2, r.left - er.left - 30) + 'px'; gp.style.top = Math.max(2, r.top - er.top - 30) + 'px'; };
+  gp.addEventListener('pointerdown', ev => {
+    ev.preventDefault(); ev.stopPropagation(); try { gp.setPointerCapture(ev.pointerId); } catch (x) { }
+    const x0 = ev.clientX, y0 = ev.clientY, cx = cu.x, cy = cu.y; gp.classList.add('on');
+    const mv = e2 => { if (e2.pointerId !== ev.pointerId) return; e2.preventDefault(); cu.x = cx + (e2.clientX - x0) / E.z; cu.y = cy + (e2.clientY - y0) / E.z; place2(); };
+    const up = e2 => { if (e2.pointerId !== ev.pointerId) return; gp.removeEventListener('pointermove', mv); gp.removeEventListener('pointerup', up); gp.removeEventListener('pointercancel', up); gp.classList.remove('on'); fo(); };
+    gp.addEventListener('pointermove', mv); gp.addEventListener('pointerup', up); gp.addEventListener('pointercancel', up);
+  });
+  E.editing.place = place2;
+  ta.oninput = place2; place2(); draw();
   const fo = () => { try { ta.focus({ preventScroll: true }); } catch (x) { ta.focus(); } E.el.scrollLeft = 0; E.el.scrollTop = 0; };
   fo(); setTimeout(() => { if (E && E.editing && E.editing.ta === ta && document.activeElement !== ta) fo(); }, 30); // focus ngay trong lúc chạm để iPad bật bàn phím
 }
 function finishText() {
   if (!E || !E.editing) return;
-  const { pi, it, cu, isNew, ta } = E.editing; E.editing = null;
-  const v = ta.value.replace(/\s+$/, ''); ta.remove();
-  const sty = ['ff', 's', 'b', 'c'].some(k => (cu[k] || '') !== (it[k] || ''));
+  const { pi, it, cu, isNew, ta, gp: E_gp } = E.editing; E.editing = null;
+  const v = ta.value.replace(/\s+$/, ''); ta.remove(); if (E_gp) E_gp.remove();
+  const sty = ['ff', 's', 'b', 'c', 'x', 'y'].some(k => (cu[k] || '') !== (it[k] || ''));
   if (isNew) { if (v) commitAdd(pi, [Object.assign({}, cu, { v })]); }
   else if (v !== it.v || sty) { if (v) replaceItems(pi, [it], [Object.assign({}, cu, { v })], true); else replaceItems(pi, [it], [], true); }
   draw();
