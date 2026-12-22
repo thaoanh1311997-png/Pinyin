@@ -472,6 +472,7 @@ function onDown(e) {
   E.ptrs.set(e.pointerId, rec);
   if (e.pointerType === 'touch' && palmNow()) { rec.ig = 1; return; }
   if (e.pointerType !== 'pen' && E.ruler && !E.act && (rulerHit(x, y) || E.rg)) { rec.ru = 1; rulerDown(); return; } // tay giữ / xoay thước // tay đặt lên màn khi đang viết (iPad báo cỡ vết chạm của ngón tay cũng to, không dùng cỡ để lọc)
+  if (grabAt(e, x, y)) return; // kéo khung chữ / vùng đang chọn
   if (E.hand) { stopInertia(); startNav(); return; } // bút đang tắt → chỉ cuộn
   stopInertia();
   if (e.pointerType === 'pen') { E.penAt = performance.now(); palmOff(); }
@@ -608,6 +609,29 @@ function inertia(vx, vy) {
   if (Math.abs(vx) + Math.abs(vy) > 0.15) inT = requestAnimationFrame(step);
 }
 function stopInertia() { if (inT) cancelAnimationFrame(inT); inT = 0; }
+/** kéo dời: vùng đang chọn (mọi công cụ), hoặc khung chữ gõ khi đang dùng Gõ chữ; chạm không kéo = sửa chữ */
+function textItemAt(i, lx, ly) { const its = E.pages[i].items; for (let k = its.length - 1; k >= 0; k--) { const it = its[k]; if (it.t !== 'x' || it.g) continue; const b = inkBox(it); if (lx >= b[0] - 4 && lx <= b[2] + 4 && ly >= b[1] - 4 && ly <= b[3] + 4) return it; } return null; }
+function grabAt(e, x, y) {
+  if (E.ptrs.size !== 1 || E.editing) return false;
+  if (E.sel && E.tool !== 'lasso') {
+    const hd = E.hdl; E.hdl = null;
+    if (hd || insideSel(x, y)) { selDrag(e, x, y, hd); afterGrab(null); return true; }
+    clearSel();
+  }
+  if (E.tool !== 'text' || E.hand) return false;
+  const [wx, wy] = toWorld(x, y), i = pageAt(wx, wy); if (i < 0) return false;
+  const [lx, ly] = local(i, wx, wy), it = textItemAt(i, lx, ly); if (!it) return false;
+  E.sel = { pi: i, ids: new Set([it.id]) }; selDrag(e, x, y); afterGrab([i, it]);
+  return true;
+}
+function afterGrab(tx) {
+  const a = E.act, up0 = a.up;
+  a.up = ev => {
+    const m = E.sel && E.sel.moving, moved = m && (Math.abs(m.dx) + Math.abs(m.dy) >= 0.3 || Math.abs(m.k - 1) >= 0.005);
+    up0(ev);
+    if (tx) { clearSel(); if (!moved) editText(tx[0], tx[1], false); }
+  };
+}
 function tapAt(x, y) {
   const [wx, wy] = toWorld(x, y);
   if (E.addRect && x >= E.addRect[0] && x <= E.addRect[0] + E.addRect[2] && y >= E.addRect[1] && y <= E.addRect[1] + E.addRect[3]) { addChooser(E.pages.length - 1, true); return true; }
@@ -1968,4 +1992,4 @@ function openCalcTool() { return lazy('calc').then(m => m.openCalc({ insert: ins
 /** ghi 1 khung chữ vào giữa chỗ đang xem (né chữ đã có) */
 function insertText(v) { { const k = curPage(), pp = E.pages[k], [cx, cy] = viewCenter(k), w = Math.min(360, pp.w - 40); const x = clamp(cx - w / 2, 20, pp.w - w - 20), hh = 13 * 1.45 * (v.split('\n').length + 0.6); let y = clamp(cy - 40, 20, pp.h - 60);
       for (let n = 0; n < 40; n++) { const hit = pp.items.find(it => it.t === 'x' && !it.g && (() => { const bx = bbox(it); return bx && bx[0] < x + w && bx[2] > x && bx[1] < y + hh && bx[3] > y; })()); if (!hit) break; y = bbox(hit)[3] + 10; }
-      commitAdd(k, [{ id: uid(), t: 'x', x, y: Math.min(y, pp.h - 40), w, s: 13, c: '#1F2A44', v }]); draw(); } }
+      const it = { id: uid(), t: 'x', x, y: Math.min(y, pp.h - 40), w, s: 13, c: '#1F2A44', v }; commitAdd(k, [it]); setSel(k, [it.id]); toast('Kéo khung để dời chỗ khác'); } }
