@@ -798,3 +798,63 @@ input, select, textarea { font: inherit; color: inherit; }
 .lrail .lr.on { background: rgba(108,140,255,.18); box-shadow: inset 0 0 0 2px #6C8CFF; }
 .lrail .lr:active { transform: scale(.92); }
 @media (max-width: 600px) { .lrail { padding: 4px 3px; } .lrail .lr { width: 32px; height: 34px; } .lrail .lr img { width: 24px; height: 24px; } }
+
+/* ===== Đợt 2: đánh dấu trang · đồng hồ · phát lại · hỏi AI ===== */
+.lrail .lr { position: relative; }
+.lrail .lrb { position: absolute; right: -3px; bottom: -2px; min-width: 18px; padding: 1px 4px; border-radius: 8px; background: #FF6B81; color: #fff; font: 900 9.5px/1.3 var(--font); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.pop .bm-h { padding: 6px 12px 2px; font-size: 12px; font-weight: 800; color: var(--muted); }
+
+.pomo { position: absolute; z-index: 45; top: 74px; right: 14px; width: 248px; padding: 12px 14px 14px; border-radius: 22px; background: var(--card); box-shadow: 0 12px 34px rgba(30,40,80,.22); text-align: center; --pc: #FF6B81; }
+.pomo.brk { --pc: #2FB98C; }
+.pm-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.pm-hd b { font-size: 15px; }
+.pm-x, .ai-x { width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--soft); color: var(--muted); font-weight: 900; cursor: pointer; }
+.pm-modes { display: flex; gap: 5px; justify-content: center; margin-bottom: 8px; }
+.pm-modes button { flex: 1; padding: 6px 0; border: 0; border-radius: 10px; background: var(--soft); color: var(--ink); font: 800 12.5px var(--font); cursor: pointer; }
+.pm-modes button.on { background: var(--pc); color: #fff; }
+.pm-ring { position: relative; width: 150px; height: 150px; margin: 4px auto 10px; }
+.pm-ring svg { width: 100%; height: 100%; }
+.pm-ring circle { fill: none; stroke-width: 10; }
+.pm-bg { stroke: var(--soft); }
+.pm-arc { stroke: var(--pc); stroke-linecap: round; transition: stroke-dashoffset .9s linear; }
+.pm-in { position: absolute; inset: 0; display: grid; place-content: center; }
+.pm-t { font: 900 34px/1 var(--font); font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+.pm-m { margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.pm-btn { display: flex; gap: 8px; }
+.pm-btn button { height: 42px; border: 0; border-radius: 14px; font: 900 15px var(--font); cursor: pointer; background: var(--soft); color: var(--ink); width: 48px; }
+.pm-btn .pri { flex: 1; background: var(--pc); color: #fff; }
+.pm-n { margin-top: 9px; font-size: 12.5px; font-weight: 800; color: var(--muted); }
+
+.rpbar { position: absolute; z-index: 45; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 999px; background: var(--card); box-shadow: 0 10px 30px rgba(30,40,80,.22); width: min(460px, calc(100vw - 80px)); }
+.rpbar button { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--soft); color: var(--ink); font: 900 15px var(--font); cursor: pointer; }
+.rpbar button[data-r="pp"] { background: #6C8CFF; color: #fff; }
+.rpbar input { flex: 1; min-width: 0; accent-color: #6C8CFF; }
+
+.aip { position: absolute; z-index: 46; top: 70px; right: 12px; bottom: 16px; width: min(380px, 44vw); display: flex; flex-direction: column; border-radius: 22px; background: var(--card); box-shadow: 0 14px 40px rgba(30,40,80,.24); overflow: hidden; }
+.aip.ph { left: 4px; right: 4px; top: auto; bottom: calc(4px + env(safe-area-inset-bottom)); width: auto; height: min(560px, 74vh); }
+.ai-hd { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.ai-hd img { width: 28px; height: 28px; }
+.ai-hd b { font-size: 15.5px; }
+.ai-sc { flex: 1; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.ai-log { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; -webkit-overflow-scrolling: touch; }
+.ai-hi { margin: auto 0; padding: 14px; border-radius: 16px; background: var(--soft); font-size: 14px; line-height: 1.5; color: var(--muted); text-align: center; }
+.ai-b { max-width: 88%; padding: 9px 12px; border-radius: 16px; font-size: 14.5px; line-height: 1.5; word-wrap: break-word; }
+.ai-b.me { align-self: flex-end; background: #6C8CFF; color: #fff; border-bottom-right-radius: 5px; }
+.ai-b.bot { align-self: flex-start; background: var(--soft); border-bottom-left-radius: 5px; }
+.ai-b.err { color: #E0405E; }
+.ai-b.wait { display: flex; gap: 5px; padding: 13px 14px; }
+.ai-b.wait i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: aiDot 1s infinite ease-in-out; }
+.ai-b.wait i:nth-child(2) { animation-delay: .15s; } .ai-b.wait i:nth-child(3) { animation-delay: .3s; }
+@keyframes aiDot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+.ai-act { margin-top: 6px; }
+.ai-act button, .ai-key button { border: 0; border-radius: 10px; padding: 6px 10px; background: var(--card); color: var(--ink); font: 800 12.5px var(--font); cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.ai-key { display: flex; gap: 6px; margin-top: 8px; }
+.ai-key input { flex: 1; min-width: 0; height: 34px; border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; background: var(--card); color: var(--ink); }
+.ai-key .pri, .ai-in .pri { background: #6C8CFF; color: #fff; }
+.ai-q { display: flex; gap: 6px; padding: 8px 10px 0; overflow-x: auto; scrollbar-width: none; }
+.ai-q::-webkit-scrollbar { display: none; }
+.ai-q button { flex: none; border: 0; border-radius: 999px; padding: 7px 11px; background: var(--soft); color: var(--ink); font: 800 13px var(--font); cursor: pointer; }
+.ai-in { display: flex; gap: 8px; padding: 8px 10px 10px; align-items: flex-end; }
+.ai-in textarea { flex: 1; min-height: 40px; max-height: 110px; resize: none; border: 1px solid var(--line); border-radius: 14px; padding: 9px 12px; font: 600 15px var(--font); background: var(--bg2); color: var(--ink); outline: none; }
+.ai-in button { width: 42px; height: 42px; border: 0; border-radius: 50%; font-size: 17px; cursor: pointer; }
+@media (max-width: 600px) { .pomo { top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); right: 50%; transform: translateX(50%); } }
