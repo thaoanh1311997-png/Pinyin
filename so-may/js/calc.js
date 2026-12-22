@@ -1,239 +1,529 @@
-/* Sổ Mây · máy tính cầm tay nổi: Cơ bản · Khoa học · Giải toán (chỉ cách làm từng bước) */
+/* Sổ Mây · máy tính nổi kiểu CollaNote: Viết tay · Khoa học · Giả lập (máy tính bỏ túi) */
 import { $, $$, h, esc, clamp, toast, isPhone } from './ui.js';
-import { calc, fmtNum, solve, approx, MathErr, Q } from './math.js';
+import { calc, fmtNum, solve, MathErr, Q } from './math.js';
+import { MField } from './mfield.js';
 
 const dev = (k, d) => { try { const v = localStorage.getItem('sm.dev.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
 const setDev = (k, v) => { try { localStorage.setItem('sm.dev.' + k, JSON.stringify(v)); } catch (e) {} };
+const isQ = v => v instanceof Q;
+const num = v => isQ(v) ? v.v : +v;
 
-const BASIC = [
-  ['C', 'clr', 'fn'], ['⌫', 'del', 'fn'], ['%', '%', 'op'], ['÷', ':', 'op'],
-  ['7', '7'], ['8', '8'], ['9', '9'], ['×', '×', 'op'],
-  ['4', '4'], ['5', '5'], ['6', '6'], ['−', '-', 'op'],
-  ['1', '1'], ['2', '2'], ['3', '3'], ['+', '+', 'op'],
-  ['±', 'neg', 'fn'], ['0', '0'], [',', '.'], ['=', 'eq', 'eq']
-];
-const SCI = [
-  ['sin', 'sin('], ['cos', 'cos('], ['tan', 'tan('], ['π', 'π'], ['e', 'e'],
-  ['ln', 'ln('], ['log', 'log('], ['√', '√('], ['x²', '^2'], ['xʸ', '^'],
-  ['(', '('], [')', ')'], ['n!', '!'], ['1/x', 'inv'], ['Ans', 'Ans']
-];
-const EX = ['(3 + 5) × 2 − 12 : 4', '1/2 + 2/3', '2x + 5 = 17', 'x² − 5x + 6 = 0', '2x + y = 7; x − y = 2'];
-const SKEYS = [['x', 'x'], ['y', 'y'], ['²', '²'], ['√', '√('], ['(', '('], [')', ')'], ['=', ' = '], [';', '; '], ['×', ' × '], [':', ' : '], ['/', '/']];
-
-let C = null; // panel đang mở
+let C = null;
+export const calcOpen = () => !!C;
+export function _calc() { return C; } // kiểm thử
 
 export function openCalc(opt = {}) {
-  if (C) { C.el.classList.add('pulse'); setTimeout(() => C && C.el.classList.remove('pulse'), 400); if (opt.tab) tab(opt.tab); return C; }
+  if (C) { if (opt.tab) tab(opt.tab); return C; }
   const el = h(`<div class="calc" role="dialog" aria-label="Máy tính">
-    <div class="cc-head"><span class="cc-grip" aria-hidden="true"></span>
-      <div class="cc-tabs"><button data-t="basic">🧮 Cơ bản</button><button data-t="sci">🔬 Khoa học</button><button data-t="solve">✏️ Giải toán</button></div>
-      <button class="cc-x" aria-label="Đóng">✕</button></div>
-    <div class="cc-pane" data-p="calc">
-      <div class="cc-disp"><div class="cc-top"><button class="cc-deg" hidden>DEG</button><div class="cc-ex"></div></div><div class="cc-res">0</div></div>
-      <div class="cc-acts"><button data-a="put">✍️ Ghi lên trang</button><button data-a="copy">📋 Chép</button></div>
-      <div class="cc-sci"></div><div class="cc-keys"></div>
+    <div class="cc-head"><div class="cc-tabs"><button data-t="hw">Viết tay</button><button data-t="sci">Khoa học</button><button data-t="emu">Giả lập</button></div><button class="cc-x" aria-label="Đóng">✕</button></div>
+    <div class="cc-body">
+      <section class="cc-pane" data-p="hw"></section>
+      <section class="cc-pane" data-p="sci"></section>
+      <section class="cc-pane" data-p="emu"></section>
     </div>
-    <div class="cc-pane" data-p="solve" hidden>
-      <div class="cs-box"><textarea class="cs-in" rows="2" placeholder="Nhập phép tính hoặc phương trình…" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
-        <div class="cs-keys">${SKEYS.map(([l, v]) => `<button data-k="${esc(v)}">${esc(l)}</button>`).join('')}<button data-k="del" aria-label="Xoá">⌫</button></div>
-        <button class="cs-go">Giải và chỉ cách làm</button></div>
-      <div class="cs-out"><div class="cs-ex"><div class="cs-lbl">Thử ví dụ</div>${EX.map(x => `<button class="cs-eg">${esc(x)}</button>`).join('')}
-        <p class="cs-tip">Tính biểu thức, phân số · phương trình bậc 1, bậc 2 · hệ 2 ẩn (cách nhau bằng dấu <b>;</b>)</p></div></div>
-    </div></div>`);
+    <div class="cc-steps" hidden><div class="cst-head"><b>Cách làm</b><span class="cst-act"><button data-s="put">✍️ Ghi lên trang</button><button data-s="close" aria-label="Đóng">✕</button></span></div><div class="cst-body"></div></div>
+    <span class="cc-rs" aria-hidden="true"></span></div>`);
   document.body.appendChild(el);
-  const st = { ex: [], done: false, ans: null, deg: dev('calcDeg', true), last: null, solved: null };
-  C = { el, st, opt }; window.__smCalcClose = closeCalc;
-  // bàn phím
-  const keyBtn = ([l, v, k]) => `<button class="ck ${k || 'num'}" data-v="${esc(v)}">${esc(l)}</button>`;
-  $('.cc-keys', el).innerHTML = BASIC.map(keyBtn).join('');
-  $('.cc-sci', el).innerHTML = SCI.map(([l, v]) => `<button class="ck sf" data-v="${esc(v)}">${l === 'xʸ' ? 'x<sup>y</sup>' : l === 'x²' ? 'x<sup>2</sup>' : esc(l)}</button>`).join('');
+  C = { el, opt, deg: dev('calcDeg', true), dec: false }; window.__smCalcClose = closeCalc;
+  buildHw(); buildSci(); buildEmu();
   el.addEventListener('click', e => {
-    const k = e.target.closest('.ck'); if (k) { press(k.dataset.v); return; }
-    const t = e.target.closest('[data-t]'); if (t) { tab(t.dataset.t); return; }
-    const a = e.target.closest('[data-a]'); if (a) { act(a.dataset.a); return; }
-    if (e.target.closest('.cc-x')) { closeCalc(); return; }
-    if (e.target.closest('.cc-deg')) { st.deg = !st.deg; setDev('calcDeg', st.deg); paint(); return; }
-    const sk = e.target.closest('.cs-keys [data-k]'); if (sk) { sKey(sk.dataset.k); return; }
-    const eg = e.target.closest('.cs-eg'); if (eg) { $('.cs-in', el).value = eg.textContent; fitIn(); runSolve(); return; }
-    if (e.target.closest('.cs-go')) { runSolve(); return; }
-    const sa = e.target.closest('[data-s]'); if (sa) { sAct(sa.dataset.s); return; }
+    const t = e.target.closest('[data-t]'); if (t) return tab(t.dataset.t);
+    if (e.target.closest('.cc-x')) return closeCalc();
+    const s = e.target.closest('[data-s]'); if (s) { if (s.dataset.s === 'close') hideSteps(); else if (s.dataset.s === 'put') put(C.stepsText); }
   });
-  // giữ bàn phím ảo không bật khi bấm phím của máy tính
-  el.addEventListener('pointerdown', e => { if (e.target.closest('.ck, .cs-keys button, .cc-tabs button')) e.preventDefault(); e.stopPropagation(); });
+  el.addEventListener('pointerdown', e => { if (!e.target.closest('input, textarea, .cst-body, .cc-hist')) e.preventDefault(); e.stopPropagation(); });
   el.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
-  const inp = $('.cs-in', el);
-  inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); runSolve(); } e.stopPropagation(); });
-  inp.addEventListener('input', fitIn);
+  el.addEventListener('wheel', e => e.stopPropagation(), { passive: true });
   document.addEventListener('keydown', onKey, true);
-  drag();
-  tab(opt.tab || dev('calcTab', 'basic'));
-  paint();
+  moveResize();
+  tab(opt.tab || dev('calcTab', 'sci'));
   requestAnimationFrame(() => el.classList.add('on'));
   return C;
 }
 export function closeCalc() {
-  if (!C) return; const el = C.el; C = null; window.__smCalcClose = null; document.removeEventListener('keydown', onKey, true);
+  if (!C) return; const el = C.el; C = null; window.__smCalcClose = null;
+  document.removeEventListener('keydown', onKey, true);
   el.classList.remove('on'); setTimeout(() => el.remove(), 200);
 }
-export const calcOpen = () => !!C;
-
 function tab(t) {
-  const el = C.el; setDev('calcTab', t); C.tab = t;
-  $$('.cc-tabs button', el).forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  $('[data-p="calc"]', el).hidden = t === 'solve'; $('[data-p="solve"]', el).hidden = t !== 'solve';
-  $('.cc-sci', el).hidden = t !== 'sci'; $('.cc-deg', el).hidden = t !== 'sci';
-  el.classList.toggle('sci', t === 'sci'); el.classList.toggle('solve', t === 'solve');
-  place();
+  C.tab = t; setDev('calcTab', t);
+  $$('.cc-tabs button', C.el).forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  $$('.cc-pane', C.el).forEach(p => p.hidden = p.dataset.p !== t);
+  C.el.dataset.tab = t; hideSteps(); place();
+  if (t === 'hw') requestAnimationFrame(hwResize);
 }
 
-/* ---------- máy tính thường / khoa học ---------- */
-const isDigit = v => /^[0-9.]$/.test(v);
-function press(v) {
-  const st = C.st;
-  if (v === 'clr') { st.ex = []; st.done = false; st.err = null; return paint(); }
-  if (v === 'del') { if (st.done) { st.done = false; } else st.ex.pop(); st.err = null; return paint(); }
-  if (v === 'eq') {
-    if (!st.ex.length) return;
-    try { const r = calc(src(), opts()); st.ans = r; st.last = { ex: show(st.ex) + closers(), r }; st.done = true; st.err = null; }
-    catch (e) { st.err = e instanceof MathErr ? e.message : 'Phép tính chưa đúng'; }
-    return paint();
-  }
-  if (st.done) { // bấm tiếp sau dấu =
-    st.done = false;
-    if (isDigit(v) || /^(sin|cos|tan|ln|log|√)\(|^[πe(]$|^Ans$/.test(v)) st.ex = [];
-    else st.ex = ['Ans'];
-  }
-  st.err = null;
-  if (v === 'neg') {
-    let i = st.ex.length; while (i > 0 && isDigit(st.ex[i - 1])) i--;
-    if (i < st.ex.length) { if (st.ex[i - 1] === '(−') st.ex.splice(i - 1, 1); else st.ex.splice(i, 0, '(−'); }
-    else st.ex.push('(−');
-    return paint();
-  }
-  if (v === 'inv') { st.ex = st.ex.length ? ['1/(', ...st.ex, ')'] : ['1/(']; return paint(); }
-  if (v === '.') { let i = st.ex.length; while (i > 0 && /^[0-9]$/.test(st.ex[i - 1])) i--; if (st.ex[i - 1] === '.') return; if (i === st.ex.length) st.ex.push('0'); }
-  // hai phép tính liền nhau → thay phép trước
-  if (/^[+\-×:]$/.test(v) && /^[+\-×:]$/.test(st.ex[st.ex.length - 1] || '') ) st.ex.pop();
-  if (/^[+×:%]$/.test(v) && !st.ex.length) st.ex.push('0');
-  st.ex.push(v);
-  paint();
+/* ---------- kết quả + cách làm ---------- */
+const fmtR = (v, dec) => isQ(v) && !v.int && !dec ? (v.n < 0 ? '−' : '') + Math.abs(v.n) + '/' + v.d : fmtNum(isQ(v) ? v.v : v);
+const fracH = v => isQ(v) && !v.int ? (v.n < 0 ? '−' : '') + '<span class="fr"><span>' + Math.abs(v.n) + '</span><span>' + v.d + '</span></span>' : esc(fmtNum(isQ(v) ? v.v : v));
+function showSteps(q, r) {
+  const b = $('.cst-body', C.el);
+  b.innerHTML = `<div class="cs-kind">${esc(r.kind)}</div><ol class="cs-steps">${r.steps.map(s => `<li>${s.note ? `<div class="cs-note">${esc(s.note)}</div>` : ''}<div class="cs-m">${s.h}</div></li>`).join('')}</ol>
+    <div class="cs-ans"><span>Đáp số</span><b>${r.ans.h}</b></div>${r.check ? `<div class="cs-chk">${esc(r.check)}</div>` : ''}`;
+  C.stepsText = [q, ...r.steps.slice(1).map(x => '→ ' + (x.note ? x.note + ': ' : '') + x.s), 'Đáp số: ' + r.ans.s].join('\n');
+  $('.cc-steps', C.el).hidden = false; b.scrollTop = 0;
 }
-const opts = () => ({ deg: C.st.deg, ans: C.st.ans });
-const mathOf = t => ({ '×': '*', ':': '÷', '(−': '(-', 'Ans': 'ans', '1/(': '1/(' })[t] || t;
-function src() { return C.st.ex.map(mathOf).join('') + closers(); }
-function closers() { let n = 0; C.st.ex.forEach(t => { n += (t.match(/\(/g) || []).length - (t.match(/\)/g) || []).length; }); return ')'.repeat(Math.max(0, n)); }
-function show(ex) { return ex.map(t => ({ '.': ',', '-': '−', '(−': '(−', '^2': '²' })[t] || t).join('').replace(/\^(\d+)/g, (m, d) => [...d].map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('')).replace(/([+−×:])/g, ' $1 ').replace(/\(\s−\s/g, '(−').replace(/^\s−\s/, '−').replace(/\s+/g, ' ').trim(); }
-function paint() {
-  const st = C.st, el = C.el;
-  const exEl = $('.cc-ex', el), res = $('.cc-res', el);
-  $('.cc-deg', el).textContent = st.deg ? 'DEG' : 'RAD';
-  if (st.done && st.last) { exEl.innerHTML = esc(st.last.ex) + ' ='; res.textContent = fmtV(st.last.r); res.className = 'cc-res big'; }
-  else {
-    const cl = closers();
-    exEl.innerHTML = st.ex.length ? esc(show(st.ex)) + (cl ? '<span class="gh">' + cl + '</span>' : '') : '';
-    let pv = '';
-    if (st.err) { res.textContent = st.err; res.className = 'cc-res err'; }
-    else {
-      try { if (st.ex.length && !/^[0-9.]+$/.test(st.ex.join(''))) pv = fmtV(calc(src(), opts())); } catch (e) {}
-      if (!st.ex.length) { res.textContent = '0'; res.className = 'cc-res'; }
-      else if (pv) { res.textContent = pv; res.className = 'cc-res pv'; }
-      else { res.textContent = /^[0-9.]+$/.test(st.ex.join('')) ? fmtNum(+st.ex.join('') || 0) + (st.ex[st.ex.length - 1] === '.' ? ',' : '') : ' '; res.className = 'cc-res pv'; }
-    }
-    exEl.scrollLeft = exEl.scrollWidth;
-  }
-  const r = res.textContent.length; res.style.fontSize = r > 16 ? '22px' : r > 11 ? '28px' : '';
+function hideSteps() { const s = $('.cc-steps', C.el); if (s) s.hidden = true; }
+function aiSteps(q, text) {
+  const lines = text.split(/\n+/).map(s => s.trim()).filter(Boolean), ai = lines.findIndex(l => /^đáp số/i.test(l));
+  const b = $('.cst-body', C.el);
+  b.innerHTML = `<div class="cs-kind ai">🤖 AI giải · nên xem lại</div><ol class="cs-steps">${lines.filter((l, k) => k !== ai).map(l => `<li><div class="cs-m sm">${esc(l.replace(/^Bước \d+:\s*/i, ''))}</div></li>`).join('')}</ol>${ai >= 0 ? `<div class="cs-ans"><span>Đáp số</span><b>${esc(lines[ai].replace(/^đáp số:?\s*/i, ''))}</b></div>` : ''}`;
+  C.stepsText = q + '\n' + text; $('.cc-steps', C.el).hidden = false;
 }
-function fmtV(v) { if (v instanceof Q && !v.int) return fmtNum(v.v); return fmtNum(v); }
-function act(a) {
-  const st = C.st; if (!st.last && !st.ex.length) return;
-  let line;
-  if (st.done && st.last) line = st.last.ex + ' = ' + fmtV(st.last.r);
-  else { try { line = show(st.ex) + closers() + ' = ' + fmtV(calc(src(), opts())); } catch (e) { line = show(st.ex); } }
-  if (a === 'copy') copy(line);
-  if (a === 'put') put(line);
-}
-function onKey(e) {
-  if (!C || C.tab === 'solve' || e.target.closest && e.target.closest('input, textarea, [contenteditable]')) return;
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
-  const m = { Enter: 'eq', '=': 'eq', Backspace: 'del', Escape: 'clr', '*': '×', x: '×', '/': ':', ':': ':', ',': '.', '.': '.', '+': '+', '-': '-', '%': '%', '(': '(', ')': ')', '^': '^', '!': '!' }[e.key] || (/^[0-9]$/.test(e.key) ? e.key : null);
-  if (!m) return; e.preventDefault(); e.stopPropagation(); press(m);
-  const b = $$('.ck', C.el).find(x => x.dataset.v === m); if (b) { b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 120); }
-}
-
-/* ---------- giải toán ---------- */
-function fitIn() { const i = $('.cs-in', C.el); i.style.height = 'auto'; i.style.height = Math.min(120, i.scrollHeight + 2) + 'px'; }
-function sKey(k) {
-  const i = $('.cs-in', C.el);
-  if (k === 'del') { const a = i.selectionStart, b = i.selectionEnd; if (a !== b) i.setRangeText('', a, b, 'end'); else if (a > 0) i.setRangeText('', a - 1, a, 'end'); }
-  else { const a = i.selectionStart == null ? i.value.length : i.selectionStart; i.setRangeText(k, a, i.selectionEnd == null ? a : i.selectionEnd, 'end'); }
-  fitIn();
-}
-function runSolve() {
-  const i = $('.cs-in', C.el), out = $('.cs-out', C.el), q = i.value.trim();
-  if (!q) { i.focus(); return; }
-  i.blur();
-  let r;
-  try { r = solve(q, { deg: C.st.deg }); }
-  catch (e) {
-    const words = /[a-zA-ZÀ-ỹ]{3,}/.test(q.replace(/sin|cos|tan|log|ln|sqrt|pi/gi, ''));
-    const msg = words ? 'Đây là bài toán có lời: phần giải từng bước chỉ đọc được phép tính và phương trình' : e instanceof MathErr ? e.message : 'Chưa hiểu đề này';
-    out.innerHTML = `<div class="cs-err">😅 ${esc(msg)}</div>${words ? `<button class="cs-ai" data-s="ai">🤖 Nhờ AI giải bài toán có lời</button><p class="cs-tip">AI giải có thể sai, nhớ xem lại từng bước nha.</p>` : `<p class="cs-tip">Ví dụ cách nhập: <b>2x + 5 = 17</b>, <b>x² − 4 = 0</b>, <b>x + y = 10; x − y = 4</b></p>`}`;
-    C.st.solved = null; C.st.q = q; return;
-  }
-  C.st.solved = { q, r };
-  out.innerHTML = `<div class="cs-kind">${esc(r.kind)}</div>
-    <ol class="cs-steps">${r.steps.map((s, k) => `<li>${s.note ? `<div class="cs-note">${esc(s.note)}</div>` : ''}<div class="cs-m">${s.h}</div></li>`).join('')}</ol>
-    <div class="cs-ans"><span>Đáp số</span><b>${r.ans.h}</b></div>
-    ${r.check ? `<div class="cs-chk">${esc(r.check)}</div>` : ''}
-    <div class="cc-acts"><button data-s="put">✍️ Ghi lên trang</button><button data-s="copy">📋 Chép</button></div>`;
-  out.scrollTop = 0;
-}
-function solvedText() {
-  const s = C.st.solved; if (!s) return '';
-  const L = s.r.steps.map((x, k) => (x.note ? x.note + ':\n   ' : '') + x.s.replace(/; /g, '\n   '));
-  return [s.q, ...L.slice(1).map(l => '→ ' + l), 'Đáp số: ' + s.r.ans.s].join('\n');
-}
-async function sAct(a) {
-  if (a === 'copy') return copy(C.st.solved ? solvedText() : C.st.ai || '');
-  if (a === 'put') return put(C.st.solved ? solvedText() : C.st.ai || '');
-  if (a === 'ai') {
-    const out = $('.cs-out', C.el), q = C.st.q; out.innerHTML = '<div class="cs-tip">🤖 AI đang giải…</div>';
-    try {
-      const { aiChat } = await import('./more.js');
-      const sys = 'Bạn là giáo viên toán giỏi, giảng cho học sinh Việt Nam. Giải bài toán người dùng gửi, trình bày từng bước ngắn gọn, đúng chương trình phổ thông Việt Nam, kiểm tra lại phép tính thật kỹ. Viết thuần chữ (không LaTeX, không markdown, không dấu *), mỗi bước một dòng bắt đầu bằng "Bước 1:", "Bước 2:"... Dùng ký hiệu ×, :, ², √. Dòng cuối: "Đáp số: ...".';
-      const v = (await aiChat(sys, q, { models: [{ id: 'openai/gpt-oss-120b', x: { reasoning_effort: 'medium' } }, { id: 'moonshotai/kimi-k2-instruct-0905' }, { id: 'llama-3.3-70b-versatile' }], max: 2500, temp: 0.1 }))
-        .replace(/\\\(|\\\)|\\\[|\\\]|\$/g, '').replace(/\*\*/g, '').replace(/\\times/g, '×').replace(/\\cdot/g, '×').replace(/\\div/g, ':').replace(/\\sqrt\{([^}]*)\}/g, '√($1)').replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '$1/$2');
-      if (!C) return;
-      C.st.ai = q + '\n' + v;
-      const lines = v.split(/\n+/).map(s => s.trim()).filter(Boolean);
-      const ans = lines.findIndex(l => /^đáp số/i.test(l));
-      out.innerHTML = `<div class="cs-kind">🤖 AI giải · nên xem lại</div><ol class="cs-steps ai">${lines.filter((l, k) => k !== ans).map(l => `<li><div class="cs-m">${esc(l.replace(/^Bước \d+:\s*/i, ''))}</div></li>`).join('')}</ol>${ans >= 0 ? `<div class="cs-ans"><span>Đáp số</span><b>${esc(lines[ans].replace(/^đáp số:?\s*/i, ''))}</b></div>` : ''}<div class="cc-acts"><button data-s="put">✍️ Ghi lên trang</button><button data-s="copy">📋 Chép</button></div>`;
-    } catch (e) {
-      if (!C) return;
-      if (e.message === 'NOKEY' || e.message === 'KEY') {
-        out.innerHTML = `<div class="cs-tip">${e.message === 'KEY' ? 'Key AI sai hoặc hết hạn.' : 'Cần key AI miễn phí'} (<a href="https://console.groq.com/keys" target="_blank" rel="noopener">lấy ở đây</a>):</div><div style="display:flex;gap:8px;margin-top:8px"><input class="cs-key" placeholder="gsk_…" style="flex:1;min-width:0"><button class="cs-ai cs-kok">Lưu</button></div>`;
-        $('.cs-kok', out).onclick = () => { const v = $('.cs-key', out).value.trim(); if (!v) return; try { localStorage.setItem('bb.groq', v); } catch (x) {} sAct('ai'); };
-      } else out.innerHTML = `<div class="cs-err">${esc(e.message)}</div>`;
-    }
-  }
-}
-
-/* ---------- chung ---------- */
-function copy(t) { if (!t) return; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Đã chép'), () => toast('Không chép được')); }
 function put(t) { if (!t) return; if (C.opt.insert) { C.opt.insert(t); toast('Đã ghi lên trang'); } }
-function place() {
-  const el = C.el; if (isPhone()) { el.style.left = el.style.top = ''; el.classList.add('ph'); return; }
-  el.classList.remove('ph');
-  const p = dev('calcPos', null), W = el.offsetWidth || 340, H = el.offsetHeight || 520;
-  let x = p ? p[0] : innerWidth - W - 16, y = p ? p[1] : 110;
-  x = clamp(x, 6, innerWidth - W - 6); y = clamp(y, 6, Math.max(6, innerHeight - Math.min(H, innerHeight - 12) - 6));
-  el.style.left = x + 'px'; el.style.top = y + 'px';
+
+/* ===================== KHOA HỌC ===================== */
+const K123 = [
+  ['(', '('], [')', ')'], ['<i>x</i>', 'x', 'v'], ['<i>y</i>', 'y', 'v'], ['7', '7', 'n'], ['8', '8', 'n'], ['9', '9', 'n'], ['÷', '÷', 'o'], ['AC', 'ac', 'ac'],
+  ['sin', 'sin('], ['cos', 'cos('], ['tan', 'tan('], ['π', 'π'], ['4', '4', 'n'], ['5', '5', 'n'], ['6', '6', 'n'], ['×', '×', 'o'], ['⌫', 'del', 'o'],
+  ['▢<sup>°</sup>', '°'], ['<i>e</i>', 'e'], ['▢<sup>2</sup>', 'sq'], ['√▢', 'sqrt'], ['1', '1', 'n'], ['2', '2', 'n'], ['3', '3', 'n'], ['−', '−', 'o'], ['EXEC', 'exec', 'ex'],
+  ['<span class="kf"><b>▢</b><b>▢</b></span>', 'frac'], ['▢<span class="kf"><b>▢</b><b>▢</b></span>', 'mixed'], ['▢<sup>▢</sup>', 'pow'], ['<sup>▢</sup>√▢', 'root'], [',', '.', 'n'], ['0', '0', 'n'], ['=', '=', 'o'], ['+', '+', 'o']
+];
+const KFX = [
+  ['ln', 'ln('], ['log', 'log('], ['log<sub>▢</sub>', 'log'], ['|▢|', 'abs'],
+  ['sin⁻¹', 'asin('], ['cos⁻¹', 'acos('], ['tan⁻¹', 'atan('], ['n!', '!'],
+  ['▢<sup>−1</sup>', 'inv'], ['∛▢', 'cbrt'], ['×10<sup>▢</sup>', 'ten'], ['%', '%'],
+  ['Ans', 'Ans'], [';', ';'], ['<i>e</i><sup>▢</sup>', 'epow'], ['10<sup>▢</sup>', 'tpow']
+];
+const SCI_EMPTY = '<div class="sc-res-empty">Bấm EXEC để tính · có <i>x</i> hoặc dấu = thì giải phương trình</div>';
+function buildSci() {
+  const p = $('[data-p="sci"]', C.el);
+  p.innerHTML = `<div class="sc-disp"><div class="sc-in mf"></div><div class="sc-out"></div></div>
+    <div class="sc-res">${SCI_EMPTY}</div>
+    <div class="sc-bar"><div class="sc-pg"><button data-pg="123" class="on">123</button><button data-pg="fx"><i>f</i>(<i>x</i>)</button></div><button class="sc-set" aria-label="Cài đặt">⚙︎</button><span class="sp"></span><button class="sc-mv" data-mv="l">◀</button><button class="sc-mv" data-mv="r">▶</button></div>
+    <div class="sc-keys"></div>`;
+  C.sf = new MField();
+  const keys = $('.sc-keys', p);
+  const draw = pg => {
+    const L = K123.slice();
+    if (pg === 'fx') [0, 9, 18, 27].forEach((r, ri) => { for (let c = 0; c < 4; c++) L[r + c] = KFX[ri * 4 + c]; });
+    keys.innerHTML = L.map(([l, v, k]) => `<button class="sk ${k || 'f'}" data-v="${esc(v)}">${l}</button>`).join('');
+  };
+  draw('123');
+  p.addEventListener('click', e => {
+    const k = e.target.closest('.sk'); if (k) return sciKey(k.dataset.v);
+    const g = e.target.closest('[data-pg]'); if (g) { $$('.sc-pg button', p).forEach(b => b.classList.toggle('on', b === g)); draw(g.dataset.pg); return; }
+    const m = e.target.closest('[data-mv]'); if (m) { if (C.sciDone) C.sciDone = false; m.dataset.mv === 'l' ? C.sf.left() : C.sf.right(); return sciPaint(); }
+    if (e.target.closest('.sc-set')) return setMenu(e.target.closest('.sc-set'));
+    const a = e.target.closest('[data-ra]'); if (a) { if (a.dataset.ra === 'steps' && C.sciSolved) showSteps(C.sciSolved.q, C.sciSolved.r); if (a.dataset.ra === 'put' && C.sciLine) put(C.sciLine); if (a.dataset.ra === 'sd') { C.dec = !C.dec; sciExec(); } }
+  });
+  sciPaint();
 }
-function drag() {
-  const el = C.el, hd = $('.cc-head', el); let s = null;
-  hd.addEventListener('pointerdown', e => { if (isPhone() || e.target.closest('button')) return; const r = el.getBoundingClientRect(); s = { x: e.clientX - r.left, y: e.clientY - r.top, id: e.pointerId }; hd.setPointerCapture(e.pointerId); });
-  hd.addEventListener('pointermove', e => { if (!s || e.pointerId !== s.id) return; el.style.left = clamp(e.clientX - s.x, 6, innerWidth - el.offsetWidth - 6) + 'px'; el.style.top = clamp(e.clientY - s.y, 6, innerHeight - 60) + 'px'; });
-  const end = () => { if (!s) return; s = null; setDev('calcPos', [parseFloat(el.style.left), parseFloat(el.style.top)]); };
-  hd.addEventListener('pointerup', end); hd.addEventListener('pointercancel', end);
-  addEventListener('resize', () => C && C.el === el && place());
+function setMenu(btn) {
+  const m = h(`<div class="cc-menu"><button data-m="deg">${C.deg ? '✓ ' : ''}Độ (DEG)</button><button data-m="rad">${!C.deg ? '✓ ' : ''}Radian (RAD)</button><hr><button data-m="dec">${C.dec ? '✓ ' : ''}Kết quả số thập phân</button></div>`);
+  C.el.appendChild(m); const r = btn.getBoundingClientRect(), R = C.el.getBoundingClientRect();
+  m.style.left = (r.left - R.left) + 'px'; m.style.top = (r.bottom - R.top + 4) + 'px';
+  const off = e => { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('pointerdown', off, true); } };
+  setTimeout(() => document.addEventListener('pointerdown', off, true));
+  m.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; const v = b.dataset.m; if (v === 'deg' || v === 'rad') { C.deg = v === 'deg'; setDev('calcDeg', C.deg); } else C.dec = !C.dec; m.remove(); document.removeEventListener('pointerdown', off, true); sciPaint(); emuPaint(); };
+}
+function sciKey(v) {
+  const f = C.sf;
+  if (C.sciDone && v !== 'exec') { C.sciDone = false; if (/^[0-9.(πexy]|sin|cos|tan|ln|log|sqrt|frac|root|abs|cbrt|mixed/.test(v)) f.clear(); else if (v !== 'del' && v !== 'ac') { f.clear(); f.key('Ans'); } }
+  if (v === 'ac') { f.clear(); C.sciSolved = null; $('.sc-res', C.el).innerHTML = SCI_EMPTY; }
+  else if (v === 'del') f.del();
+  else if (v === 'exec') return sciExec();
+  else if (v === 'epow') { f.key('e'); f.key('pow'); }
+  else if (v === 'tpow') { f.key('1'); f.key('0'); f.key('pow'); }
+  else f.key(v);
+  sciPaint();
+}
+function sciPaint() {
+  const p = $('[data-p="sci"]', C.el); $('.sc-in', p).innerHTML = C.sf.html(!C.sciDone) || '<span class="mf-cur"></span>';
+  let pv = '';
+  try { const s = C.sf.text({ rad: !C.deg }); if (s && !/[xy=;]/.test(s) && !/^[0-9.]+$/.test(s)) pv = '= ' + fmtR(calc(s, { deg: C.deg, ans: C.ans }), C.dec); } catch (e) {}
+  $('.sc-out', p).textContent = C.sciDone ? '' : pv;
+}
+function sciExec() {
+  const f = C.sf, s = f.text({ rad: !C.deg }), box = $('.sc-res', C.el); if (!s) return;
+  const q = f.plain();
+  try {
+    if (/[xy=;]/.test(s)) {
+      const r = solve(s, { deg: C.deg, ans: C.ans }); C.sciSolved = { q, r };
+      box.innerHTML = `<div class="sr-k">${esc(r.kind)}</div><div class="sr-a">${r.ans.h}</div><div class="sr-b"><button data-ra="steps">📖 Xem cách làm</button><button data-ra="put">✍️ Ghi lên trang</button></div>`;
+      C.sciLine = q + '\n→ ' + r.ans.s;
+    } else {
+      const v = calc(s, { deg: C.deg, ans: C.ans }); C.ans = v; C.sciDone = true;
+      let r = null; try { r = solve(s, { deg: C.deg, ans: C.ans }); } catch (e) {}
+      C.sciSolved = r && r.steps.length > 2 ? { q, r } : null;
+      box.innerHTML = `<div class="sr-a big">${C.dec ? esc(fmtNum(num(v))) : fracH(v)}${isQ(v) && !v.int && !C.dec ? '<small> ≈ ' + esc(fmtNum(v.v)) + '</small>' : ''}</div><div class="sr-b">${isQ(v) && !v.int ? '<button data-ra="sd">S⇔D</button>' : ''}${C.sciSolved ? '<button data-ra="steps">📖 Xem cách làm</button>' : ''}<button data-ra="put">✍️ Ghi lên trang</button></div>`;
+      C.sciLine = q + ' = ' + fmtR(v, C.dec);
+    }
+  } catch (e) { box.innerHTML = `<div class="sr-err">${esc(e instanceof MathErr ? e.message : 'Biểu thức chưa đúng')}</div>`; }
+  sciPaint();
+}
+
+/* ===================== VIẾT TAY ===================== */
+function buildHw() {
+  const p = $('[data-p="hw"]', C.el);
+  p.innerHTML = `<div class="hw-pad"><canvas class="hw-cv"></canvas><div class="hw-hint">✍️ Viết phép tính hoặc phương trình vào đây</div>
+    <div class="hw-side"><button class="hw-b" data-h="er" aria-label="Tẩy"><svg viewBox="0 0 24 24"><path d="M15.5 4.5l4 4-9.5 9.5H6l-2-2 11.5-11.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 18h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button class="hw-b" data-h="clr">C</button><button class="hw-b ai" data-h="ai" aria-label="AI giải">AI</button></div></div>
+    <div class="hw-res"><div class="hw-q"></div><div class="hw-a"></div><div class="sr-b" hidden><button data-hr="steps">📖 Xem cách làm</button><button data-hr="put">✍️ Ghi lên trang</button></div></div>`;
+  C.hw = { strokes: [], er: false, t: 0, job: 0 };
+  const cv = $('.hw-cv', p);
+  let cur = null, pid = null;
+  const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, e.pressure || .5]; };
+  cv.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'pen') C.hw.pen = true; else if (C.hw.pen && e.pointerType === 'touch') return; // tì tay khi viết bút
+    if (pid != null) return;
+    pid = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (x) {} clearTimeout(C.hw.t);
+    const q = pt(e);
+    if (C.hw.er) { cur = 'er'; eraseAt(q); return; }
+    cur = [q[0], q[1], q[2]]; C.hw.strokes.push(cur); $('.hw-hint', p).hidden = true; hwDraw();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (e.pointerId !== pid || !cur) return;
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of (evs.length ? evs : [e])) { const q = pt(ev); if (cur === 'er') eraseAt(q); else cur.push(q[0], q[1], q[2]); }
+    hwDraw();
+  });
+  const up = e => { if (e.pointerId !== pid) return; pid = null; const was = cur; cur = null; if (was && was !== 'er') { clearTimeout(C.hw.t); C.hw.t = setTimeout(hwRead, 800); } };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  p.addEventListener('click', e => {
+    const b = e.target.closest('[data-h]');
+    if (b) {
+      const k = b.dataset.h;
+      if (k === 'er') { C.hw.er = !C.hw.er; b.classList.toggle('on', C.hw.er); }
+      if (k === 'clr') { C.hw.strokes = []; C.hw.er = false; $('[data-h="er"]', p).classList.remove('on'); hwDraw(); $('.hw-hint', p).hidden = false; hwShow(null); hideSteps(); }
+      if (k === 'ai') hwAI();
+      return;
+    }
+    const r = e.target.closest('[data-hr]'); if (r) { if (r.dataset.hr === 'steps' && C.hwSolved) showSteps(C.hwSolved.q, C.hwSolved.r); if (r.dataset.hr === 'put' && C.hwLine) put(C.hwLine); }
+  });
+}
+function eraseAt(q) {
+  const S = C.hw.strokes, n = S.length;
+  C.hw.strokes = S.filter(P => { for (let i = 0; i < P.length; i += 3) if (Math.hypot(P[i] - q[0], P[i + 1] - q[1]) < 14) return false; return true; });
+  if (C.hw.strokes.length !== n) { hwDraw(); clearTimeout(C.hw.t); C.hw.t = setTimeout(hwRead, 600); if (!C.hw.strokes.length) $('.hw-hint', C.el).hidden = false; }
+}
+function hwResize() { if (!C || !C.hw) return; const cv = $('.hw-cv', C.el), r = cv.getBoundingClientRect(); if (!r.width) return; const d = devicePixelRatio || 1; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); hwDraw(); }
+function hwDraw() {
+  const cv = $('.hw-cv', C.el), c = cv.getContext('2d'), d = devicePixelRatio || 1;
+  c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
+  c.strokeStyle = c.fillStyle = '#F4F7FF'; c.lineCap = c.lineJoin = 'round'; c.lineWidth = 3.2;
+  for (const P of C.hw.strokes) {
+    if (P.length < 6) { c.beginPath(); c.arc(P[0], P[1], 2.2, 0, 7); c.fill(); continue; }
+    c.beginPath(); c.moveTo(P[0], P[1]);
+    for (let i = 3; i < P.length - 3; i += 3) c.quadraticCurveTo(P[i], P[i + 1], (P[i] + P[i + 3]) / 2, (P[i + 1] + P[i + 4]) / 2);
+    c.lineTo(P[P.length - 3], P[P.length - 2]); c.stroke();
+  }
+}
+/* chữ nhận được → biểu thức cho bộ giải */
+export function mathFromInk(s) {
+  let t = String(s).replace(/\s+/g, ' ').trim().replace(/[÷]/g, ':').replace(/[–—−]/g, '-').replace(/[‘’`']/g, '').replace(/[“”"]/g, '');
+  const eq = /=/.test(t) || /y/i.test(t);
+  if (!eq) t = t.replace(/(\d|\))\s*[xX×]\s*(?=\d|\()/g, '$1×'); // 3x4 → 3×4 khi không phải phương trình
+  return t.replace(/X/g, 'x').replace(/\*\*/g, '^');
+}
+async function hwRead() {
+  if (!C) return; if (!C.hw.strokes.length) { hwShow(null); return; }
+  const my = ++C.hw.job;
+  const { recognize } = await import('./more.js');
+  let cands = []; try { cands = await recognize(C.hw.strokes, 'en'); } catch (e) {}
+  if (!C || my !== C.hw.job) return;
+  for (const c of cands) { const q = mathFromInk(c); if (!/\d/.test(q)) continue; try { const r = solve(q, { deg: C.deg }); hwShow(q, r); return; } catch (e) {} }
+  hwShow(cands[0] ? mathFromInk(cands[0]) : '', null, navigator.onLine ? 'Chưa đọc rõ · bấm AI để đọc kỹ hơn' : 'Cần có mạng để đọc chữ viết tay');
+}
+function hwShow(q, r, err) {
+  const box = $('.hw-res', C.el), b = $('.sr-b', box);
+  if (q == null) { $('.hw-q', box).textContent = ''; $('.hw-a', box).innerHTML = ''; b.hidden = true; C.hwSolved = null; return; }
+  $('.hw-q', box).textContent = q;
+  if (!r) { $('.hw-a', box).innerHTML = err ? '<span class="sr-err">' + esc(err) + '</span>' : ''; b.hidden = true; C.hwSolved = null; return; }
+  C.hwSolved = { q, r }; C.hwLine = q + '\n→ ' + r.ans.s;
+  $('.hw-a', box).innerHTML = '<span class="hw-eq">⇒</span> ' + r.ans.h; b.hidden = false;
+}
+async function hwAI() {
+  if (!C.hw.strokes.length) { toast('Viết phép tính trước đã'); return; }
+  const btn = $('[data-h="ai"]', C.el); btn.classList.add('busy');
+  try {
+    const img = hwImage();
+    const { aiVision, aiChat } = await import('./more.js');
+    const raw = await aiVision('Read the handwritten math in this image. Reply with ONLY the expression or equation in plain text: digits, + - × : / ^ ( ) = , letters x y, √ for square root, ; between equations of a system. Use / for fractions (a/b) and ^ for powers. If it is a word problem in Vietnamese, copy the text exactly.', img);
+    if (!C) return;
+    const q = mathFromInk((raw.split('\n').map(s => s.trim()).filter(Boolean)[0] || '').replace(/^`+|`+$/g, ''));
+    try { const r = solve(q, { deg: C.deg }); hwShow(q, r); showSteps(q, r); }
+    catch (e) {
+      hwShow(q, null, 'AI đang giải…');
+      const v = await aiChat(AI_SYS, q, { models: AI_MODELS, max: 2500, temp: 0.1 });
+      if (!C) return; hwShow(q, null, ''); aiSteps(q, cleanAI(v));
+    }
+  } catch (e) {
+    if (!C) return;
+    if (e.message === 'NOKEY' || e.message === 'KEY') keyAsk(e.message === 'KEY'); else toast(e.message);
+  } finally { btn.classList.remove('busy'); }
+}
+function hwImage() { // nét trắng → ảnh nền trắng chữ đen, cắt sát
+  const S = C.hw.strokes; let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
+  S.forEach(P => { for (let i = 0; i < P.length; i += 3) { x1 = Math.min(x1, P[i]); x2 = Math.max(x2, P[i]); y1 = Math.min(y1, P[i + 1]); y2 = Math.max(y2, P[i + 1]); } });
+  const pad = 24, k = Math.min(3, 900 / Math.max(1, x2 - x1 + pad * 2)), cv = document.createElement('canvas');
+  cv.width = Math.round((x2 - x1 + pad * 2) * k); cv.height = Math.round((y2 - y1 + pad * 2) * k);
+  const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.strokeStyle = '#000'; c.lineWidth = 3.4 * k; c.lineCap = c.lineJoin = 'round';
+  S.forEach(P => { c.beginPath(); c.moveTo((P[0] - x1 + pad) * k, (P[1] - y1 + pad) * k); for (let i = 3; i < P.length; i += 3) c.lineTo((P[i] - x1 + pad) * k, (P[i + 1] - y1 + pad) * k); if (P.length < 6) c.lineTo((P[0] - x1 + pad) * k + 1, (P[1] - y1 + pad) * k); c.stroke(); });
+  return cv.toDataURL('image/png');
+}
+const AI_SYS = 'Bạn là giáo viên toán giỏi, giảng cho học sinh Việt Nam. Giải bài toán người dùng gửi, trình bày từng bước ngắn gọn, đúng chương trình phổ thông Việt Nam, kiểm tra lại phép tính thật kỹ. Viết thuần chữ (không LaTeX, không markdown, không dấu *), mỗi bước một dòng bắt đầu bằng "Bước 1:", "Bước 2:"... Dùng ký hiệu ×, :, ², √. Dòng cuối: "Đáp số: ...".';
+const AI_MODELS = [{ id: 'openai/gpt-oss-120b', x: { reasoning_effort: 'medium' } }, { id: 'moonshotai/kimi-k2-instruct-0905' }, { id: 'llama-3.3-70b-versatile' }];
+const cleanAI = v => v.replace(/\\\(|\\\)|\\\[|\\\]|\$/g, '').replace(/\*\*/g, '').replace(/\\times/g, '×').replace(/\\cdot/g, '×').replace(/\\div/g, ':').replace(/\\sqrt\{([^}]*)\}/g, '√($1)').replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '$1/$2');
+function keyAsk(bad) {
+  const b = $('.cst-body', C.el);
+  b.innerHTML = `<p class="cs-tip">${bad ? 'Key AI sai hoặc hết hạn.' : 'Cần key AI miễn phí (dùng chung với phần Dịch)'} · <a href="https://console.groq.com/keys" target="_blank" rel="noopener">lấy ở đây</a></p><div style="display:flex;gap:8px"><input class="cs-key" placeholder="gsk_…" style="flex:1;min-width:0"><button class="cs-kok">Lưu</button></div>`;
+  $('.cc-steps', C.el).hidden = false;
+  $('.cs-kok', b).onclick = () => { const v = $('.cs-key', b).value.trim(); if (!v) return; try { localStorage.setItem('bb.groq', v); } catch (x) {} hideSteps(); hwAI(); };
+}
+
+/* ===================== GIẢ LẬP (máy tính bỏ túi) ===================== */
+// [nhãn, mã, nhãn SHIFT, mã SHIFT, nhãn ALPHA, mã ALPHA, lớp]
+const EK = [
+  [['<span class="kf"><b>▢</b><b>▢</b></span>', 'frac', '▢<span class="kf"><b>▢</b><b>▢</b></span>', 'mixed'], ['√▢', 'sqrt', '∛▢', 'cbrt'], ['<i>x</i><sup>2</sup>', 'sq', '<i>x</i><sup>3</sup>', 'cube'], ['<i>x</i><sup>▢</sup>', 'pow', '<sup>▢</sup>√▢', 'root'], ['log<sub>▢</sub>▢', 'log', '10<sup>▢</sup>', 'tpow'], ['ln', 'ln(', '<i>e</i><sup>▢</sup>', 'epow']],
+  [['(−)', 'neg', '', '', 'A', 'A'], ['° ′ ″', '°', '', '', 'B', 'B'], ['<i>x</i><sup>−1</sup>', 'inv', '<i>x</i>!', '!', 'C', 'C'], ['sin', 'sin(', 'sin⁻¹', 'asin(', 'D', 'D'], ['cos', 'cos(', 'cos⁻¹', 'acos(', 'E', 'E'], ['tan', 'tan(', 'tan⁻¹', 'atan(', 'F', 'F']],
+  [['STO', 'sto', 'RECALL', 'rcl'], ['ENG', 'eng'], ['(', '(', 'Abs', 'abs'], [')', ')', ',', ';', '<i>x</i>', 'x'], ['S⇔D', 'sd', '', '', '<i>y</i>', 'y'], ['M+', 'm+', 'M−', 'm-', 'M', 'M']]
+];
+const EN = [
+  [['7', '7'], ['8', '8'], ['9', '9'], ['DEL', 'del', '', '', '', '', 'bl'], ['AC', 'ac', 'OFF', 'off', '', '', 'bl']],
+  [['4', '4'], ['5', '5'], ['6', '6'], ['×', '×', '', '', '', '', 'g'], ['÷', '÷', '', '', '', '', 'g']],
+  [['1', '1'], ['2', '2'], ['3', '3'], ['+', '+', '', '', '', '', 'g'], ['−', '−', '', '', '', '', 'g']],
+  [['0', '0'], [',', '.', 'Ran#', 'ran'], ['×10<sup><i>x</i></sup>', 'ten', 'π', 'π', 'e', 'e'], ['Ans', 'Ans', 'PreAns', 'pans', '', '', 'g'], ['=', 'eq', '', '', '', '', 'g']]
+];
+const MODES = [['1', 'Tính toán', 'calc'], ['2', 'PT bậc 2: ax²+bx+c=0', 'q2'], ['3', 'PT bậc 3: ax³+bx²+cx+d=0', 'q3'], ['4', 'Hệ 2 ẩn: ax+by=c', 's2'], ['5', 'Hệ 3 ẩn: ax+by+cz=d', 's3']];
+function buildEmu() {
+  const p = $('[data-p="emu"]', C.el);
+  const key = ([l, v, sl, sv, al, av, cl], big) => `<div class="ek ${big ? 'big' : ''} ${cl || ''}"><span class="ek-lb">${sl ? `<em class="s">${sl}</em>` : ''}${al ? `<em class="a">${al}</em>` : ''}</span><button data-e="${esc(v)}" data-es="${esc(sv || '')}" data-ea="${esc(av || '')}">${l}</button></div>`;
+  p.innerHTML = `<div class="emu">
+    <div class="em-top"><span class="em-model">SM-580</span><button class="em-hist">🕘 Lịch sử <b>0</b></button></div>
+    <div class="em-lcd"><div class="em-ind"><span data-i="S">S</span><span data-i="A">A</span><span data-i="M">M</span><span class="r"><span data-i="D">D</span> Math</span></div><div class="em-in"></div><div class="em-out"></div></div>
+    <div class="em-ctl">
+      <div class="ek sh"><span class="ek-lb"></span><button data-e="shift">SHIFT</button></div><div class="ek al"><span class="ek-lb"></span><button data-e="alpha">ALPHA</button></div>
+      <div class="em-pad"><button data-e="up" class="u">▲</button><button data-e="left" class="l">◀</button><button data-e="right" class="r">▶</button><button data-e="down" class="d">▼</button></div>
+      <div class="ek"><span class="ek-lb"><em class="s">SETUP</em></span><button data-e="menu" data-es="setup">MENU</button></div><div class="ek"><span class="ek-lb"></span><button data-e="on">ON</button></div>
+      <div class="ek"><span class="ek-lb"></span><button data-e="optn">OPTN</button></div><div class="ek"><span class="ek-lb"><em class="s">SOLVE</em><em class="a">=</em></span><button data-e="calc" data-es="solve" data-ea="=">CALC</button></div>
+    </div>
+    <div class="em-fn">${EK.map(r => r.map(k => key(k)).join('')).join('')}</div>
+    <div class="em-num">${EN.map(r => r.map(k => key(k, true)).join('')).join('')}</div>
+  </div><div class="cc-hist" hidden></div>`;
+  C.emu = { f: new MField(), shift: false, alpha: false, mode: 'calc', res: null, done: false, vars: {}, hist: dev('calcHist', []), ask: null };
+  p.addEventListener('click', e => {
+    const b = e.target.closest('[data-e]');
+    if (b) { const E = C.emu; let v = b.dataset.e; if (E.shift && b.dataset.es) v = b.dataset.es; else if (E.alpha && b.dataset.ea) v = b.dataset.ea; else if ((E.shift || E.alpha) && v !== 'shift' && v !== 'alpha') { /* phím không có chức năng phụ: dùng chức năng chính */ } emuKey(v); return; }
+    if (e.target.closest('.em-hist')) return histToggle();
+    const hi = e.target.closest('[data-hi]'); if (hi) { const it = C.emu.hist[+hi.dataset.hi]; if (it) { C.emu.f.setChars(it.src); C.emu.done = false; histToggle(false); emuPaint(); } }
+  });
+  emuPaint();
+}
+function histToggle(force) {
+  const box = $('.cc-hist', C.el), on = force == null ? box.hidden : force;
+  box.hidden = !on; if (!on) return;
+  const H = C.emu.hist;
+  box.innerHTML = `<div class="ch-head"><b>Lịch sử</b>${H.length ? '<button data-hc="1">Xoá hết</button>' : ''}<button data-hx="1">✕</button></div>` + (H.length ? H.map((x, i) => `<button class="ch-it" data-hi="${i}"><span>${esc(x.q)}</span><b>= ${esc(x.r)}</b></button>`).join('') : '<p class="cs-tip">Chưa có phép tính nào</p>');
+  const c = $('[data-hc]', box); if (c) c.onclick = () => { C.emu.hist = []; setDev('calcHist', []); histToggle(true); emuPaint(); };
+  $('[data-hx]', box).onclick = () => histToggle(false);
+}
+function emuKey(v) {
+  const E = C.emu, f = E.f;
+  if (v === 'shift') { E.shift = !E.shift; E.alpha = false; return emuPaint(); }
+  if (v === 'alpha') { E.alpha = !E.alpha; E.shift = false; return emuPaint(); }
+  E.shift = false; E.alpha = false; E.err = null;
+  if (v === 'on' || v === 'off') { f.clear(); E.res = null; E.done = false; E.ask = null; E.mode = 'calc'; E.menu = null; E.solveOut = null; return emuPaint(); }
+  if (E.menu) return menuKey(v);
+  if (E.ask) return askKey(v);
+  if (v === 'menu') { E.menu = 'mode'; return emuPaint(); }
+  if (v === 'setup') { E.menu = 'setup'; return emuPaint(); }
+  if (E.solveOut) return solveOutKey(v);
+  if (v === 'ac') { f.clear(); E.res = null; E.done = false; return emuPaint(); }
+  if (v === 'eq') return emuEq();
+  if (v === 'sd') { if (E.done && E.res != null) E.sdDec = !E.sdDec; return emuPaint(); }
+  if (v === 'calc' || v === 'solve') return emuCalcSolve(v);
+  if (v === 'sto') { E.sto = true; toast('STO: bấm ALPHA rồi A–F, x, y hoặc M để lưu'); return; }
+  if (v === 'optn' || v === 'eng' || v === 'rcl') { toast(v === 'rcl' ? 'Bấm ALPHA rồi chữ biến để dùng giá trị đã lưu' : v.toUpperCase() + ': chưa có trong bản này'); return; }
+  if (v === 'm+' || v === 'm-') { const val = E.done && E.res != null ? E.res : safeCalc(); if (val != null) { const a = num(E.vars.M || 0), b = num(val); E.vars.M = v === 'm+' ? a + b : a - b; E.done = true; E.res = val; toast('M = ' + fmtNum(E.vars.M)); } return emuPaint(); }
+  if (E.sto && /^[A-FxyM]$/.test(v)) { const val = E.done && E.res != null ? E.res : safeCalc(); E.sto = false; if (val != null) { E.vars[v] = val; toast(v + ' = ' + fmtR(val, true)); } return emuPaint(); }
+  E.sto = false;
+  if (v === 'up' || v === 'down') { if (v === 'up' && E.hist[0] && (E.done || f.empty())) { f.setChars(E.hist[0].src); E.done = false; } return emuPaint(); }
+  if (v === 'left' || v === 'right') { if (E.done) E.done = false; v === 'left' ? f.left() : f.right(); return emuPaint(); }
+  if (v === 'pans') v = 'Ans';
+  if (E.done) { E.done = false; if (/^[0-9.(πe]|sin|cos|tan|ln|log|sqrt|frac|root|abs|cbrt|neg|mixed|ran|^[A-FxyM]$/.test(v)) f.clear(); else if (v !== 'del') { f.clear(); f.key('Ans'); } }
+  if (v === 'del') f.del();
+  else if (v === 'neg') f.key('-');
+  else if (v === 'epow') { f.key('e'); f.key('pow'); }
+  else if (v === 'tpow') { f.key('1'); f.key('0'); f.key('pow'); }
+  else if (v === 'ran') { f.key('0'); f.key('.'); String(Math.floor(Math.random() * 1000)).padStart(3, '0').split('').forEach(d => f.key(d)); }
+  else f.key(v);
+  emuPaint();
+}
+/* thay biến A–F, M (và x, y khi tính) bằng giá trị đã lưu */
+function emuSrc(keepXY) {
+  const E = C.emu; let s = E.f.text({ rad: !C.deg });
+  s = s.replace(/[A-FM]/g, ch => '(' + valStr(E.vars[ch] || 0) + ')');
+  if (!keepXY) s = s.replace(/[xy]/g, ch => '(' + valStr(E.vars[ch] || 0) + ')');
+  return s;
+}
+const valStr = v => isQ(v) ? '(' + v.n + '/' + v.d + ')' : String(+v);
+function safeCalc() { try { return calc(emuSrc(), { deg: C.deg, ans: C.ans }); } catch (e) { return null; } }
+function emuEq() {
+  const E = C.emu; if (E.f.empty()) return;
+  try {
+    if (/=/.test(E.f.text())) { E.err = 'Có dấu = : bấm SHIFT CALC (SOLVE) để giải'; return emuPaint(); }
+    const v = calc(emuSrc(), { deg: C.deg, ans: C.ans }); if (C.emu.prevAns !== undefined) C.preAns = C.ans; C.ans = v; E.res = v; E.done = true; E.sdDec = !!C.dec;
+    E.hist.unshift({ q: E.f.plain(), src: E.f.plain().replace(/\s/g, ''), r: fmtR(v, false) }); E.hist = E.hist.slice(0, 30); setDev('calcHist', E.hist);
+  } catch (e) { E.err = e instanceof MathErr ? e.message : 'Syntax ERROR'; }
+  emuPaint();
+}
+/* CALC: hỏi giá trị biến rồi tính · SOLVE: giải phương trình theo x */
+function emuCalcSolve(v) {
+  const E = C.emu, raw = E.f.text({ rad: !C.deg }); if (!raw) return;
+  if (v === 'calc') {
+    const vs = [...new Set((raw.match(/[A-FMxy]/g) || []))]; if (!vs.length) return emuEq();
+    E.ask = { kind: 'calc', vs, k: 0, f2: new MField() }; return emuPaint();
+  }
+  const s = emuSrc(true), src = /=/.test(s) ? s : s + '=0';
+  try { const r = solve(src, { deg: C.deg }); E.solveOut = { lines: r.ans.s.replace(/^Nghiệm kép /, '').split(/,\s*(?=[xy])/), k: 0 }; }
+  catch (e) {
+    try { const x = newton(src); E.solveOut = { lines: ['x = ' + fmtNum(x)], k: 0 }; }
+    catch (e2) { E.err = e.message || 'Không giải được'; }
+  }
+  emuPaint();
+}
+function newton(s) {
+  const [L, R] = s.split('=');
+  const F = x => num(calc('(' + L.replace(/x/g, '(' + x + ')') + ')-(' + R.replace(/x/g, '(' + x + ')') + ')', { deg: C.deg }));
+  for (const x0 of [0, 1, -1, 5, -5, 20, -20, 100]) {
+    let x = x0;
+    try { for (let i = 0; i < 100; i++) { const y = F(x), d = (F(x + 1e-7) - y) / 1e-7; if (!isFinite(d) || d === 0) break; const nx = x - y / d; if (Math.abs(nx - x) < 1e-13) { x = nx; break; } x = nx; } } catch (e) { continue; }
+    try { if (isFinite(x) && Math.abs(F(x)) < 1e-9) return Math.abs(x - Math.round(x)) < 1e-9 ? Math.round(x) : x; } catch (e) {}
+  }
+  throw new MathErr('Không tìm được nghiệm');
+}
+function askKey(v) {
+  const E = C.emu, A = E.ask, f2 = A.f2;
+  if (v === 'ac') { if (A.kind === 'calc') E.ask = null; else A.f2 = new MField(); return emuPaint(); }
+  if (v === 'eq' || v === 'calc') {
+    let val = A.kind === 'eq' ? (A.vals[A.k] != null ? A.vals[A.k] : new Q(0)) : (E.vars[A.vs[A.k]] || new Q(0));
+    if (!f2.empty()) { try { val = calc(f2.text({ rad: !C.deg }), { deg: C.deg, ans: C.ans }); } catch (e) { E.err = 'Syntax ERROR'; return emuPaint(); } }
+    if (A.kind === 'calc') { E.vars[A.vs[A.k]] = val; A.k++; A.f2 = new MField(); if (A.k >= A.vs.length) { E.ask = null; emuEq(); return; } return emuPaint(); }
+    A.vals[A.k] = val; A.k++; A.f2 = new MField();
+    if (A.k >= A.names.length) { E.ask = null; return eqModeSolve(A.vals); }
+    return emuPaint();
+  }
+  if (v === 'up' && A.k > 0) { A.k--; A.f2 = new MField(); return emuPaint(); }
+  if (v === 'down' && A.kind === 'eq' && A.k < A.names.length - 1) { if (A.vals[A.k] == null) A.vals[A.k] = new Q(0); A.k++; A.f2 = new MField(); return emuPaint(); }
+  if (v === 'del') f2.del(); else if (v === 'neg') f2.key('-'); else if (/^[0-9.]$|^(frac|sqrt|sq|pow|−|\+|×|÷|\(|\)|π|e)$/.test(v)) f2.key(v);
+  emuPaint();
+}
+function menuKey(v) {
+  const E = C.emu;
+  if (v === 'ac' || v === 'menu') { E.menu = null; return emuPaint(); }
+  if (E.menu === 'mode') {
+    const m = MODES.find(x => x[0] === v); if (!m) return emuPaint();
+    E.menu = null; E.mode = m[2]; E.f.clear(); E.res = null; E.solveOut = null; E.done = false;
+    if (m[2] !== 'calc') startEqMode();
+    return emuPaint();
+  }
+  if (v === '1') { C.deg = true; setDev('calcDeg', true); } else if (v === '2') { C.deg = false; setDev('calcDeg', false); } else if (v === '3') C.dec = !C.dec; else return emuPaint();
+  E.menu = null; sciPaint(); emuPaint();
+}
+function startEqMode() {
+  const E = C.emu, m = E.mode;
+  const names = m === 'q2' ? ['a', 'b', 'c'] : m === 'q3' ? ['a', 'b', 'c', 'd'] : m === 's2' ? ['a₁', 'b₁', 'c₁', 'a₂', 'b₂', 'c₂'] : ['a₁', 'b₁', 'c₁', 'd₁', 'a₂', 'b₂', 'c₂', 'd₂', 'a₃', 'b₃', 'c₃', 'd₃'];
+  E.ask = { kind: 'eq', names, vals: (E.lastVals && E.lastVals.m === m ? E.lastVals.v.slice() : []), k: 0, f2: new MField() };
+}
+const qs = v => { if (isQ(v)) return v.int ? '(' + v.n + ')' : '(' + v.n + '/' + v.d + ')'; return '(' + (+v) + ')'; };
+function eqModeSolve(V) {
+  const E = C.emu, m = E.mode; E.lastVals = { m, v: V.slice() };
+  try {
+    let lines;
+    if (m === 'q2' || m === 's2') {
+      if (m === 'q2' && num(V[0]) === 0) throw new MathErr('a phải khác 0');
+      const src = m === 'q2' ? `${qs(V[0])}x^2 + ${qs(V[1])}x + ${qs(V[2])} = 0` : `${qs(V[0])}x + ${qs(V[1])}y = ${qs(V[2])}; ${qs(V[3])}x + ${qs(V[4])}y = ${qs(V[5])}`;
+      const r = solve(src, { deg: C.deg });
+      lines = /Vô nghiệm|Vô số/.test(r.ans.s) ? [r.ans.s] : r.ans.s.replace(/^Nghiệm kép /, '').split(/,\s*(?=[xy])/);
+    } else if (m === 'q3') {
+      if (num(V[0]) === 0) throw new MathErr('a phải khác 0');
+      lines = cubic(V.map(num)).map((x, i, a) => (a.length > 1 ? 'x' + (i + 1) : 'x') + ' = ' + x);
+    } else lines = sys3(V);
+    E.solveOut = { lines, k: 0 };
+  } catch (e) { E.err = e.message || 'Math ERROR'; startEqMode(); }
+  emuPaint();
+}
+function solveOutKey(v) {
+  const E = C.emu, S = E.solveOut;
+  if (v === 'eq' || v === 'down') { if (S.k < S.lines.length - 1) S.k++; else { E.solveOut = null; if (E.mode !== 'calc') startEqMode(); } return emuPaint(); }
+  if (v === 'up') { if (S.k > 0) S.k--; return emuPaint(); }
+  E.solveOut = null; if (E.mode !== 'calc') { startEqMode(); return emuPaint(); }
+  if (v !== 'ac') emuKey(v); else emuPaint();
+}
+/* bậc 3: nghiệm thực */
+export function cubic([a, b, c, d]) {
+  const p = (3 * a * c - b * b) / (3 * a * a), q = (2 * b ** 3 - 9 * a * b * c + 27 * a * a * d) / (27 * a ** 3), sh = -b / (3 * a);
+  const D = q * q / 4 + p ** 3 / 27, R = [];
+  if (Math.abs(D) < 1e-12) { if (Math.abs(p) < 1e-12) R.push(sh); else R.push(3 * q / p + sh, -3 * q / (2 * p) + sh); }
+  else if (D > 0) { const u = Math.cbrt(-q / 2 + Math.sqrt(D)), v = Math.cbrt(-q / 2 - Math.sqrt(D)); R.push(u + v + sh); }
+  else { const r = 2 * Math.sqrt(-p / 3), t = Math.acos(clamp(3 * q / (p * r), -1, 1)) / 3; for (let k = 0; k < 3; k++) R.push(r * Math.cos(t - 2 * Math.PI * k / 3) + sh); }
+  // làm tròn bằng 1 bước Newton
+  const f = x => ((a * x + b) * x + c) * x + d, df = x => (3 * a * x + 2 * b) * x + c;
+  const nice = x => { for (let i = 0; i < 3; i++) { const g = df(x); if (g) x -= f(x) / g; } const n = Math.round(x); return Math.abs(x - n) < 1e-9 ? n : x; };
+  return [...new Set(R.map(nice).sort((x, y) => y - x).map(x => fmtNum(x)))];
+}
+function sys3(V) {
+  const q = V.map(v => isQ(v) ? v : null);
+  if (q.some(x => !x)) throw new MathErr('Hệ số phải là số hữu tỉ');
+  const M = [[q[0], q[1], q[2]], [q[4], q[5], q[6]], [q[8], q[9], q[10]]], B = [q[3], q[7], q[11]];
+  const det = m => m[0][0].mul(m[1][1].mul(m[2][2]).sub(m[1][2].mul(m[2][1]))).sub(m[0][1].mul(m[1][0].mul(m[2][2]).sub(m[1][2].mul(m[2][0])))).add(m[0][2].mul(m[1][0].mul(m[2][1]).sub(m[1][1].mul(m[2][0]))));
+  const D = det(M); if (!isQ(D)) throw new MathErr('Số quá lớn'); if (D.zero) return ['Vô nghiệm hoặc vô số nghiệm'];
+  return ['x', 'y', 'z'].map((n, j) => { const Mj = M.map((r, i) => r.map((c, k) => k === j ? B[i] : c)); return n + ' = ' + fmtR(det(Mj).div(D), C.dec); });
+}
+function emuPaint() {
+  if (!C || !C.emu) return;
+  const E = C.emu, p = $('[data-p="emu"]', C.el);
+  $$('[data-i]', p).forEach(s => s.classList.toggle('on', (s.dataset.i === 'S' && E.shift) || (s.dataset.i === 'A' && E.alpha) || (s.dataset.i === 'M' && num(E.vars.M || 0) !== 0) || s.dataset.i === 'D'));
+  $('[data-i="D"]', p).textContent = C.deg ? 'D' : 'R';
+  p.classList.toggle('shift', E.shift); p.classList.toggle('alpha', E.alpha);
+  $('.em-hist b', p).textContent = E.hist.length;
+  const inn = $('.em-in', p), out = $('.em-out', p);
+  const modeName = (MODES.find(m => m[2] === E.mode) || [])[1];
+  const err = E.err ? '<span class="em-err">' + esc(E.err) + '</span>' : '';
+  if (E.menu === 'mode') { inn.innerHTML = '<div class="em-menu">' + MODES.map(m => `<div><b>${m[0]}</b>:${esc(m[1].split(':')[0])}</div>`).join('') + '</div>'; out.textContent = ''; return; }
+  if (E.menu === 'setup') { inn.innerHTML = `<div class="em-menu"><div><b>1</b>:Độ (D)${C.deg ? ' ◀' : ''}</div><div><b>2</b>:Radian (R)${!C.deg ? ' ◀' : ''}</div><div><b>3</b>:Kết quả thập phân: ${C.dec ? 'Bật' : 'Tắt'}</div></div>`; out.textContent = ''; return; }
+  if (E.ask) {
+    const A = E.ask, nm = A.kind === 'calc' ? A.vs[A.k] : A.names[A.k];
+    inn.innerHTML = (A.kind === 'eq' ? `<div class="em-mode">${esc(modeName)}</div>` : '') + `<div class="em-ask">${esc(nm)} = ${A.f2.html(true) || '<span class="mf-cur"></span>'}</div>`;
+    const old = A.kind === 'eq' ? A.vals[A.k] : E.vars[A.vs[A.k]];
+    out.innerHTML = err || (old != null && A.f2.empty() ? esc(fmtR(old, C.dec)) : ''); return;
+  }
+  if (E.solveOut) { const S = E.solveOut; inn.innerHTML = `<div class="em-mode">${esc(E.mode === 'calc' ? 'SOLVE' : modeName)}</div>`; out.innerHTML = esc(S.lines[S.k] || '') + (S.lines.length > 1 ? `<small> ${S.k + 1}/${S.lines.length}</small>` : ''); return; }
+  inn.innerHTML = '<div class="mf">' + (E.f.html(!E.done) || (E.done ? '' : '<span class="mf-cur"></span>')) + '</div>';
+  out.innerHTML = err || (E.done && E.res != null ? (E.sdDec ? esc(fmtNum(num(E.res))) : fracH(E.res)) : '');
+}
+
+/* ---------- phím bàn phím máy ---------- */
+function onKey(e) {
+  if (!C || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target.closest && e.target.closest('input, textarea, [contenteditable]')) return;
+  const m = { Enter: 'enter', '=': '=', Backspace: 'del', Escape: 'ac', '*': '×', '/': 'frac', ':': '÷', ',': '.', '.': '.', '+': '+', '-': '−', '(': '(', ')': ')', '^': 'pow', '!': '!', x: 'x', y: 'y', ArrowLeft: 'left', ArrowRight: 'right' }[e.key] || (/^[0-9]$/.test(e.key) ? e.key : null);
+  if (!m || C.tab === 'hw') return; e.preventDefault(); e.stopPropagation();
+  if (C.tab === 'sci') { if (m === 'enter') return sciExec(); if (m === 'left' || m === 'right') { m === 'left' ? C.sf.left() : C.sf.right(); return sciPaint(); } sciKey(m); }
+  else emuKey(m === 'enter' ? 'eq' : m);
+}
+
+/* ---------- vị trí, kéo, đổi cỡ ---------- */
+function place() {
+  const el = C.el;
+  if (isPhone()) { el.classList.add('ph'); el.style.left = el.style.top = el.style.width = el.style.height = ''; return; }
+  el.classList.remove('ph');
+  const sz = dev('calcSize', null); if (sz) { el.style.width = sz[0] + 'px'; el.style.height = sz[1] + 'px'; }
+  const p = dev('calcPos', null), W = el.offsetWidth, H = el.offsetHeight;
+  const x = p ? p[0] : innerWidth - W - 20, y = p ? p[1] : 96;
+  el.style.left = clamp(x, 6, Math.max(6, innerWidth - W - 6)) + 'px'; el.style.top = clamp(y, 6, Math.max(6, innerHeight - H - 6)) + 'px';
+}
+function moveResize() {
+  const el = C.el, hd = $('.cc-head', el), rs = $('.cc-rs', el); let s = null;
+  hd.addEventListener('pointerdown', e => { if (isPhone() || e.target.closest('button')) return; const r = el.getBoundingClientRect(); s = { m: 1, x: e.clientX - r.left, y: e.clientY - r.top, id: e.pointerId }; hd.setPointerCapture(e.pointerId); });
+  rs.addEventListener('pointerdown', e => { if (isPhone()) return; const r = el.getBoundingClientRect(); s = { m: 2, x: e.clientX, y: e.clientY, w: r.width, h: r.height, id: e.pointerId }; rs.setPointerCapture(e.pointerId); });
+  const mv = e => {
+    if (!s || e.pointerId !== s.id) return;
+    if (s.m === 1) { el.style.left = clamp(e.clientX - s.x, 6, innerWidth - el.offsetWidth - 6) + 'px'; el.style.top = clamp(e.clientY - s.y, 6, innerHeight - 60) + 'px'; }
+    else { el.style.width = clamp(s.w + e.clientX - s.x, 330, innerWidth - 12) + 'px'; el.style.height = clamp(s.h + e.clientY - s.y, 480, innerHeight - 12) + 'px'; if (C.tab === 'hw') hwResize(); }
+  };
+  const end = () => { if (!s) return; const m = s.m; s = null; if (m === 1) setDev('calcPos', [parseFloat(el.style.left), parseFloat(el.style.top)]); else { setDev('calcSize', [el.offsetWidth, el.offsetHeight]); hwResize(); } };
+  hd.addEventListener('pointermove', mv); rs.addEventListener('pointermove', mv);
+  hd.addEventListener('pointerup', end); rs.addEventListener('pointerup', end); hd.addEventListener('pointercancel', end); rs.addEventListener('pointercancel', end);
+  addEventListener('resize', () => { if (C && C.el === el) { place(); hwResize(); } });
 }

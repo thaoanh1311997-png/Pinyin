@@ -236,7 +236,7 @@ function stepOnce(t, o, st) {
       return N(new Q(top, m), { fr: [top, m] });
     }
     if (t.o === '*' && fa && fb && (t.a.fr || t.b.fr) && !t.a.dec && !t.b.dec) { st.did = 1; st.note = st.note || 'Nhân tử với tử, mẫu với mẫu'; const n = fa[0] * fb[0], d = fa[1] * fb[1]; return N(new Q(n, d), { fr: [n, d] }); }
-    if ((t.o === '÷' || t.o === '/') && fa && fb && t.b.fr && !t.a.dec && !t.b.dec && fb[0] !== 0) { st.did = 1; st.note = st.note || 'Chia cho phân số = nhân với phân số đảo ngược'; let n = fb[1], d = fb[0]; if (d < 0) { n = -n; d = -d; } return Object.assign({}, t, { o: '*', im: 0, b: N(new Q(n, d), { fr: [n, d] }) }); }
+    if ((t.o === '÷' || t.o === '/') && fa && fb && (t.b.fr || (t.o === '÷' && isQ(b) && !b.int)) && !t.a.dec && !t.b.dec && fb[0] !== 0) { st.did = 1; st.note = st.note || 'Chia cho phân số = nhân với phân số đảo ngược'; let n = fb[1], d = fb[0]; if (d < 0) { n = -n; d = -d; } return Object.assign({}, t, { o: '*', im: 0, b: N(new Q(n, d), { fr: [n, d] }) }); }
     st.did = 1;
     const v = op(t.o, a, b, o.deg);
     return N(v, { dec: !isQ(v) || t.a.dec || t.b.dec || t.pct });
