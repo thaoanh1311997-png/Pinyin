@@ -138,7 +138,10 @@ export function pathOf(it) {
 export function forget(it) { PC.delete(it); }
 
 /** vẽ 1 nét lên ctx (toạ độ trang). dark = giấy tối (dạ quang không dùng multiply) */
+const FC = new WeakMap();
+function fillPath(it) { let p = FC.get(it); if (p) return p; p = linePath(it.P); p.closePath(); FC.set(it, p); return p; }
 export function drawStroke(c, it, dark) {
+  if (it.fl && it.P && it.P.length >= 9) { c.save(); c.fillStyle = it.fl; c.globalAlpha = 0.9; c.fill(fillPath(it)); c.restore(); } // tô kín hình
   if (it.k === 'hl') {
     c.save(); c.globalAlpha = 0.38; if (!dark) c.globalCompositeOperation = 'multiply';
     c.strokeStyle = it.c; c.lineWidth = it.w; c.lineCap = it.sq ? 'butt' : 'round'; c.lineJoin = 'round';
