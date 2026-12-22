@@ -790,12 +790,11 @@ input, select, textarea { font: inherit; color: inherit; }
 .rd.bare .rd-top, .rd.bare .rd-bot { opacity: 0; pointer-events: none; }
 .rd.nd .rd-cv { animation: rdnd .3s; }
 @keyframes rdnd { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-/* ---------- cột công cụ bên trái (kiểu CollaNote) ---------- */
-.lrail { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); z-index: 30; display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 20px; background: var(--card); box-shadow: 0 6px 18px rgba(40,60,120,.18); }
-.lrail .lr { width: 54px; padding: 6px 0 4px; border: 0; border-radius: 14px; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; color: var(--ink, #1F2A44); }
-.lrail .lr span { font-size: 26px; line-height: 30px; }
-.lrail .lr img { width: 34px; height: 34px; }
-.lrail .lr small { font: 700 10px/1.1 Nunito, system-ui, sans-serif; opacity: .75; white-space: nowrap; }
-.lrail .lr.on { background: rgba(108,140,255,.16); box-shadow: inset 0 0 0 2px #6C8CFF; }
-.lrail .lr:active { transform: scale(.94); }
-@media (max-width: 600px) { .lrail { left: 6px; padding: 4px; gap: 2px; border-radius: 16px; } .lrail .lr { width: 46px; } .lrail .lr span { font-size: 22px; line-height: 26px; } .lrail .lr img { width: 28px; height: 28px; } }
+/* ---------- cột công cụ bên trái (kiểu CollaNote): dán sát mép màn hình ---------- */
+.lrail { position: absolute; left: 0; top: 50%; transform: translateY(-50%); z-index: 30; display: flex; flex-direction: column; gap: 2px; padding: 6px 4px; border-radius: 0 16px 16px 0; background: var(--card); box-shadow: 2px 4px 14px rgba(40,60,120,.16); }
+.lrail .lr { width: 38px; height: 38px; padding: 0; border: 0; border-radius: 11px; background: transparent; display: grid; place-items: center; cursor: pointer; }
+.lrail .lr img { width: 28px; height: 28px; }
+.lrail .lr small { display: none; }
+.lrail .lr.on { background: rgba(108,140,255,.18); box-shadow: inset 0 0 0 2px #6C8CFF; }
+.lrail .lr:active { transform: scale(.92); }
+@media (max-width: 600px) { .lrail { padding: 4px 3px; } .lrail .lr { width: 32px; height: 34px; } .lrail .lr img { width: 24px; height: 24px; } }

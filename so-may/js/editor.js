@@ -317,7 +317,7 @@ function layout() {
   E.maxW = mw || 595; E.totalH = y + ADD_H;
 }
 function topOff() { const b = $('.bar', E.el); return (b ? b.offsetHeight : 60) + 14; }
-function fitZ() { const vw = E.vw, pad = isPhone() ? 8 : 40; return clamp(Math.min(vw - pad * 2, 880) / E.maxW, 0.15, 3); }
+function fitZ() { const vw = E.vw, pad = isPhone() ? 40 : 52; /* chừa chỗ cho cột công cụ sát mép trái */ return clamp(Math.min(vw - pad * 2, 880) / E.maxW, 0.15, 3); }
 function fit() { E.z = fitZ(); E.ox = E.vw / 2; E.oy = topOff(); clampView(); }
 function clampView() {
   const vw = E.vw, vh = E.vh, z = E.z, W = E.maxW * z, top = topOff(), pad = 20;
