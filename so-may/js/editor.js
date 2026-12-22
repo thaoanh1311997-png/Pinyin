@@ -661,7 +661,24 @@ function cancelAct() { const a = E.act; E.act = null; if (a && a.cancel) a.cance
 function evs(e) { const l = e.getCoalescedEvents ? e.getCoalescedEvents() : null; return l && l.length ? l : [e]; }
 
 /* ---------- bút / dạ quang / hình ---------- */
+/* đo khung hình chậm lúc đang viết (chỉ để tìm nguyên nhân khựng; lưu 40 lần gần nhất vào sm.perf, đồng bộ ☁) */
+const BG = window.__smBg = window.__smBg || {};
+let monRaf = 0, monLast = 0, monUntil = 0, perfBuf = null, perfT = 0;
+function monStart() {
+  monUntil = performance.now() + 1500; if (monRaf) return;
+  monLast = 0; const loop = t => {
+    if (monLast && t - monLast > 45 && E) {
+      const fl = Object.keys(BG).filter(k => t - BG[k] < t - monLast + 30).join(''), p = E.pages[curPage()];
+      if (!perfBuf) { try { perfBuf = JSON.parse(localStorage.getItem('sm.perf') || '[]'); } catch (x) { perfBuf = []; } }
+      perfBuf.push([Date.now(), Math.round(t - monLast), p ? p.items.length : 0, E.pages.length, fl, E.act ? 1 : 0]); if (perfBuf.length > 40) perfBuf.splice(0, perfBuf.length - 40);
+      clearTimeout(perfT); perfT = setTimeout(() => { try { localStorage.setItem('sm.perf', JSON.stringify(perfBuf)); } catch (x) {} }, 4000);
+    }
+    monLast = t; monRaf = t < monUntil || (E && E.act) ? requestAnimationFrame(loop) : 0;
+  };
+  monRaf = requestAnimationFrame(loop);
+}
 function inkAct(e, i, lx0, ly0, M) {
+  monStart();
   const T = E.tool, c = T === 'pen' ? E.T.pen : T === 'hl' ? E.T.hl : E.T.shape;
   const real = e.pointerType === 'pen';
   const it = { id: uid(), t: 's', k: T === 'hl' ? 'hl' : T === 'shape' ? 'ball' : c.k, c: c.cols[c.ci], w: c.ws[c.wi], P: [], live: true, v: 4 };
@@ -1227,10 +1244,13 @@ function paintUndo() { if (!E) return; $('[data-a="undo"]', E.el).disabled = !E.
 
 /* ---------- lưu ---------- */
 let saveT = 0;
-function markDirty(p) { E.dirty.add(p.id); clearTimeout(saveT); saveT = setTimeout(flush, 700); }
+function markDirty(p) { E.dirty.add(p.id); clearTimeout(saveT); saveT = setTimeout(flushSoon, 700, performance.now()); }
+// lưu khi bút đang nhấc: lưu (nén nét + ghi bộ nhớ + đánh dấu đồng bộ) giữa lúc đang kéo nét làm nét khựng
+function flushSoon(t0) { if (E && E.act && performance.now() - t0 < 8000) { saveT = setTimeout(flushSoon, 200, t0); return; } flush(); }
 const idxPend = new Map(); let idxT = 0; // chỉ mục chữ viết tay: chạy khi ngừng viết vài giây
 export function flush() {
   if (!E) return Promise.resolve();
+  BG.f = performance.now();
   clearTimeout(saveT);
   if (refreshTocs()) draw(); // tên trang đổi theo chữ đầu trang → mục lục cập nhật
   const ids = [...E.dirty]; E.dirty.clear();
@@ -1246,6 +1266,7 @@ async function onRemote() { // máy khác vừa gửi thay đổi về
   if (!E) return;
   // đang viết thì đợi ngừng tay rồi mới nạp (đọc lại cả sổ + vẽ lại làm nét viết bị khựng)
   clearTimeout(remT); if (writingNow() || E.dirty.size) { remT = setTimeout(onRemote, 2500); return; }
+  BG.r = performance.now();
   const nb = await S.get('nb', E.nb.id);
   if (!nb || nb.del) { toast('Sổ này vừa bị xoá ở máy khác'); E.onBack(); return; }
   if (!E) return;
@@ -1922,7 +1943,15 @@ function rulerPaint() {
   }
 }
 
-function openReadMode() { flush(); import('./read.js').then(m => m.openReader({ pages: E.pages, start: curPage(), title: E.nb.title || '', onClose: i => { if (E) scrollToPage(i); } })); }
-function openCalcTool() { return import('./calc.js').then(m => m.openCalc({ insert: v => { const k = curPage(), pp = E.pages[k], [cx, cy] = viewCenter(k), w = Math.min(360, pp.w - 40); const x = clamp(cx - w / 2, 20, pp.w - w - 20), hh = 13 * 1.45 * (v.split('\n').length + 0.6); let y = clamp(cy - 40, 20, pp.h - 60);
+/** nạp module phụ; lỡ bản lưu trong máy bị hỏng (vd. tải dở) thì tải thẳng từ mạng, vẫn lỗi thì báo rõ */
+function lazy(n) {
+  return import('./' + n + '.js').catch(e => {
+    console.warn('[lazy]', n, e);
+    const v = (new URL(import.meta.url).searchParams.get('v') || '') + '&r=' + Date.now();
+    return import(new URL('./' + n + '.js?v=' + v, import.meta.url).href);
+  }).catch(e => { toast('Chưa mở được (' + (e && e.message || 'lỗi tải') + '). Kiểm tra mạng rồi thử lại nha'); throw e; });
+}
+function openReadMode() { flush(); lazy('read').then(m => m.openReader({ pages: E.pages, start: curPage(), title: E.nb.title || '', onClose: i => { if (E) scrollToPage(i); } })).catch(() => {}); }
+function openCalcTool() { return lazy('calc').then(m => m.openCalc({ insert: v => { const k = curPage(), pp = E.pages[k], [cx, cy] = viewCenter(k), w = Math.min(360, pp.w - 40); const x = clamp(cx - w / 2, 20, pp.w - w - 20), hh = 13 * 1.45 * (v.split('\n').length + 0.6); let y = clamp(cy - 40, 20, pp.h - 60);
       for (let n = 0; n < 40; n++) { const hit = pp.items.find(it => it.t === 'x' && !it.g && (() => { const bx = bbox(it); return bx && bx[0] < x + w && bx[2] > x && bx[1] < y + hh && bx[3] > y; })()); if (!hit) break; y = bbox(hit)[3] + 10; }
       commitAdd(k, [{ id: uid(), t: 'x', x, y: Math.min(y, pp.h - 40), w, s: 13, c: '#1F2A44', v }]); draw(); } })); }

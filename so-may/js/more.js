@@ -477,6 +477,7 @@ async function indexPage(p, nb) {
       if (pg.bg && !pg.ocr) { const t = await pdfTextIn(pg, [0, 0, pg.w, pg.h]); if (t) parts.push(t); }
       for (const line of lineGroups(pg.items).slice(0, 40)) {
         while (ED.inkBusy()) await new Promise(r => setTimeout(r, 1500)); // nhường cho nét viết
+        (window.__smBg || {}).i = performance.now();
         const [zh, vi] = await Promise.all([recognize(line, 'zh_CN'), recognize(line, 'vi')]);
         if (zh[0]) parts.push(zh[0]); if (vi[0] && vi[0] !== zh[0]) parts.push(vi[0]);
       }

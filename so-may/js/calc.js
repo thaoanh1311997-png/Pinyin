@@ -558,8 +558,8 @@ function place() {
   if (isPhone()) { el.classList.add('ph'); el.style.left = el.style.top = el.style.width = el.style.height = ''; return; }
   el.classList.remove('ph');
   const sz = dev('calcSize', null); if (sz) { el.style.width = sz[0] + 'px'; el.style.height = sz[1] + 'px'; }
-  const p = dev('calcPos', null), W = el.offsetWidth, H = el.offsetHeight;
-  const x = p ? p[0] : innerWidth - W - 20, y = p ? p[1] : 96;
+  // luôn mở giữa màn hình (kéo đi đâu cũng chỉ trong lần mở đó)
+  const W = el.offsetWidth, H = el.offsetHeight, x = (innerWidth - W) / 2, y = (innerHeight - H) / 2;
   el.style.left = clamp(x, 6, Math.max(6, innerWidth - W - 6)) + 'px'; el.style.top = clamp(y, 6, Math.max(6, innerHeight - H - 6)) + 'px';
 }
 function moveResize() {
@@ -571,7 +571,7 @@ function moveResize() {
     if (s.m === 1) { el.style.left = clamp(e.clientX - s.x, 6, innerWidth - el.offsetWidth - 6) + 'px'; el.style.top = clamp(e.clientY - s.y, 6, innerHeight - 60) + 'px'; }
     else { el.style.width = clamp(s.w + e.clientX - s.x, 330, innerWidth - 12) + 'px'; el.style.height = clamp(s.h + e.clientY - s.y, 480, innerHeight - 12) + 'px'; if (C.tab === 'hw') hwResize(); }
   };
-  const end = () => { if (!s) return; const m = s.m; s = null; if (m === 1) setDev('calcPos', [parseFloat(el.style.left), parseFloat(el.style.top)]); else { setDev('calcSize', [el.offsetWidth, el.offsetHeight]); hwResize(); } };
+  const end = () => { if (!s) return; const m = s.m; s = null; if (m !== 1) { setDev('calcSize', [el.offsetWidth, el.offsetHeight]); hwResize(); } };
   hd.addEventListener('pointermove', mv); rs.addEventListener('pointermove', mv);
   hd.addEventListener('pointerup', end); rs.addEventListener('pointerup', end); hd.addEventListener('pointercancel', end); rs.addEventListener('pointercancel', end);
   addEventListener('resize', () => { if (C && C.el === el) { place(); hwResize(); } });

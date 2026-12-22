@@ -42,7 +42,12 @@
   var dirtyKV = sget('dkv', {});               // khoá localStorage chờ gửi
   var dirtyRec = sget('drec', {});             // "db|store|key" chờ gửi
   var known = sget('blobs', {});               // đường dẫn file đã có trên mây → kích thước
-  function saveState() { sset('t', times); sset('dkv', dirtyKV); sset('drec', dirtyRec); sset('blobs', known); }
+  // ghi trạng thái gộp lại (mỗi lần ghi là cả bảng thời điểm, vài chục KB: ghi liên tục làm trang viết bị khựng)
+  var stT = null;
+  function saveStateNow() { clearTimeout(stT); stT = null; sset('t', times); sset('dkv', dirtyKV); sset('drec', dirtyRec); sset('blobs', known); }
+  function saveState() { if (!stT) stT = setTimeout(saveStateNow, 400); }
+  addEventListener('pagehide', function () { if (stT) saveStateNow(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && stT) saveStateNow(); });
   var applying = 0;                             // đang ghi dữ liệu kéo về → không đánh dấu lại
   var bootAt = Date.now(), touched = false;
   function now() { return Date.now(); }
@@ -286,7 +291,7 @@
         byDb[dn].forEach(function (id) {
           c2 = c2.then(function () {
             var p = id.split('|'), st = p[1], key = JSON.parse(p.slice(2).join('|'));
-            progress = '⬆ ' + (++n) + '/' + ids.length; ui();
+            progress = '⬆ ' + (++n) + '/' + ids.length; ui(); if (window.__smBg) window.__smBg.u = performance.now();
             return idbReq(d, st, 'readonly', function (s) { return s.get(key); }).then(function (val) {
               // không thấy trên máy mà cũng không phải do người dùng xoá (vd. ghi lỗi vì hết chỗ) → không báo xoá sang máy khác
               if (val === undefined && dirtyRec[id] !== 'd') { delete dirtyRec[id]; saveState(); return; }
@@ -497,7 +502,7 @@
     // trang đang có người viết (vd. Sổ Mây) → để vài giây sau, khỏi làm nét viết bị khựng
     try { if (window.BM_INK && window.BM_INK()) { clearTimeout(pushT); pushT = setTimeout(run, 3000); return Promise.resolve(); } } catch (e) {}
     if (!navigator.onLine) { lastErr = 'offline'; ui(); return Promise.resolve(); }
-    busy = true; lastErr = ''; changedHere = false; ui();
+    busy = true; lastErr = ''; changedHere = false; ui(); if (window.__smBg) window.__smBg.s = performance.now();
     var cur = sget('cur', { kv: '1970-01-01T00:00:00Z', rec: '1970-01-01T00:00:00Z' });
     var p = Promise.resolve();
     if (firstRun) p = p.then(seedLocal);
@@ -528,7 +533,7 @@
   function refreshPage(force) {
     try { window.dispatchEvent(new CustomEvent('bm-sync', { detail: { changed: true } })); } catch (e) {}
     // chỉ tải lại khi trang vừa mở, chưa chạm/cuộn gì và không đang phát: người dùng không thấy gì bị đổi chỗ
-    if (!mediaBusy() && !touched && now() - bootAt < 20000 && (window.scrollY || 0) < 5) { location.reload(); return; }
+    if (!mediaBusy() && !touched && now() - bootAt < 20000 && (window.scrollY || 0) < 5) { if (stT) saveStateNow(); location.reload(); return; }
     if (force) toast(TXT.pulled || 'Đã lấy bài từ máy khác về máy này');
   }
   ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function (ev) { addEventListener(ev, function () { touched = true; }, { capture: true, passive: true }); });
@@ -581,6 +586,7 @@
   }
   function logout(silent) {
     try { if (auth && !silent) fetch(CFG.url + '/auth/v1/logout', { method: 'POST', headers: hdr({}) }); } catch (e) {}
+    clearTimeout(stT); stT = null;
     auth = null; sset('auth', null); sset('cur', null); sset('dkv', null); sset('drec', null); sset('t', null); sset('blobs', null);
     times = {}; dirtyKV = {}; dirtyRec = {}; known = {};
     ui();
