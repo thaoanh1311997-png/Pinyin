@@ -14,23 +14,32 @@ export function tableItems(p, cx, cy, rows, cols, head) {
   if (head) { const r = seg(x, y, x + W, y); r.P = [x, y, .5, x + W, y, .5, x + W, y + rh, .5, x, y + rh, .5, x, y, .5].map(v => +(+v).toFixed(1)); r.fl = '#E6EDFF'; out.push(r); }
   for (let i = 0; i <= rows; i++) out.push(seg(x, y + i * rh, x + W, y + i * rh, LINE, i === 0 || i === rows ? 2 : 1.4));
   for (let j = 0; j <= cols; j++) out.push(seg(x + j * cw, y, x + j * cw, y + H, LINE, j === 0 || j === cols ? 2 : 1.4));
+  const gp = uid(); out.forEach(it => { it.gp = gp; }); out[0].tbm = { r: rows, c: cols, h: head ? 1 : 0 };
   return out;
 }
-export function table(api, btn) {
+/** góc trên trái của một nhóm đồ vật */
+function topLeft(its) { let x = Infinity, y = Infinity; its.forEach(it => { if (it.t === 's') for (let i = 0; i < it.P.length; i += 3) { x = Math.min(x, it.P[i]); y = Math.min(y, it.P[i + 1]); } else { x = Math.min(x, it.x); y = Math.min(y, it.y); } }); return [x, y]; }
+function shift(its, dx, dy) { its.forEach(it => { if (it.t === 's') { for (let i = 0; i < it.P.length; i += 3) { it.P[i] = +(it.P[i] + dx).toFixed(1); it.P[i + 1] = +(it.P[i + 1] + dy).toFixed(1); } } else { it.x += dx; it.y += dy; } }); return its; }
+export function table(api, btn, ed) {
   const E = api.E; if (!E) return;
-  const R = 8, C = 6; let head = true;
+  const R = 8, C = 6, tb = ed && (ed.its.find(x => x.tbm) || {}).tbm; let head = tb ? !!tb.h : true;
   menu(btn, [{ html: `<div class="tb-pick"><div class="tb-h">Chèn bảng kẻ <b class="tb-n">3 × 3</b></div>
     <div class="tb-g">${Array.from({ length: R * C }, (_, k) => `<i data-r="${Math.floor(k / C) + 1}" data-c="${k % C + 1}"></i>`).join('')}</div>
-    <label class="tb-hd"><input type="checkbox" checked> Tô màu hàng đầu</label></div>`, mount: (x, close) => {
+    <label class="tb-hd"><input type="checkbox"${head ? ' checked' : ''}> Tô màu hàng đầu</label></div>`, mount: (x, close) => {
       const g = $('.tb-g', x), n = $('.tb-n', x);
       const hi = (r, c) => { $$('i', g).forEach(i => i.classList.toggle('on', +i.dataset.r <= r && +i.dataset.c <= c)); n.textContent = r + ' hàng × ' + c + ' cột'; };
-      hi(3, 3);
+      hi(tb ? Math.min(R, tb.r) : 3, tb ? Math.min(C, tb.c) : 3); if (tb) $('.tb-h', x).firstChild.textContent = 'Sửa bảng ';
       g.addEventListener('pointermove', e => { const i = e.target.closest('i'); if (i) hi(+i.dataset.r, +i.dataset.c); });
       g.addEventListener('click', e => {
         const i = e.target.closest('i'); if (!i) return; close();
-        const k = api.curPage(), p = E.pages[k], [cx, cy] = api.viewCenter(k);
-        api.addItems(tableItems(p, cx, cy, +i.dataset.r, +i.dataset.c, head));
-        toast('▦ Đã chèn bảng ' + i.dataset.r + ' × ' + i.dataset.c + ' · viết vào từng ô, khoanh Chọn để di chuyển');
+        if (ed) { // đổi số hàng / cột, giữ nguyên chỗ
+          const p = E.pages[ed.pi], news = tableItems(p, p.w / 2, p.h / 2, +i.dataset.r, +i.dataset.c, head), [x0, y0] = topLeft(ed.its), [x1, y1] = topLeft(news);
+          shift(news, x0 - x1, y0 - y1); api.replaceItems(ed.pi, ed.its, news); api.setSel(ed.pi, news.map(x => x.id));
+          toast('▦ Đã đổi thành ' + i.dataset.r + ' × ' + i.dataset.c); return;
+        }
+        const k = api.curPage(), p = E.pages[k], [cx, cy] = api.viewCenter(k), news = tableItems(p, cx, cy, +i.dataset.r, +i.dataset.c, head);
+        api.addItems(news); api.setSel(k, news.map(x => x.id));
+        toast('▦ Đã chèn bảng · kéo để dời, chạm ra ngoài để viết vào ô');
       });
       $('.tb-hd input', x).onchange = e => { head = e.target.checked; };
     } }], { align: 'left' });
@@ -83,12 +92,13 @@ export function mindItems(root, maxW) {
   if (k < 1) items.forEach(it => { if (it.t === 'k') { it.x *= k; it.y *= k; it.w *= k; it.h *= k; } else { for (let i = 0; i < it.P.length; i += 3) { it.P[i] = +(it.P[i] * k).toFixed(1); it.P[i + 1] = +(it.P[i + 1] * k).toFixed(1); } it.w = Math.max(1.4, it.w * k); } });
   return { items, w: W * k, h: H * k };
 }
-export function mindmap(api) {
+export function mindmap(api, btn, ed) {
   const E = api.E; if (!E) return;
+  const src = ed && (ed.its.find(x => x.mms != null) || {}).mms;
   const body = h(`<div class="mm"><p class="mm-tip">Mỗi dòng là một ý. Dòng đầu là ý chính, <b>thụt vào</b> (2 dấu cách) là ý nhỏ hơn.</p>
     <div class="mm-row"><textarea class="mm-in" spellcheck="false"></textarea><div class="mm-pv"><canvas></canvas></div></div></div>`);
   const ta = $('.mm-in', body), cv = $('canvas', body);
-  ta.value = SAMPLE;
+  ta.value = src || SAMPLE;
   ta.addEventListener('keydown', e => { if (e.key === 'Tab') { e.preventDefault(); const s = ta.selectionStart; ta.setRangeText('  ', s, s, 'end'); paint(); } });
   let pt = 0; ta.addEventListener('input', () => { clearTimeout(pt); pt = setTimeout(paint, 250); });
   async function paint() {
@@ -100,14 +110,19 @@ export function mindmap(api) {
     const r = await api.renderPageCanvas(pg, sc * d);
     c.drawImage(r, (cv.width - r.width) / 2, (cv.height - r.height) / 2);
   }
-  sheet({ title: '🧠 Sơ đồ tư duy', body, wide: true, cls: 'mm-sheet', actions: [
-    { label: 'Ví dụ', fn: () => { ta.value = SAMPLE; paint(); } },
-    { label: '＋ Chèn vào trang', primary: true, fn: close => {
+  sheet({ title: src ? '🧠 Sửa sơ đồ tư duy' : '🧠 Sơ đồ tư duy', body, wide: true, cls: 'mm-sheet', actions: [
+    ...(src ? [] : [{ label: 'Ví dụ', fn: () => { ta.value = SAMPLE; paint(); } }]),
+    { label: src ? '✓ Cập nhật' : '＋ Chèn vào trang', primary: true, fn: close => {
       const root = parseOutline(ta.value); if (!root) { toast('Viết ít nhất 1 dòng nha'); return; }
+      const tag = m => { const gp = uid(); m.items.forEach(it => { it.gp = gp; }); m.items.find(it => it.t === 'k').mms = ta.value.replace(/\s+$/, ''); return m.items; };
+      if (ed) {
+        const p = E.pages[ed.pi], m = mindItems(root, p.w - 80), news = tag(m), [x0, y0] = topLeft(ed.its), [x1, y1] = topLeft(news);
+        shift(news, x0 - x1, y0 - y1); api.replaceItems(ed.pi, ed.its, news); close(); api.setSel(ed.pi, news.map(x => x.id)); toast('🧠 Đã cập nhật sơ đồ'); return;
+      }
       const k = api.curPage(), p = E.pages[k], m = mindItems(root, p.w - 80), [cx, cy] = api.viewCenter(k);
       const ox = clamp(cx - m.w / 2, 30, Math.max(30, p.w - m.w - 30)), oy = clamp(cy - m.h / 2, 30, Math.max(30, p.h - m.h - 30));
       m.items.forEach(it => { if (it.t === 'k') { it.x += ox; it.y += oy; } else for (let i = 0; i < it.P.length; i += 3) { it.P[i] = +(it.P[i] + ox).toFixed(1); it.P[i + 1] = +(it.P[i + 1] + oy).toFixed(1); } });
-      api.addItems(m.items); close(); toast('🧠 Đã chèn sơ đồ · chạm nhãn để sửa chữ, khoanh Chọn để di chuyển');
+      tag(m); const kk = api.addItems(m.items); close(); api.setSel(kk, m.items.map(x => x.id)); toast('🧠 Đã chèn sơ đồ · kéo để dời, bấm ✏️ Sửa sơ đồ để đổi chữ');
     } }] });
   setTimeout(paint, 60);
 }

@@ -40,7 +40,7 @@ export function inkBusy() { return !!(E && writingNow()); }
 /** các trang đang mở trong bộ nhớ (để khỏi đọc lại cả sổ từ IndexedDB) */
 window.BM_INK = inkBusy; // shared/sync.js hỏi trước mỗi lượt đồng bộ
 /** cho js/tools2.js (đánh dấu trang, phát lại, hỏi AI) */
-const API = { get E() { return E; }, draw, drawNow: () => drawNow(), curPage, scrollToPage: i => scrollToPage(i, true), markDirty: p => markDirty(p), insertText: v => insertText(v), pageTf: (c, i) => pageTf(c, i), clearLive: () => clearLive(), sel: () => E && E.sel ? selContext() : null, renderPageCanvas: (p, sc) => renderPageCanvas(p, sc, true), addItems: items => { const k = curPage(); commitAdd(k, items); draw(); return k; }, viewCenter: k => viewCenter(k), save: () => flush() };
+const API = { get E() { return E; }, draw, drawNow: () => drawNow(), curPage, scrollToPage: i => scrollToPage(i, true), markDirty: p => markDirty(p), insertText: v => insertText(v), pageTf: (c, i) => pageTf(c, i), clearLive: () => clearLive(), sel: () => E && E.sel ? selContext() : null, renderPageCanvas: (p, sc) => renderPageCanvas(p, sc, true), addItems: items => { const k = curPage(); commitAdd(k, items); draw(); return k; }, viewCenter: k => viewCenter(k), save: () => flush(), setSel: (i, ids) => setSel(i, ids), replaceItems: (i, a, b) => replaceItems(i, a, b, true) };
 export function openPages(nbId) { return E && E.nb.id === nbId ? E.pages : null; }
 
 /* ===================================================================== */
@@ -667,7 +667,8 @@ function grabAt(e, x, y) {
   if (E.ptrs.size !== 1 || E.editing) return false;
   if (E.sel && E.tool !== 'lasso') {
     const hd = E.hdl; E.hdl = null;
-    if (hd || insideSel(x, y)) { selDrag(e, x, y, hd); afterGrab(null); return true; }
+    const inTb = !hd && e.pointerType === 'pen' && E.tool !== 'text' && selItems().some(q => q.tbm); // bút chạm trong bảng = viết vào ô, không kéo bảng
+    if (!inTb && (hd || insideSel(x, y))) { selDrag(e, x, y, hd); afterGrab(null); return true; }
     clearSel();
   }
   if (E.tool !== 'text' || E.hand) return false;
@@ -684,11 +685,69 @@ function afterGrab(tx) {
     if (tx) { clearSel(); if (!moved) editText(tx[0], tx[1], false); }
   };
 }
+/* ---------- chạm để chọn đồ vật (bảng, sơ đồ, sticker, ảnh, chữ) ---------- */
+const isTool3 = it => it.t === 's' && it.sp === 1 && it.v === 4 && it.sh === 1 && it.k === 'ball';
+const MM_ST = { cloud: 0, pill: 1, bracket: 2, note: 3 };
+function groupBox(i, gp) { let b = null; for (const it of E.pages[i].items) if (it.gp === gp) { const q = bbox(it); b = b ? [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])] : q.slice(); } return b; }
+/** bảng / sơ đồ chèn trước bản sửa chưa có nhóm: gom lại theo chỗ chạm nhau */
+function legacyGroup(i) {
+  const p = E.pages[i], its = p.items, cand = its.filter(it => !it.gp && (isTool3(it) || (it.t === 'k' && it.lb && it.st in MM_ST))); if (!cand.some(isTool3)) return;
+  const bx = cand.map(it => { const b = bbox(it); return [b[0] - 5, b[1] - 5, b[2] + 5, b[3] + 5]; }), par = cand.map((_, k) => k);
+  const f = k => par[k] === k ? k : (par[k] = f(par[k]));
+  for (let a = 0; a < cand.length; a++) for (let b = a + 1; b < cand.length; b++) {
+    if (cand[a].t === 'k' && cand[b].t === 'k') continue; // 2 nhãn chỉ nối qua nét
+    const A = bx[a], B = bx[b]; if (A[0] <= B[2] && B[0] <= A[2] && A[1] <= B[3] && B[1] <= A[3]) par[f(a)] = f(b);
+  }
+  const groups = new Map(); cand.forEach((it, k) => { const r = f(k); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(it); });
+  let ch = false;
+  groups.forEach(g => {
+    if (!g.some(isTool3) || g.length < 3) return;
+    const gp = uid(); g.forEach(it => { it.gp = gp; }); ch = true;
+    const labs = g.filter(it => it.t === 'k');
+    if (!labs.length) { // bảng: đếm đường ngang / dọc
+      const ln = g.filter(it => it.P.length === 6), hz = ln.filter(it => Math.abs(it.P[1] - it.P[4]) < 1).length, vt = ln.length - hz;
+      if (hz > 1 && vt > 1) g[0].tbm = { r: hz - 1, c: vt - 1, h: g.some(it => it.fl) ? 1 : 0 };
+      return;
+    }
+    // sơ đồ: dựng lại dàn ý từ nét nối (đầu nét ở mép phải nhãn cha, cuối nét ở mép trái nhãn con)
+    const near = (x, y, side) => { let best = null, bd = 14; labs.forEach(l => { const ex = side ? l.x + l.w : l.x, d = Math.hypot(ex - x, Math.max(0, Math.abs(y - (l.y + l.h / 2)) - l.h / 2)); if (d < bd) { bd = d; best = l; } }); return best; };
+    const kids = new Map(), hasPar = new Set();
+    g.filter(isTool3).forEach(c => { const P = c.P, a = near(P[0], P[1], 1), b = near(P[P.length - 3], P[P.length - 2], 0); if (a && b && a !== b) { if (!kids.has(a)) kids.set(a, []); kids.get(a).push(b); hasPar.add(b); } });
+    const root = labs.filter(l => !hasPar.has(l)).sort((a, b) => MM_ST[a.st] - MM_ST[b.st])[0]; if (!root) return;
+    const out = [], seen = new Set(), walk = (l, d) => { if (seen.has(l)) return; seen.add(l); out.push('  '.repeat(d) + l.lb); (kids.get(l) || []).sort((a, b) => a.y - b.y).forEach(c => walk(c, d + 1)); };
+    walk(root, 0); if (seen.size === labs.length) root.mms = out.join('\n');
+  });
+  if (ch) markDirty(p);
+}
+function objAt(i, lx, ly, pen) {
+  const its = E.pages[i].items, inB = b => lx >= b[0] - 4 && lx <= b[2] + 4 && ly >= b[1] - 4 && ly <= b[3] + 4;
+  if (its.some(it => !it.gp && isTool3(it))) legacyGroup(i);
+  for (let k = its.length - 1; k >= 0; k--) {
+    const it = its[k]; if (it.g || it.t === 's' || it.t === 'tp' || it.t === 'au' || it.t === 'ln') continue;
+    if (pen && !(it.gp && it.t === 'k')) continue; // bút: chỉ nhãn sơ đồ (chạm bút trên sticker có khi là chấm câu)
+    if (it.t === 'x' && E.tool === 'text') continue; // Gõ chữ: chạm chữ là sửa chữ
+    if (inB(it.t === 'x' ? inkBox(it) : bbox(it))) return it;
+  }
+  if (pen || E.tool === 'text') return null; // Gõ chữ: chạm trong bảng là gõ vào ô
+  const seen = new Set();
+  for (let k = its.length - 1; k >= 0; k--) { const it = its[k]; if (!it.gp || seen.has(it.gp)) continue; seen.add(it.gp); const b = groupBox(i, it.gp); if (b && inB(b)) return it; }
+  return null;
+}
+function pickObj(i, it) {
+  let ids = [it.id];
+  if (it.gp) { // cả khối + chữ viết nằm trong bảng / sơ đồ đi theo
+    const b = groupBox(i, it.gp), its = E.pages[i].items;
+    ids = its.filter(x => x.gp === it.gp || (!x.gp && !x.g && x.t !== 'tp' && (q => q[0] >= b[0] - 2 && q[1] >= b[1] - 2 && q[2] <= b[2] + 2 && q[3] <= b[3] + 2)(bbox(x)))).map(x => x.id);
+  }
+  setSel(i, ids); return true;
+}
+function regp(news) { const m = {}; news.forEach(x => { if (x.gp) x.gp = m[x.gp] || (m[x.gp] = uid()); }); return news; }
 function tapAt(x, y) {
   const [wx, wy] = toWorld(x, y);
   if (E.addRect && x >= E.addRect[0] && x <= E.addRect[0] + E.addRect[2] && y >= E.addRect[1] && y <= E.addRect[1] + E.addRect[3]) { addChooser(E.pages.length - 1, true); return true; }
   const i = pageAt(wx, wy); if (i < 0) return false;
   const [lx, ly] = local(i, wx, wy), it = hitInteractive(i, lx, ly);
+  if (!it && !E.zb) { const o = objAt(i, lx, ly, false); if (o) return pickObj(i, o); if (E.sel && E.tool !== 'lasso') { clearSel(); return true; } } // chạm vào bảng / sơ đồ / sticker / ảnh / chữ → chọn để kéo dời
   if (!it && E.tool === 'text' && !E.hand) { if (!writingNow()) textAt(i, lx, ly); return true; } // đang viết tay mà lỡ chạm ngón tay: bỏ qua, không mở khung gõ // chế độ chỉ bút: chạm ngón tay vẫn mở khung gõ chữ
   if (!it) { if (E.zb) { const p = E.pages[i]; E.zb.pi = i; moveZb(lx - E.zb.w * 0.15, ly - (E.zb.h || 60) / 2, true); return true; } return false; }
   if (it.t === 'tp') { const n = Object.assign({}, it, { o: !it.o }); replaceItems(i, [it], [n], true); }
@@ -836,7 +895,8 @@ function inkAct(e, i, lx0, ly0, M) {
   return act;
 }
 function tapAtLocal(i, lx, ly) {
-  const it = hitInteractive(i, lx, ly); if (!it) return false;
+  const it = hitInteractive(i, lx, ly);
+  if (!it) { const o = objAt(i, lx, ly, true); if (o) return pickObj(i, o); return false; }
   if (it.t === 'tp') { const n = Object.assign({}, it, { o: !it.o }); replaceItems(i, [it], [n], true); }
   else if (it.t === 'au') playAudio(it);
   else if (it.t === 'ln') goPageId(it.to);
@@ -1002,10 +1062,12 @@ function placeSel() {
   Object.assign(bx.style, { left: (r[0] - pad) + 'px', top: (r[1] - pad) + 'px', width: (r[2] - r[0] + pad * 2) + 'px', height: (r[3] - r[1] + pad * 2) + 'px' });
   const m = $('.selmenu', E.el);
   if (m) {
+    const rl = $('.lrail', E.el) || document.querySelector('.lrail'), rr = rl && rl.offsetParent ? rl.getBoundingClientRect().right - E.el.getBoundingClientRect().left + 4 : 8; // không nằm dưới cột công cụ trái
+    m.style.maxWidth = (E.vw - Math.max(8, rr) - 8) + 'px';
     const top = topOff(), mh = m.offsetHeight || 50, mw = m.offsetWidth || 300;
     let y = r[1] - pad - mh - 10; if (y < top + 50) y = r[3] + pad + 12;
     if (y + mh > E.vh - 8) y = Math.max(top + 50, (r[1] + r[3]) / 2 - mh / 2);
-    m.style.left = clamp((r[0] + r[2]) / 2 - mw / 2, 8, E.vw - mw - 8) + 'px'; m.style.top = y + 'px';
+    m.style.left = clamp((r[0] + r[2]) / 2 - mw / 2, Math.max(8, rr), E.vw - mw - 8) + 'px'; m.style.top = y + 'px';
     m.style.display = E.sel.moving ? 'none' : '';
   }
 }
@@ -1031,7 +1093,7 @@ function selDrag(e, x, y, hd) {
       draw();
     },
     up() {
-      const m = E.sel.moving; E.sel.moving = null;
+      const m = E.sel.moving; E.sel.moving = null; clearLive(); // xoá hình kéo dở trên lớp vẽ tạm
       if (Math.abs(m.dx) + Math.abs(m.dy) < 0.3 && Math.abs(m.k - 1) < 0.005) { draw(); return; }
       transformSel(p => [m.ax + (p[0] - m.ax) * m.k + m.dx, m.ay + (p[1] - m.ay) * m.k + m.dy], m.k);
     }
@@ -1057,12 +1119,14 @@ function transformSel(f, k) {
 function showSelMenu() {
   let m = $('.selmenu', E.el); if (m) m.remove();
   const its = selItems(); if (!its.length) return;
-  const strokes = its.filter(x => x.t === 's').length, i = E.sel.pi, pdf = !!E.pages[i].bg;
+  const strokes = its.filter(x => x.t === 's').length, i = E.sel.pi, pdf = !!E.pages[i].bg, g0 = (its.find(x => x.gp) || {}).gp, gp1 = g0 && its.every(x => !x.gp || x.gp === g0), gits = its.filter(x => x.gp === g0);
   m = h(`<div class="selmenu">
-    ${strokes || pdf || its.some(x => x.t === 'x') ? `<button class="hot" data-m="look">${ic('lookup')}Tra chữ</button><button data-m="tr">🌐 Dịch</button><button data-m="say">${ic('speaker')}Đọc</button><button data-m="card">${ic('cards')}Thẻ ôn</button><button data-m="ai">🤖 Hỏi AI</button>` : ''}
-    ${its.some(x => x.t === 's' && x.k !== 'hl') ? '<button data-m="conv"><b style="font-size:15px">T</b>Thành chữ</button>' : ''}
+    ${gp1 && its.some(x => x.mms != null) ? '<button class="hot" data-m="mmed">✏️ Sửa sơ đồ</button>' : ''}${gp1 && its.some(x => x.tbm) ? '<button class="hot" data-m="tbed">✏️ Sửa bảng</button>' : ''}
+    ${!gp1 && (strokes || pdf || its.some(x => x.t === 'x')) ? `<button class="hot" data-m="look">${ic('lookup')}Tra chữ</button><button data-m="tr">🌐 Dịch</button><button data-m="say">${ic('speaker')}Đọc</button><button data-m="card">${ic('cards')}Thẻ ôn</button><button data-m="ai">🤖 Hỏi AI</button>` : ''}
+    ${!gp1 && its.some(x => x.t === 's' && x.k !== 'hl') ? '<button data-m="conv"><b style="font-size:15px">T</b>Thành chữ</button>' : ''}
     <button data-m="cut">${ic('cut')}Cắt</button><button data-m="copy">${ic('copy')}Chép</button><button data-m="dup">${ic('dup')}Nhân đôi</button>
     ${its.length === 1 && its[0].lb ? `<button class="hot" data-m="lbed">✏️ Sửa nhãn</button>` : ''}
+
     ${its.some(x => x.t === 'x') ? '<button data-m="font"><b style="font-size:15px">Aa</b>Kiểu chữ</button>' : ''}
     ${strokes || its.some(x => x.lb) ? '<button data-m="color"><span class="sw" style="--c:conic-gradient(#ff6b6b,#ffd93d,#6bcb77,#4d96ff,#b36bff,#ff6b6b);width:22px;height:22px"><i style="background:var(--c);width:18px;height:18px"></i></span>Màu</button>' : ''}
     <button data-m="del">${ic('trash')}Xoá</button></div>`);
@@ -1073,8 +1137,10 @@ function showSelMenu() {
     if (a === 'del') { replaceItems(i, its, [], true); clearSel(); }
     else if (a === 'copy') { copySel(); toast('Đã chép, chọn công cụ ✂️ rồi bấm Dán'); }
     else if (a === 'cut') { copySel(); replaceItems(i, its, [], true); clearSel(); }
-    else if (a === 'dup') { const news = its.map(it => mapItem(Object.assign({}, it, { id: uid() }), p => [p[0] + 18, p[1] + 18], 1)); commitAdd(i, news); setSel(i, news.map(x => x.id)); }
+    else if (a === 'dup') { const news = regp(its.map(it => mapItem(Object.assign({}, it, { id: uid() }), p => [p[0] + 18, p[1] + 18], 1))); commitAdd(i, news); setSel(i, news.map(x => x.id)); }
     else if (a === 'lbed') labelEditor(i, its[0]);
+    else if (a === 'mmed') lazy('tools3').then(m => m.mindmap(API, null, { pi: i, its: gits })).catch(() => {});
+    else if (a === 'tbed') lazy('tools3').then(m => m.table(API, b, { pi: i, its: gits })).catch(() => {});
     else if (a === 'conv') convPicker(b, zh => convSel(i, its, zh));
     else if (a === 'font') { const t0 = its.find(x => x.t === 'x'); fontPicker(b, t0.ff || '', k => { const news = its.map(it => it.t === 'x' ? Object.assign({}, it, { ff: k || undefined }) : it); replaceItems(i, its, news, true); setSel(i, news.map(x => x.id)); }); }
     else if (a === 'color') colorPicker(b, col => { const news = its.map(it => it.t === 's' || it.lb ? Object.assign({}, it, { c: col, _z: it._z || undefined }) : it); replaceItems(i, its, news, true); setSel(i, news.map(x => x.id)); });
@@ -1107,7 +1173,7 @@ function pasteClip() {
   const i = curPage(), p = E.pages[i], [cx, cy] = viewCenter(i);
   let w = 0, hh = 0; E.clip.forEach(it => { const b = bbox(it); w = Math.max(w, b[2]); hh = Math.max(hh, b[3]); });
   const ox = clamp(cx - w / 2, 0, Math.max(0, p.w - w)), oy = clamp(cy - hh / 2, 0, Math.max(0, p.h - hh));
-  const news = E.clip.map(it => mapItem(Object.assign({}, it, { id: uid() }), q => [q[0] + ox, q[1] + oy], 1));
+  const news = regp(E.clip.map(it => mapItem(Object.assign({}, it, { id: uid() }), q => [q[0] + ox, q[1] + oy], 1)));
   commitAdd(i, news); setTool('lasso'); setSel(i, news.map(x => x.id));
 }
 function viewCenter(i) { const [wx, wy] = toWorld(E.vw / 2, E.vh / 2); const [lx, ly] = local(i, wx, wy); const p = E.pages[i]; return [clamp(lx, 40, p.w - 40), clamp(ly, 40, p.h - 40)]; }
