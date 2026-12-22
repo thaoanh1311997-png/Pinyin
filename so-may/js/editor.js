@@ -102,6 +102,7 @@ function mount() {
       <div class="r"><button class="ib" data-a="undo" title="Hoàn tác" aria-label="Hoàn tác">${ic('undo')}</button><button class="ib" data-a="redo" title="Làm lại" aria-label="Làm lại">${ic('redo')}</button><button class="ib" data-a="add" title="Thêm trang" aria-label="Thêm trang">${ic('plus')}</button><button class="ib" data-a="more" title="Thêm" aria-label="Thêm">${ic('more')}</button></div>
     </div>
     <div class="opts"></div>
+    <div class="lrail" role="toolbar" aria-label="Công cụ"><button class="lr" data-a="calc" title="Máy tính" aria-label="Máy tính"><img src="img/tool/calc.webp" alt=""><small>Máy tính</small></button><button class="lr" data-a="ruler" title="Thước kẻ" aria-label="Thước kẻ"><img src="img/tool/ruler.webp" alt=""><small>Thước</small></button><button class="lr" data-a="read" title="Đọc sách" aria-label="Đọc sách"><img src="img/tool/read.webp" alt=""><small>Đọc sách</small></button></div>
     <button class="qsw" data-a="qsw" title="Đổi nhanh Bút ⇄ Tẩy" aria-label="Đổi nhanh Bút và Tẩy"></button>
     <div class="pgno fade"></div>
     <div class="dim"></div>
@@ -133,6 +134,9 @@ function mount() {
 function onBarClick(e) {
   const b = e.target.closest('[data-a],[data-x]'); if (!b || !E) return;
   const a = b.dataset.a || b.dataset.x;
+  if (a === 'calc') { openCalcTool(); return; }
+  if (a === 'ruler') { toggleRuler(); return; }
+  if (a === 'read') { openReadMode(); return; }
   if (a === 'qsw') { if (!E.qswMoved) quickSwap(); E.qswMoved = false; }
   else if (a === 'back') { E.onBack(); }
   else if (a === 'pages') openDrawer();
@@ -1355,11 +1359,9 @@ function moreMenu(btn) {
     { emoji: '🧽', label: 'Xoá nội dung trang', fn: clearPage },
     { emoji: '📑', label: 'Mục lục', sub: E.pages.length + ' trang', fn: () => tocSheet() },
     { emoji: '🔎', label: 'Ô viết phóng to', on: !!E.zb, fn: () => toggleZoomBox() },
-    { emoji: '📖', label: 'Đọc sách', sub: 'Lật trang như sách thật', fn: () => { flush(); import('./read.js').then(m => m.openReader({ pages: E.pages, start: curPage(), title: E.nb.title || '', onClose: i => { if (E) scrollToPage(i); } })); } },
+    { emoji: '📖', label: 'Đọc sách', sub: 'Lật trang như sách thật', fn: () => openReadMode() },
     { emoji: '📏', label: 'Thước kẻ', on: !!E.ruler, fn: () => toggleRuler() },
-    { emoji: '🧮', label: 'Máy tính', sub: 'Viết tay · Khoa học · Giả lập', fn: () => import('./calc.js').then(m => m.openCalc({ insert: v => { const k = curPage(), pp = E.pages[k], [cx, cy] = viewCenter(k), w = Math.min(360, pp.w - 40); const x = clamp(cx - w / 2, 20, pp.w - w - 20), hh = 13 * 1.45 * (v.split('\n').length + 0.6); let y = clamp(cy - 40, 20, pp.h - 60);
-      for (let n = 0; n < 40; n++) { const hit = pp.items.find(it => it.t === 'x' && !it.g && (() => { const bx = bbox(it); return bx && bx[0] < x + w && bx[2] > x && bx[1] < y + hh && bx[3] > y; })()); if (!hit) break; y = bbox(hit)[3] + 10; }
-      commitAdd(k, [{ id: uid(), t: 'x', x, y: Math.min(y, pp.h - 40), w, s: 13, c: '#1F2A44', v }]); draw(); } })) },
+    { emoji: '🧮', label: 'Máy tính', sub: 'Viết tay · Khoa học · Giả lập', fn: () => openCalcTool() },
     { emoji: '📅', label: 'Lịch & nhắc giờ', fn: () => HOOKS.calendar && HOOKS.calendar({ insert: v => { const k = curPage(), pp = E.pages[k]; commitAdd(k, [{ id: uid(), t: 'x', x: 56, y: 70, w: Math.min(440, pp.w - 112), s: 13, c: '#1F2A44', v }]); draw(); toast('Đã chèn lịch tuần này'); } }) },
     { emoji: '🖨️', label: 'In sổ', fn: () => HOOKS.print && flush().then(() => HOOKS.print(E.nb, E.pages)) },
     { emoji: '📤', label: 'Xuất PDF', fn: () => HOOKS.exportPdf && flush().then(() => HOOKS.exportPdf(E.nb, E.pages)) },
@@ -1827,6 +1829,7 @@ export { renderPageCanvas, imageOf, PAPERS };
 const RU_H = 96, CM = 72 / 2.54; // trang tính bằng pt: 1 cm = 28,35 pt
 function toggleRuler(on) {
   on = on == null ? !E.ruler : on;
+  { const b = $('.lr[data-a="ruler"]', E.el); if (b) b.classList.toggle('on', !!on); }
   if (!on) { E.ruler = null; E.rg = null; const el = $('.ruler', E.el); if (el) el.remove(); return; }
   const sv = dev('ruler', null);
   E.ruler = { x: sv ? clamp(sv[0], 40, E.vw - 40) : E.vw / 2, y: sv ? clamp(sv[1], 60, E.vh - 60) : E.vh * 0.62, a: sv ? sv[2] : 0 };
@@ -1910,3 +1913,8 @@ function rulerPaint() {
     if (full && k) c.fillText(Math.abs(k / 8) + ' inch', x, RU_H - 20);
   }
 }
+
+function openReadMode() { flush(); import('./read.js').then(m => m.openReader({ pages: E.pages, start: curPage(), title: E.nb.title || '', onClose: i => { if (E) scrollToPage(i); } })); }
+function openCalcTool() { return import('./calc.js').then(m => m.openCalc({ insert: v => { const k = curPage(), pp = E.pages[k], [cx, cy] = viewCenter(k), w = Math.min(360, pp.w - 40); const x = clamp(cx - w / 2, 20, pp.w - w - 20), hh = 13 * 1.45 * (v.split('\n').length + 0.6); let y = clamp(cy - 40, 20, pp.h - 60);
+      for (let n = 0; n < 40; n++) { const hit = pp.items.find(it => it.t === 'x' && !it.g && (() => { const bx = bbox(it); return bx && bx[0] < x + w && bx[2] > x && bx[1] < y + hh && bx[3] > y; })()); if (!hit) break; y = bbox(hit)[3] + 10; }
+      commitAdd(k, [{ id: uid(), t: 'x', x, y: Math.min(y, pp.h - 40), w, s: 13, c: '#1F2A44', v }]); draw(); } })); }
