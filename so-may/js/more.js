@@ -115,6 +115,33 @@ async function readSel(ctx) {
 const GROQ_MODELS = [{ id: 'moonshotai/kimi-k2-instruct-0905' }, { id: 'openai/gpt-oss-120b', x: { reasoning_effort: 'low' } }, { id: 'llama-3.3-70b-versatile' }];
 const groqKey = () => { try { return localStorage.getItem('bb.groq') || ''; } catch (e) { return ''; } };
 function dichCache(t, v) { let m = {}; try { m = JSON.parse(localStorage.getItem('bm.dich') || '{}') || {}; } catch (e) {} if (v === undefined) return m[t]; m[t] = v; const k = Object.keys(m); if (k.length > 150) k.slice(0, k.length - 150).forEach(x => delete m[x]); try { localStorage.setItem('bm.dich', JSON.stringify(m)); } catch (e) {} }
+/** hỏi AI (Groq, key dùng chung với Bánh Mì); models: thứ tự model muốn thử */
+export async function aiChat(sys, t, o = {}) {
+  const key = groqKey(); if (!key) throw new Error('NOKEY');
+  let last = 'AI đang bận, lát nữa thử lại nha';
+  for (const m of o.models || GROQ_MODELS) {
+    const body = Object.assign({ model: m.id, temperature: o.temp == null ? 0.2 : o.temp, max_tokens: o.max || 1200, messages: [{ role: 'system', content: sys }, { role: 'user', content: t }] }, m.x || {});
+    let r; try { r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify(body) }); } catch (e) { last = 'Cần có mạng để hỏi AI'; continue; }
+    if (r.status === 401) throw new Error('KEY');
+    if (!r.ok) { last = r.status === 429 ? 'Hết lượt AI miễn phí lúc này, lát nữa thử lại nha' : 'AI lỗi ' + r.status; continue; }
+    const j = await r.json(); const v = String(j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
+    if (v) return v;
+  }
+  throw new Error(last);
+}
+/** đọc ảnh bằng AI có mắt (Groq vision) */
+export async function aiVision(prompt, dataUrl) {
+  const key = groqKey(); if (!key) throw new Error('NOKEY');
+  let last = 'AI đang bận, lát nữa thử lại nha';
+  for (const id of ['qwen/qwen3.8-27b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'meta-llama/llama-4-maverick-17b-128e-instruct']) {
+    let r; try { r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify({ model: id, temperature: 0, max_tokens: 1500, messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: dataUrl } }] }] }) }); } catch (e) { last = 'Cần có mạng để hỏi AI'; continue; }
+    if (r.status === 401) throw new Error('KEY');
+    if (!r.ok) { last = r.status === 429 ? 'Hết lượt AI miễn phí lúc này, lát nữa thử lại nha' : 'AI lỗi ' + r.status; continue; }
+    const j = await r.json(); const v = String(j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
+    if (v) return v;
+  }
+  throw new Error(last);
+}
 async function aiDich(t, toZh) {
   const key = groqKey(); if (!key) throw new Error('NOKEY');
   const sys = toZh ? 'Bạn là giáo viên tiếng Trung dạy người Việt. Dịch câu/đoạn tiếng Việt người dùng gửi sang tiếng Trung giản thể tự nhiên, chính xác, đủ ý. Chỉ trả lời câu tiếng Trung, không pinyin, không giải thích.'
