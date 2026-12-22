@@ -112,7 +112,8 @@ async function readSel(ctx) {
 /* ===================================================================== */
 /*                       DỊCH (khoanh vùng → AI)                           */
 /* ===================================================================== */
-const GROQ_MODELS = [{ id: 'moonshotai/kimi-k2-instruct-0905' }, { id: 'openai/gpt-oss-120b', x: { reasoning_effort: 'low' } }, { id: 'llama-3.3-70b-versatile' }];
+const GROQ_MODELS = [{ id: 'openai/gpt-oss-120b', x: { reasoning_effort: 'low' } }, { id: 'qwen/qwen3.8-27b' }, { id: 'openai/gpt-oss-20b', x: { reasoning_effort: 'low' } }]; /* danh sách model Groq 12/2026: kimi, llama đã bị gỡ */
+export function hasAIKey() { return !!groqKey(); }
 const groqKey = () => { try { return localStorage.getItem('bb.groq') || ''; } catch (e) { return ''; } };
 function dichCache(t, v) { let m = {}; try { m = JSON.parse(localStorage.getItem('bm.dich') || '{}') || {}; } catch (e) {} if (v === undefined) return m[t]; m[t] = v; const k = Object.keys(m); if (k.length > 150) k.slice(0, k.length - 150).forEach(x => delete m[x]); try { localStorage.setItem('bm.dich', JSON.stringify(m)); } catch (e) {} }
 /** hỏi AI (Groq, key dùng chung với Bánh Mì); models: thứ tự model muốn thử */
@@ -133,7 +134,7 @@ export async function aiChat(sys, t, o = {}) {
 export async function aiVision(prompt, dataUrl) {
   const key = groqKey(); if (!key) throw new Error('NOKEY');
   let last = 'AI đang bận, lát nữa thử lại nha';
-  for (const id of ['qwen/qwen3.8-27b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'meta-llama/llama-4-maverick-17b-128e-instruct']) {
+  for (const id of ['qwen/qwen3.8-27b', 'qwen/qwen3.8-27b']) { /* Groq 12/2026 chỉ còn model này đọc được ảnh; lỗi tạm thì thử lại 1 lần */
     let r; try { r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify({ model: id, temperature: 0, max_tokens: 1500, messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: dataUrl } }] }] }) }); } catch (e) { last = 'Cần có mạng để hỏi AI'; continue; }
     if (r.status === 401) throw new Error('KEY');
     if (!r.ok) { last = r.status === 429 ? 'Hết lượt AI miễn phí lúc này, lát nữa thử lại nha' : 'AI lỗi ' + r.status; continue; }
@@ -475,6 +476,7 @@ async function indexPage(p, nb) {
       pg.items.forEach(it => { if (it.t === 'x' && it.v) parts.push(it.v); });
       if (pg.bg && !pg.ocr) { const t = await pdfTextIn(pg, [0, 0, pg.w, pg.h]); if (t) parts.push(t); }
       for (const line of lineGroups(pg.items).slice(0, 40)) {
+        while (ED.inkBusy()) await new Promise(r => setTimeout(r, 1500)); // nhường cho nét viết
         const [zh, vi] = await Promise.all([recognize(line, 'zh_CN'), recognize(line, 'vi')]);
         if (zh[0]) parts.push(zh[0]); if (vi[0] && vi[0] !== zh[0]) parts.push(vi[0]);
       }
@@ -482,8 +484,10 @@ async function indexPage(p, nb) {
       rec.ocr = parts.join(' ').slice(0, 6000); rec.oh = hh; pg.ocr = rec.ocr; pg.oh = hh;
       await S.put('pg', rec);
       // gộp chỉ mục cả sổ để tìm ở kệ sổ
+      while (ED.inkBusy()) await new Promise(r => setTimeout(r, 1500));
       const nbr = await S.get('nb', n.id); if (!nbr) continue;
-      const ps = await S.getMany('pg', nbr.pages);
+      const open = ED.openPages(n.id), byId = open && new Map(open.map(x => [x.id, x]));
+      const ps = byId && nbr.pages.every(id => byId.has(id)) ? nbr.pages.map(id => byId.get(id)) : await S.getMany('pg', nbr.pages);
       nbr.ocr = ps.map(x => x && x.ocr || '').join('\n').slice(0, 40000);
       await S.put('nb', nbr); if (ED.currentNb() && ED.currentNb().id === n.id) ED.currentNb().ocr = nbr.ocr;
     }

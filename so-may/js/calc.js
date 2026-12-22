@@ -161,12 +161,19 @@ function buildHw() {
     <div class="hw-res"><div class="hw-q"></div><div class="hw-a"></div><div class="sr-b" hidden><button data-hr="steps">📖 Xem cách làm</button><button data-hr="put">✍️ Ghi lên trang</button></div></div>`;
   C.hw = { strokes: [], er: false, t: 0, job: 0 };
   const cv = $('.hw-cv', p);
-  let cur = null, pid = null;
+  let cur = null, pid = null, ptype = '';
+  C.hw.pen = !!dev('penSeen', false); // máy đã dùng bút → ngón tay / lòng bàn tay không viết
   const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, e.pressure || .5]; };
   cv.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'pen') C.hw.pen = true; else if (C.hw.pen && e.pointerType === 'touch') return; // tì tay khi viết bút
-    if (pid != null) return;
-    pid = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (x) {} clearTimeout(C.hw.t);
+    const pen = e.pointerType === 'pen';
+    if (pen) C.hw.pen = true; else if (C.hw.pen && e.pointerType === 'touch') return; // tì tay khi viết bút
+    if (pid != null) {
+      if (!pen && ptype === 'pen') return;
+      // bút chạm khi đang có một chạm khác (lòng bàn tay đặt trước, hoặc iOS làm rơi pointerup) → bỏ nét kia, viết bằng bút
+      if (Array.isArray(cur) && ptype !== 'pen') { const k = C.hw.strokes.indexOf(cur); if (k >= 0) C.hw.strokes.splice(k, 1); }
+      pid = null; cur = null;
+    }
+    pid = e.pointerId; ptype = e.pointerType; try { cv.setPointerCapture(e.pointerId); } catch (x) {} clearTimeout(C.hw.t); C.hw.job++;
     const q = pt(e);
     if (C.hw.er) { cur = 'er'; eraseAt(q); return; }
     cur = [q[0], q[1], q[2]]; C.hw.strokes.push(cur); $('.hw-hint', p).hidden = true; hwDraw();
@@ -174,10 +181,10 @@ function buildHw() {
   cv.addEventListener('pointermove', e => {
     if (e.pointerId !== pid || !cur) return;
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-    for (const ev of (evs.length ? evs : [e])) { const q = pt(ev); if (cur === 'er') eraseAt(q); else cur.push(q[0], q[1], q[2]); }
-    hwDraw();
+    for (const ev of (evs.length ? evs : [e])) { const q = pt(ev); if (cur === 'er') eraseAt(q); else { const n = cur.length; if (n >= 3 && Math.hypot(cur[n - 3] - q[0], cur[n - 2] - q[1]) < 0.6) continue; cur.push(q[0], q[1], q[2]); } }
+    if (cur !== 'er') hwDrawLast(); // chỉ vẽ thêm đoạn mới, không vẽ lại cả bảng mỗi lần di bút
   });
-  const up = e => { if (e.pointerId !== pid) return; pid = null; const was = cur; cur = null; if (was && was !== 'er') { clearTimeout(C.hw.t); C.hw.t = setTimeout(hwRead, 800); } };
+  const up = e => { if (e.pointerId !== pid) return; pid = null; const was = cur; cur = null; if (was && was !== 'er') { hwDraw(); clearTimeout(C.hw.t); C.hw.t = setTimeout(hwRead, 900); } };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   p.addEventListener('click', e => {
     const b = e.target.closest('[data-h]');
@@ -197,6 +204,15 @@ function eraseAt(q) {
   if (C.hw.strokes.length !== n) { hwDraw(); clearTimeout(C.hw.t); C.hw.t = setTimeout(hwRead, 600); if (!C.hw.strokes.length) $('.hw-hint', C.el).hidden = false; }
 }
 function hwResize() { if (!C || !C.hw) return; const cv = $('.hw-cv', C.el), r = cv.getBoundingClientRect(); if (!r.width) return; const d = devicePixelRatio || 1; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); hwDraw(); }
+function hwDrawLast() { // nối tiếp nét đang viết (đoạn cong mượt giữa các điểm giữa)
+  const S = C.hw.strokes, P = S[S.length - 1]; if (!P || P.length < 9) { hwDraw(); return; }
+  const cv = $('.hw-cv', C.el), c = cv.getContext('2d'), d = devicePixelRatio || 1, n = P.length;
+  c.setTransform(d, 0, 0, d, 0, 0); c.strokeStyle = '#F4F7FF'; c.lineCap = c.lineJoin = 'round'; c.lineWidth = 3.2;
+  if (P._d == null || P._d < 3) P._d = 3; // điểm đã vẽ tới
+  c.beginPath(); c.moveTo((P[P._d - 3] + P[P._d]) / 2, (P[P._d - 2] + P[P._d + 1]) / 2);
+  for (let i = P._d; i < n - 3; i += 3) c.quadraticCurveTo(P[i], P[i + 1], (P[i] + P[i + 3]) / 2, (P[i + 1] + P[i + 4]) / 2);
+  c.stroke(); P._d = n - 3;
+}
 function hwDraw() {
   const cv = $('.hw-cv', C.el), c = cv.getContext('2d'), d = devicePixelRatio || 1;
   c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
@@ -215,14 +231,47 @@ export function mathFromInk(s) {
   if (!eq) t = t.replace(/(\d|\))\s*[xX×]\s*(?=\d|\()/g, '$1×'); // 3x4 → 3×4 khi không phải phương trình
   return t.replace(/X/g, 'x').replace(/\*\*/g, '^');
 }
+const VISION_P = 'Read the handwritten math in this image. Reply with ONLY the expression or equation in plain text: digits, + - × : / ^ ( ) = , letters x y, √ for square root, ; between equations of a system. Use / for fractions (a/b) and ^ for powers: a small raised number after a letter, number or bracket is a power (x^2). Several lines that continue one equation (a line starting with = or an operator) belong together on one line. If it is a word problem in Vietnamese, copy the text exactly.';
 async function hwRead() {
   if (!C) return; if (!C.hw.strokes.length) { hwShow(null); return; }
-  const my = ++C.hw.job;
-  const { recognize } = await import('./more.js');
-  let cands = []; try { cands = await recognize(C.hw.strokes, 'en'); } catch (e) {}
-  if (!C || my !== C.hw.job) return;
+  const my = ++C.hw.job, M = await import('./more.js'), live = () => C && my === C.hw.job;
+  hwShow('', null, 'Đang đọc…');
+  // có key AI: đọc bằng AI nhìn ảnh (hiểu số mũ, phân số, nhiều dòng) — Google chỉ đọc được chữ thường một dòng
+  if (M.hasAIKey() && navigator.onLine) {
+    try {
+      const q = mathFromInk(firstLine(await M.aiVision(VISION_P, hwImage())));
+      if (!live()) return;
+      try { hwShow(q, solve(q, { deg: C.deg })); return; } catch (e) {}
+    } catch (e) { if (!live()) return; if (e.message === 'KEY') keyAsk(true); }
+  }
+  let cands = []; try { cands = await inkCands(C.hw.strokes, M.recognize); } catch (e) {}
+  if (!live()) return;
   for (const c of cands) { const q = mathFromInk(c); if (!/\d/.test(q)) continue; try { const r = solve(q, { deg: C.deg }); hwShow(q, r); return; } catch (e) {} }
   hwShow(cands[0] ? mathFromInk(cands[0]) : '', null, navigator.onLine ? 'Chưa đọc rõ · bấm AI để đọc kỹ hơn' : 'Cần có mạng để đọc chữ viết tay');
+}
+const firstLine = raw => (String(raw).split('\n').map(x => x.trim()).filter(Boolean)[0] || '').replace(/^`+|`+$/g, '').replace(/^\$+|\$+$/g, '');
+const sbox = (P, k) => { let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9; for (let i = 0; i < P.length; i += 3) { x1 = Math.min(x1, P[i]); x2 = Math.max(x2, P[i]); y1 = Math.min(y1, P[i + 1]); y2 = Math.max(y2, P[i + 1]); } return { P, k, x1, y1, x2, y2 }; };
+const med = a => { const b = [...a].sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : 0; };
+/** chữ viết tay → các cách đọc: tách dòng, nhận ra số mũ (nét nhỏ nằm cao bên phải), rồi mới đến cách đọc nguyên khối của Google */
+export async function inkCands(S, rec) {
+  const bs = S.map(sbox), sorted = [...bs].sort((a, b) => a.y1 - b.y1), tol = 0.25 * (med(bs.map(o => o.y2 - o.y1)) || 20), lines = [];
+  sorted.forEach(o => { const L = lines[lines.length - 1]; if (L && o.y1 <= L.y2 + tol) { L.s.push(o); L.y2 = Math.max(L.y2, o.y2); } else lines.push({ s: [o], y2: o.y2 }); });
+  const [parts, whole] = await Promise.all([Promise.all(lines.map(L => lineText(L.s, rec))), rec(S, 'en').catch(() => [])]);
+  let t = '';
+  parts.filter(Boolean).forEach(n => { t = !t ? n : (/^[=+\-×*:/^]/.test(n) || /[=+\-×*:/^(]$/.test(t)) ? t + n : t + ';' + n; });
+  return [t, ...whole].filter(Boolean);
+}
+async function lineText(ss, rec) {
+  ss = [...ss].sort((a, b) => a.x1 - b.x1);
+  const bot = med(ss.map(o => o.y2).concat(ss.map(o => o.y2))), H = Math.max(...ss.map(o => o.y2)) - Math.min(...ss.map(o => o.y1));
+  const Hc = med(ss.filter(o => o.y2 - o.y1 > 0.3 * H).map(o => o.y2 - o.y1)) || H;
+  const ov = (a, b) => Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1));
+  ss.forEach(o => { o.sup = (o.y1 + o.y2) / 2 < bot - 0.8 * Hc && o.y2 - o.y1 < 0.75 * Hc; });
+  ss.forEach((o, i) => { if (!o.sup) return; const w = Math.max(1, o.x2 - o.x1); if (i === 0 || ss.some(m => !m.sup && ov(o, m) > 0.3 * w)) o.sup = false; }); // gạch ngang trên đầu số 5, 7… không phải số mũ
+  if (!ss.some(o => o.sup)) { const r = await rec(ss.sort((a, b) => a.k - b.k).map(o => o.P), 'en').catch(() => []); return r[0] || ''; }
+  const runs = []; ss.forEach(o => { const R = runs[runs.length - 1]; if (R && R.sup === o.sup) R.s.push(o); else runs.push({ sup: o.sup, s: [o] }); });
+  const txt = await Promise.all(runs.map(R => rec(R.s.sort((a, b) => a.k - b.k).map(o => o.P), 'en').then(c => R.sup ? (c.find(x => /^[0-9a-z]+$/i.test(x)) || c[0] || '') : (c[0] || '')).catch(() => '')));
+  return runs.map((R, i) => R.sup ? '^' + (txt[i].length > 1 ? '(' + txt[i] + ')' : txt[i]) : txt[i]).join('');
 }
 function hwShow(q, r, err) {
   const box = $('.hw-res', C.el), b = $('.sr-b', box);
@@ -238,9 +287,9 @@ async function hwAI() {
   try {
     const img = hwImage();
     const { aiVision, aiChat } = await import('./more.js');
-    const raw = await aiVision('Read the handwritten math in this image. Reply with ONLY the expression or equation in plain text: digits, + - × : / ^ ( ) = , letters x y, √ for square root, ; between equations of a system. Use / for fractions (a/b) and ^ for powers. If it is a word problem in Vietnamese, copy the text exactly.', img);
+    const raw = await aiVision(VISION_P, img);
     if (!C) return;
-    const q = mathFromInk((raw.split('\n').map(s => s.trim()).filter(Boolean)[0] || '').replace(/^`+|`+$/g, ''));
+    const q = mathFromInk(firstLine(raw));
     try { const r = solve(q, { deg: C.deg }); hwShow(q, r); showSteps(q, r); }
     catch (e) {
       hwShow(q, null, 'AI đang giải…');
@@ -262,7 +311,7 @@ function hwImage() { // nét trắng → ảnh nền trắng chữ đen, cắt s
   return cv.toDataURL('image/png');
 }
 const AI_SYS = 'Bạn là giáo viên toán giỏi, giảng cho học sinh Việt Nam. Giải bài toán người dùng gửi, trình bày từng bước ngắn gọn, đúng chương trình phổ thông Việt Nam, kiểm tra lại phép tính thật kỹ. Viết thuần chữ (không LaTeX, không markdown, không dấu *), mỗi bước một dòng bắt đầu bằng "Bước 1:", "Bước 2:"... Dùng ký hiệu ×, :, ², √. Dòng cuối: "Đáp số: ...".';
-const AI_MODELS = [{ id: 'openai/gpt-oss-120b', x: { reasoning_effort: 'medium' } }, { id: 'moonshotai/kimi-k2-instruct-0905' }, { id: 'llama-3.3-70b-versatile' }];
+const AI_MODELS = [{ id: 'openai/gpt-oss-120b', x: { reasoning_effort: 'medium' } }, { id: 'qwen/qwen3.8-27b' }, { id: 'openai/gpt-oss-20b', x: { reasoning_effort: 'medium' } }];
 const cleanAI = v => v.replace(/\\\(|\\\)|\\\[|\\\]|\$/g, '').replace(/\*\*/g, '').replace(/\\times/g, '×').replace(/\\cdot/g, '×').replace(/\\div/g, ':').replace(/\\sqrt\{([^}]*)\}/g, '√($1)').replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '$1/$2');
 function keyAsk(bad) {
   const b = $('.cst-body', C.el);

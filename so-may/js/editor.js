@@ -35,6 +35,11 @@ export function isOpen() { return !!E; }
 export function _st() { return E; } // dùng khi kiểm thử
 export const _t = { delPage: i => delPage(i), movePage: (a, b) => movePage(a, b), insertToc: a => insertToc(a) };
 export function currentNb() { return E && E.nb; }
+/** đang viết (bút vừa chạm trong 2s, hoặc chữ viết tay chờ nhận) → việc nền (đồng bộ, chỉ mục) nên đợi */
+export function inkBusy() { return !!(E && writingNow()); }
+/** các trang đang mở trong bộ nhớ (để khỏi đọc lại cả sổ từ IndexedDB) */
+window.BM_INK = inkBusy; // shared/sync.js hỏi trước mỗi lượt đồng bộ
+export function openPages(nbId) { return E && E.nb.id === nbId ? E.pages : null; }
 
 /* ===================================================================== */
 export async function openEditor(nbId, root, onBack, goPage) {
@@ -1236,8 +1241,11 @@ export function flush() {
   ps.push(S.put('nb', E.nb));
   return Promise.all(ps).catch(e => toast('Chưa lưu được: ' + (e && e.message || 'lỗi bộ nhớ')));
 }
+let remT = 0;
 async function onRemote() { // máy khác vừa gửi thay đổi về
   if (!E) return;
+  // đang viết thì đợi ngừng tay rồi mới nạp (đọc lại cả sổ + vẽ lại làm nét viết bị khựng)
+  clearTimeout(remT); if (writingNow() || E.dirty.size) { remT = setTimeout(onRemote, 2500); return; }
   const nb = await S.get('nb', E.nb.id);
   if (!nb || nb.del) { toast('Sổ này vừa bị xoá ở máy khác'); E.onBack(); return; }
   if (!E) return;

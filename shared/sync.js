@@ -494,6 +494,8 @@
   function run() {
     if (!ON || !auth) return Promise.resolve();
     if (busy) { again = true; return Promise.resolve(); }
+    // trang đang có người viết (vd. Sổ Mây) → để vài giây sau, khỏi làm nét viết bị khựng
+    try { if (window.BM_INK && window.BM_INK()) { clearTimeout(pushT); pushT = setTimeout(run, 3000); return Promise.resolve(); } } catch (e) {}
     if (!navigator.onLine) { lastErr = 'offline'; ui(); return Promise.resolve(); }
     busy = true; lastErr = ''; changedHere = false; ui();
     var cur = sget('cur', { kv: '1970-01-01T00:00:00Z', rec: '1970-01-01T00:00:00Z' });
