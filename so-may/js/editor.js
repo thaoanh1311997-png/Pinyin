@@ -39,7 +39,7 @@ export function currentNb() { return E && E.nb; }
 export function inkBusy() { return !!(E && writingNow()); }
 /** các trang đang mở trong bộ nhớ (để khỏi đọc lại cả sổ từ IndexedDB) */
 window.BM_INK = inkBusy; // shared/sync.js hỏi trước mỗi lượt đồng bộ
-/** cho js/tools2.js (đánh dấu trang, đồng hồ, phát lại, hỏi AI) */
+/** cho js/tools2.js (đánh dấu trang, phát lại, hỏi AI) */
 const API = { get E() { return E; }, draw, drawNow: () => drawNow(), curPage, scrollToPage: i => scrollToPage(i, true), markDirty: p => markDirty(p), insertText: v => insertText(v), pageTf: (c, i) => pageTf(c, i), clearLive: () => clearLive(), sel: () => E && E.sel ? selContext() : null, renderPageCanvas: (p, sc) => renderPageCanvas(p, sc, true) };
 export function openPages(nbId) { return E && E.nb.id === nbId ? E.pages : null; }
 
@@ -109,7 +109,7 @@ function mount() {
       <div class="r"><button class="ib" data-a="undo" title="Hoàn tác" aria-label="Hoàn tác">${ic('undo')}</button><button class="ib" data-a="redo" title="Làm lại" aria-label="Làm lại">${ic('redo')}</button><button class="ib" data-a="add" title="Thêm trang" aria-label="Thêm trang">${ic('plus')}</button><button class="ib" data-a="more" title="Thêm" aria-label="Thêm">${ic('more')}</button></div>
     </div>
     <div class="opts"></div>
-    <div class="lrail" role="toolbar" aria-label="Công cụ"><button class="lr" data-a="calc" title="Máy tính" aria-label="Máy tính"><img src="img/tool/calc.webp" alt=""><small>Máy tính</small></button><button class="lr" data-a="ruler" title="Thước kẻ" aria-label="Thước kẻ"><img src="img/tool/ruler.webp" alt=""><small>Thước</small></button><button class="lr" data-a="read" title="Đọc sách" aria-label="Đọc sách"><img src="img/tool/read.webp" alt=""><small>Đọc sách</small></button><button class="lr" data-a="bookmark" title="Đánh dấu trang" aria-label="Đánh dấu trang"><img src="img/tool/bookmark.webp" alt=""><small>Đánh dấu</small></button><button class="lr" data-a="timer" title="Đồng hồ học tập" aria-label="Đồng hồ học tập"><img src="img/tool/timer.webp" alt=""><small>Đồng hồ</small><b class="lrb" hidden></b></button><button class="lr" data-a="replay" title="Phát lại nét viết" aria-label="Phát lại nét viết"><img src="img/tool/replay.webp" alt=""><small>Phát lại</small></button><button class="lr" data-a="ai" title="Hỏi AI" aria-label="Hỏi AI"><img src="img/tool/ai.webp" alt=""><small>Hỏi AI</small></button></div>
+    <div class="lrail" role="toolbar" aria-label="Công cụ"><button class="lr" data-a="calc" title="Máy tính" aria-label="Máy tính"><img src="img/tool/calc.webp" alt=""><small>Máy tính</small></button><button class="lr" data-a="ruler" title="Thước kẻ" aria-label="Thước kẻ"><img src="img/tool/ruler.webp" alt=""><small>Thước</small></button><button class="lr" data-a="read" title="Đọc sách" aria-label="Đọc sách"><img src="img/tool/read.webp" alt=""><small>Đọc sách</small></button><button class="lr" data-a="bookmark" title="Đánh dấu trang" aria-label="Đánh dấu trang"><img src="img/tool/bookmark.webp" alt=""><small>Đánh dấu</small></button><button class="lr" data-a="replay" title="Phát lại nét viết" aria-label="Phát lại nét viết"><img src="img/tool/replay.webp" alt=""><small>Phát lại</small></button><button class="lr" data-a="ai" title="Hỏi AI" aria-label="Hỏi AI"><img src="img/tool/ai.webp" alt=""><small>Hỏi AI</small></button></div>
     <button class="qsw" data-a="qsw" title="Đổi nhanh Bút ⇄ Tẩy" aria-label="Đổi nhanh Bút và Tẩy"></button>
     <div class="pgno fade"></div>
     <div class="dim"></div>
@@ -144,7 +144,7 @@ function onBarClick(e) {
   if (a === 'calc') { openCalcTool(); return; }
   if (a === 'ruler') { toggleRuler(); return; }
   if (a === 'read') { openReadMode(); return; }
-  if (a === 'bookmark' || a === 'timer' || a === 'replay' || a === 'ai') { lazy('tools2').then(m => m[a](API, b)).catch(() => {}); return; }
+  if (a === 'bookmark' || a === 'replay' || a === 'ai') { lazy('tools2').then(m => m[a](API, b)).catch(() => {}); return; }
   if (a === 'qsw') { if (!E.qswMoved) quickSwap(); E.qswMoved = false; }
   else if (a === 'back') { E.onBack(); }
   else if (a === 'pages') openDrawer();

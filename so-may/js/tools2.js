@@ -1,20 +1,15 @@
-/* Sổ Mây · công cụ cột trái đợt 2: Đánh dấu trang · Đồng hồ học tập (Pomodoro) · Phát lại nét viết · Hỏi AI */
+/* Sổ Mây · công cụ cột trái đợt 2: Đánh dấu trang · Phát lại nét viết · Hỏi AI */
 import { $, h, esc, clamp, toast, menu, isPhone } from './ui.js';
 import { drawStroke } from './ink.js';
 
-const dev = (k, d) => { try { const v = localStorage.getItem('sm.dev.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
-const setDev = (k, v) => { try { localStorage.setItem('sm.dev.' + k, JSON.stringify(v)); } catch (e) {} };
-const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 /** đặt bảng nổi ngay dưới thanh công cụ (thanh có thể 1 hay 2 hàng) */
 function underBar(api, el) {
   if (isPhone()) return; const E = api.E; if (!E) return;
   const b = ['.bar', '.opts'].map(q => E.el.querySelector(q)).filter(x => x && x.offsetHeight).reduce((m, x) => Math.max(m, x.getBoundingClientRect().bottom), 0);
   el.style.top = Math.round(b - E.el.getBoundingClientRect().top + 10) + 'px';
 }
-const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
-window.__smT2Close = () => { stopReplay(); closeTimer(); closeAI(); };
+window.__smT2Close = () => { stopReplay(); closeAI(); };
 
 /* ===================================================================== */
 /*                              ĐÁNH DẤU TRANG                            */
@@ -33,83 +28,6 @@ export function bookmark(api, btn) {
     ...marks.map(([q, k]) => ({ emoji: '📍', label: name(q, k), on: k === i, fn: () => api.scrollToPage(k) }))
   ], { align: 'left' });
 }
-
-/* ===================================================================== */
-/*                         ĐỒNG HỒ HỌC TẬP (POMODORO)                     */
-/* ===================================================================== */
-// trạng thái trên máy này: { mode, dur (giây), end (ms, khi đang chạy) | left (giây, khi dừng) }
-const MODES = [{ k: 'f25', t: 'Tập trung', m: 25, f: 1 }, { k: 'f45', t: 'Tập trung', m: 45, f: 1 }, { k: 'b5', t: 'Nghỉ ngắn', m: 5 }, { k: 'b15', t: 'Nghỉ dài', m: 15 }];
-const modeOf = k => MODES.find(x => x.k === k) || MODES[0];
-let T = dev('pomo', null), tEl = null, tInt = 0;
-const leftOf = () => !T ? 0 : T.end ? Math.max(0, Math.round((T.end - Date.now()) / 1000)) : T.left;
-const mmss = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
-function saveT() { setDev('pomo', T); }
-function doneToday() { const r = lsGet('sm.pomo', null); return r && r.d === today() ? r.n : 0; }
-function setMode(k) { const m = modeOf(k); T = { mode: m.k, dur: m.m * 60, left: m.m * 60 }; saveT(); }
-function beep() {
-  try {
-    const A = window.AudioContext || window.webkitAudioContext, a = new A();
-    [0, 0.45, 0.9].forEach(t => { const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = 880; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(0.0001, a.currentTime + t); g.gain.exponentialRampToValueAtTime(0.3, a.currentTime + t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + t + 0.35); o.start(a.currentTime + t); o.stop(a.currentTime + t + 0.4); });
-    setTimeout(() => a.close && a.close(), 1800);
-  } catch (e) {}
-  if (navigator.vibrate) navigator.vibrate([200, 120, 200]);
-}
-function finish() {
-  const m = modeOf(T.mode);
-  if (m.f) { const n = doneToday() + 1; lsSet('sm.pomo', { d: today(), n }); }
-  beep();
-  const next = m.f ? (doneToday() % 4 === 0 ? 'b15' : 'b5') : 'f25';
-  setMode(next); paintTimer(); paintBadge();
-  toast(m.f ? '🍅 Xong ' + m.m + ' phút tập trung! Nghỉ ' + modeOf(next).m + ' phút nha' : '⏰ Hết giờ nghỉ, học tiếp thôi!', m.f ? 'Nghỉ ngay' : 'Bắt đầu', () => { startT(); }, 12000);
-}
-function tick() {
-  if (!T || !T.end) { clearInterval(tInt); tInt = 0; paintBadge(); return; }
-  if (leftOf() <= 0) { clearInterval(tInt); tInt = 0; finish(); return; }
-  paintTimer(); paintBadge();
-}
-function startT() { if (!T) setMode('f25'); if (T.end) return; T.end = Date.now() + leftOf() * 1000; delete T.left; saveT(); if (!tInt) tInt = setInterval(tick, 1000); tick(); }
-function pauseT() { if (!T || !T.end) return; T.left = leftOf(); delete T.end; saveT(); tick(); paintTimer(); }
-function resetT() { setMode(T ? T.mode : 'f25'); paintTimer(); paintBadge(); }
-function paintBadge() {
-  const b = document.querySelector('.lr[data-a="timer"] .lrb'); if (!b) return;
-  const run = T && T.end; b.hidden = !run; if (run) b.textContent = Math.ceil(leftOf() / 60) + "'";
-}
-function paintTimer() {
-  if (!tEl) return;
-  const s = leftOf(), m = modeOf(T.mode), run = !!T.end, R = 54, L = 2 * Math.PI * R, frac = T.dur ? s / T.dur : 0;
-  $('.pm-t', tEl).textContent = mmss(s);
-  $('.pm-m', tEl).textContent = m.t;
-  const arc = $('.pm-arc', tEl); arc.setAttribute('stroke-dasharray', L.toFixed(1)); arc.setAttribute('stroke-dashoffset', (L * (1 - frac)).toFixed(1));
-  tEl.classList.toggle('brk', !m.f);
-  const go = $('[data-p="go"]', tEl); go.textContent = run ? '❚❚ Tạm dừng' : s < T.dur ? '▶ Tiếp tục' : '▶ Bắt đầu';
-  tEl.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === T.mode));
-  const n = doneToday(); $('.pm-n', tEl).textContent = n ? '🍅 × ' + n + ' hôm nay' : 'Chưa có 🍅 nào hôm nay';
-}
-function closeTimer() { if (tEl) { tEl.remove(); tEl = null; } }
-export function timer(api) {
-  if (tEl) { closeTimer(); return; }
-  if (!T) setMode('f25');
-  tEl = h(`<div class="pomo" role="dialog" aria-label="Đồng hồ học tập">
-    <div class="pm-hd"><b>Đồng hồ học tập</b><button class="pm-x" data-p="x" aria-label="Đóng">✕</button></div>
-    <div class="pm-modes">${MODES.map(m => `<button data-m="${m.k}">${m.f ? '🍅 ' + m.m + "'" : '☕ ' + m.m + "'"}</button>`).join('')}</div>
-    <div class="pm-ring"><svg viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="54" class="pm-bg"/><circle cx="64" cy="64" r="54" class="pm-arc" transform="rotate(-90 64 64)"/></svg><div class="pm-in"><div class="pm-t"></div><div class="pm-m"></div></div></div>
-    <div class="pm-btn"><button class="pri" data-p="go"></button><button data-p="rs" aria-label="Đặt lại">↺</button></div>
-    <div class="pm-n"></div></div>`);
-  (api.E ? api.E.el : document.body).appendChild(tEl); underBar(api, tEl);
-  tEl.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.m) { setMode(b.dataset.m); paintTimer(); paintBadge(); return; }
-    const a = b.dataset.p;
-    if (a === 'x') closeTimer();
-    else if (a === 'go') { T.end ? pauseT() : startT(); paintTimer(); }
-    else if (a === 'rs') resetT();
-  });
-  paintTimer();
-}
-// mở lại app khi đồng hồ còn chạy → chạy tiếp
-if (T && T.end) { if (leftOf() > 0) tInt = setInterval(tick, 1000); else setTimeout(finish, 500); }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && T && T.end) tick(); });
-export function _pomo() { return { T, left: leftOf(), today: doneToday(), start: startT, pause: pauseT, finish, setMode }; } // kiểm thử
 
 /* ===================================================================== */
 /*                             PHÁT LẠI NÉT VIẾT                          */
