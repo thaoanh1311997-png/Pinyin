@@ -777,3 +777,16 @@ input, select, textarea { font: inherit; color: inherit; }
 #stage .ruler canvas { display: block; border-radius: 6px; }
 #stage .ruler .ru-ang { position: absolute; top: 50%; transform: translate(-50%,-50%); background: #1F2A44; color: #fff; font: 700 15px Nunito, system-ui, sans-serif; padding: 4px 12px; border-radius: 999px; opacity: 0; transition: opacity .15s; }
 #stage .ruler .ru-ang.on { opacity: 1; }
+/* ---------- đọc sách lật trang ---------- */
+.rd { position: fixed; inset: 0; z-index: 90; background: radial-gradient(ellipse at 50% 40%, #4a3f36, #231d19 75%); opacity: 0; transition: opacity .2s; touch-action: none; user-select: none; -webkit-user-select: none; }
+.rd.on { opacity: 1; } .rd.out { opacity: 0; }
+.rd-cv { position: absolute; inset: 0; display: block; }
+.rd-top { position: absolute; left: 0; right: 0; top: 0; height: 56px; padding: env(safe-area-inset-top) 12px 0; display: flex; align-items: center; gap: 10px; color: #f5ecdf; transition: opacity .2s; font-family: Nunito, system-ui, sans-serif; }
+.rd-x { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; font-size: 18px; cursor: pointer; }
+.rd-t { flex: 1; font-size: 16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rd-n { font-weight: 700; font-size: 14px; background: rgba(255,255,255,.14); padding: 5px 12px; border-radius: 999px; }
+.rd-bot { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; padding: 0 24px env(safe-area-inset-bottom); display: flex; align-items: center; transition: opacity .2s; }
+.rd-sl { width: 100%; max-width: 520px; margin: 0 auto; accent-color: #f0b35a; }
+.rd.bare .rd-top, .rd.bare .rd-bot { opacity: 0; pointer-events: none; }
+.rd.nd .rd-cv { animation: rdnd .3s; }
+@keyframes rdnd { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }

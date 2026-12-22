@@ -68,7 +68,7 @@ export async function openEditor(nbId, root, onBack, goPage) {
   addEventListener('paste', onPaste);
 }
 export function closeEditor() {
-  if (window.__smCalcClose) window.__smCalcClose();
+  if (window.__smCalcClose) window.__smCalcClose(); if (window.__smReadClose) window.__smReadClose();
   if (!E) return;
   finishText();
   flush();
@@ -1355,6 +1355,7 @@ function moreMenu(btn) {
     { emoji: '🧽', label: 'Xoá nội dung trang', fn: clearPage },
     { emoji: '📑', label: 'Mục lục', sub: E.pages.length + ' trang', fn: () => tocSheet() },
     { emoji: '🔎', label: 'Ô viết phóng to', on: !!E.zb, fn: () => toggleZoomBox() },
+    { emoji: '📖', label: 'Đọc sách', sub: 'Lật trang như sách thật', fn: () => { flush(); import('./read.js').then(m => m.openReader({ pages: E.pages, start: curPage(), title: E.nb.title || '', onClose: i => { if (E) scrollToPage(i); } })); } },
     { emoji: '📏', label: 'Thước kẻ', on: !!E.ruler, fn: () => toggleRuler() },
     { emoji: '🧮', label: 'Máy tính', sub: 'Viết tay · Khoa học · Giả lập', fn: () => import('./calc.js').then(m => m.openCalc({ insert: v => { const k = curPage(), pp = E.pages[k], [cx, cy] = viewCenter(k), w = Math.min(360, pp.w - 40); const x = clamp(cx - w / 2, 20, pp.w - w - 20), hh = 13 * 1.45 * (v.split('\n').length + 0.6); let y = clamp(cy - 40, 20, pp.h - 60);
       for (let n = 0; n < 40; n++) { const hit = pp.items.find(it => it.t === 'x' && !it.g && (() => { const bx = bbox(it); return bx && bx[0] < x + w && bx[2] > x && bx[1] < y + hh && bx[3] > y; })()); if (!hit) break; y = bbox(hit)[3] + 10; }
