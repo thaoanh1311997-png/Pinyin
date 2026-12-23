@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-22T02:51:35.402Z",
+ "updated": "2026-12-23T01:43:33.402Z",
  "channels": [
   {
    "key": "supersimple",
@@ -287,6 +287,11 @@
    "title": "Dave and Ava - Nursery Rhymes and Baby Songs",
    "videos": [
     {
+     "id": "__VgkAnnY8s",
+     "t": "🎊 Opposites for Kids | Itsy Bitsy Spider – Christmas Version | Dave and Ava Christmas Songs 🎊",
+     "d": "3:16"
+    },
+    {
      "id": "jtXtO_rKV5Y",
      "t": "🎊 Deck The Halls - Dave and Ava Nursery Rhymes and Christmas Songs 🎊",
      "d": "40:11"
@@ -400,11 +405,6 @@
      "id": "JbFNx-s7lvQ",
      "t": "🎂 Pat a Cake  | Dave and Ava Nursery Rhymes | Jack Sprat | Baby Rhymes and Kids Songs 🎂",
      "d": "31:44"
-    },
-    {
-     "id": "L6K4Tu-6-kE",
-     "t": "🫶 New Opposites for Kids | Nursery Rhymes and Baby Songs | Dave and Ava 🫶",
-     "d": "3:56"
     }
    ]
   },
