@@ -260,7 +260,7 @@
       '<p style="margin:4px 0 8px;color:var(--sub)">' + esc(sp[2]) + '</p>' +
       '<div class="say"><div class="s">' + rb(sp[3]) + '<span class="vi">' + esc(sp[4]) + '</span></div><button class="spk" type="button" data-t="' + esc(sp[3]) + '" aria-label="Nghe">🔊</button></div>' +
       '<div class="sec-h" style="margin-top:12px">Từ mới <small>đã vào sổ tay</small></div><div class="chips">' +
-      [[sp[0], sp[1]]].concat(sp[5]).map(function (w) { return '<button class="wchip" type="button" data-t="' + esc(w[0]) + '"><span class="zh">' + rb(w[0]) + '</span><small>' + esc(w[1]) + '</small> 🔊</button>'; }).join('') + '</div>',
+      [[sp[0], sp[1]]].concat(sp[5].filter(function (w) { return w[0] !== sp[0]; })).map(function (w) { return '<button class="wchip" type="button" data-t="' + esc(w[0]) + '"><span class="zh">' + rb(w[0]) + '</span><small>' + esc(w[1]) + '</small> 🔊</button>'; }).join('') + '</div>',
       function (box) {
         $$('[data-t]', box).forEach(function (b) { b.addEventListener('click', function () { speak(b.dataset.t, 'n', b.classList.contains('spk') ? b : null); }); });
         speak(sp[3], 'n', $('.spk', box));
