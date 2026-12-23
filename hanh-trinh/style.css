@@ -330,3 +330,14 @@ html[data-theme=dark] .lane{background:rgba(0,0,0,.35)}
 .gamecard.col{flex-direction:column;align-items:stretch}
 .gamecard .gr{display:flex;align-items:center;gap:14px}
 .gamecard .gr .stars{flex:none;font-size:18px}
+
+img.art{display:block;width:100%;height:100%;object-fit:cover}
+.poster.tall{aspect-ratio:3/4}
+.poster.tall img.art{object-position:50% 80%}
+.poster.tall .ov{top:0;bottom:auto;padding:58px 20px 60px;background:linear-gradient(rgba(255,248,236,.92),rgba(255,248,236,.55) 60%,transparent);color:#3B2414}
+.poster.tall .ov .zh{color:#B3261E;text-shadow:0 2px 0 #fff}
+.poster.tall .ov .py,.poster.tall .ov .vi small{color:#6B4A33}
+.mapbar .pv img.art{object-position:50% 72%}
+.scene img.art{position:absolute;inset:0;object-position:50% 62%}
+.poster .back,.poster .num{z-index:2}
+.scene img.art{object-position:50% 40%}

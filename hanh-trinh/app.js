@@ -162,32 +162,45 @@
     chengdu: [-22, 10, 'end'], chongqing: [18, 32, 'start'], zhangjiajie: [22, 10, 'start'], guilin: [22, 10, 'start'], kunming: [0, 50, 'middle'], hekou: [-20, 20, 'end'] };
   function pt(i) { return i < 0 ? M.hn : M.xy[i]; }
   function canGo(p) { return p.at < 0 || (p.at < C.length - 1 && (p.stars[C[p.at].id] || 0) >= 1); }
+  var PCOL = ['#CFE8D5', '#F7DDC4', '#E3DAF0', '#F6E8B8', '#D4E6F2', '#F3D3D8', '#DCEBC6'];
+  var IMG = { beijing: 1 }; // cảnh vẽ tay (ChatGPT) ở img/<id>.jpg; ga chưa có ảnh dùng tranh SVG cũ
+  function art(id) { return IMG[id] ? '<img class="art" src="img/' + id + '.jpg?v=1" alt="" decoding="async">' : ART[id](); }
+  function hasImg(id) { return !!IMG[id]; }
   function mapSvg(p, trainAt) {
     var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    var fill = dark ? { cn: '#1D3340', vn: '#2E3F33', o: '#16252E' } : { cn: '#F4EBD7', vn: '#F3D3A6', o: '#E6E1D5' };
-    var land = '';
-    for (var k in M.land) land += '<path d="' + M.land[k] + '" fill="' + (fill[k] || fill.o) + '"/>';
+    var land = '<rect x="0" y="0" width="1000" height="1100" fill="' + (dark ? '#102530' : '#CDE5EC') + '"/>';
+    for (var k in M.land) if (k !== 'cn') land += '<path d="' + M.land[k] + '" fill="' + (k === 'vn' ? (dark ? '#2C3B2E' : '#F1E2C2') : (dark ? '#1A2A33' : '#EDE8DD')) + '" stroke="' + (dark ? '#22353F' : '#D9D2C2') + '" stroke-width="1.5"/>';
+    land += '<path d="' + M.land.cn + '" fill="' + (dark ? '#22343E' : '#FBF6EA') + '"/>';
+    var pl = '';
+    (M.prov || []).forEach(function (q, i) {
+      land += '<path d="' + q.d + '" fill="' + (dark ? ['#1F3B3F', '#2A3540', '#30343F', '#2E3A33', '#263848', '#36313C', '#2B3B35'][i % 7] : PCOL[i % 7]) + '" stroke="' + (dark ? '#0F1E26' : '#fff') + '" stroke-width="2.2" stroke-linejoin="round"/>';
+      if (q.c[0] > 150 && q.c[0] < 930 && q.c[1] > 80 && q.c[1] < 980 && q.zh.length < 4 && !M.xy.some(function (z) { return Math.abs(z[0] - q.c[0]) < 75 && Math.abs(z[1] - q.c[1]) < 45; }))
+        pl += '<text x="' + q.c[0] + '" y="' + q.c[1] + '" font-size="17" text-anchor="middle" fill="' + (dark ? '#5D7480' : '#9A9180') + '" font-family="Noto Serif SC,serif" letter-spacing="3">' + q.zh + '</text>';
+    });
+    land += '<path d="' + M.land.cn + '" fill="none" stroke="' + (dark ? '#4B6370' : '#B8AE98') + '" stroke-width="2.5" stroke-linejoin="round"/>';
     var pts = [M.hn].concat(M.xy), all = 'M' + pts.map(function (q) { return q.join(' '); }).join(' L');
     var done = 'M' + pts.slice(0, p.at + 2).map(function (q) { return q.join(' '); }).join(' L');
     var st = C.map(function (c, i) {
       var q = M.xy[i], l = LBL[c.id] || [20, 10, 'start'], s = p.stars[c.id] || 0;
       var cls = i <= p.at ? (i === p.at ? 'cur' : 'done') : (i === p.at + 1 ? 'next' : 'lock');
-      var col = i <= p.at ? (dark ? '#2BB3A6' : '#0F766E') : (i === p.at + 1 ? '#E0A526' : (dark ? '#4A5A66' : '#B9B2A3'));
+      var col = i <= p.at ? '#D2462C' : (i === p.at + 1 ? '#E0A526' : (dark ? '#6A7A86' : '#A79F8E'));
+      var w = c.zh.length * 27 + 22, x0 = l[2] === 'start' ? q[0] + l[0] - 10 : l[2] === 'end' ? q[0] + l[0] - w + 10 : q[0] + l[0] - w / 2;
       return '<g class="st ' + cls + '" data-i="' + i + '"><circle cx="' + q[0] + '" cy="' + q[1] + '" r="36" fill="transparent"/>' +
-        (i === p.at ? '<circle class="ring" cx="' + q[0] + '" cy="' + q[1] + '" r="18" fill="none" stroke="' + col + '" stroke-width="5"/>' : '') +
-        '<circle class="dot" cx="' + q[0] + '" cy="' + q[1] + '" r="' + (i === p.at ? 15 : 12) + '" fill="' + (i <= p.at ? col : (dark ? '#0E151C' : '#fff')) + '" stroke="' + col + '" stroke-width="6"/>' +
-        (s ? '<text x="' + q[0] + '" y="' + (q[1] + 5) + '" font-size="15" text-anchor="middle" fill="#fff" stroke="none">' + s + '</text>' : '') +
-        '<text x="' + (q[0] + l[0]) + '" y="' + (q[1] + l[1]) + '" font-size="30" text-anchor="' + l[2] + '" fill="' + (dark ? '#E7EEF3' : '#1D2A36') + '" stroke="' + (dark ? '#0F2A36' : '#fff') + '" stroke-width="7">' + c.zh + '</text></g>';
+        (i === p.at ? '<circle class="ring" cx="' + q[0] + '" cy="' + q[1] + '" r="19" fill="none" stroke="' + col + '" stroke-width="5"/>' : '') +
+        '<circle class="dot" cx="' + q[0] + '" cy="' + q[1] + '" r="' + (i === p.at ? 14 : 11) + '" fill="' + (i <= p.at ? col : '#fff') + '" stroke="' + (i <= p.at ? '#fff' : col) + '" stroke-width="5"/>' +
+        (s ? '<text x="' + q[0] + '" y="' + (q[1] + 5) + '" font-size="14" text-anchor="middle" fill="#fff">' + s + '</text>' : '') +
+        '<rect x="' + x0 + '" y="' + (q[1] + l[1] - 27) + '" width="' + w + '" height="38" rx="19" fill="' + (dark ? '#0E1A21' : '#fff') + '" opacity="' + (cls === 'lock' ? .75 : .96) + '" stroke="' + (cls === 'next' ? '#E0A526' : 'none') + '" stroke-width="3"/>' +
+        '<text x="' + (x0 + w / 2) + '" y="' + (q[1] + l[1]) + '" font-size="26" text-anchor="middle" font-weight="700" fill="' + (cls === 'lock' ? (dark ? '#7D8B95' : '#8F8676') : (dark ? '#E7EEF3' : '#1D2A36')) + '">' + c.zh + '</text></g>';
     }).join('');
     var tp = pt(trainAt);
-    return '<svg viewBox="110 40 860 975" xmlns="http://www.w3.org/2000/svg"><g class="land">' + land + '</g>' +
-      '<text x="420" y="300" font-size="44" fill="' + (dark ? '#2A4553' : '#D9CCB0') + '" font-family="Noto Serif SC,serif" font-weight="900" letter-spacing="16">中 国</text>' +
-      '<text x="262" y="1002" font-size="24" fill="' + (dark ? '#4E6355' : '#B07D45') + '" font-weight="800">VIỆT NAM</text>' +
-      '<path d="' + all + '" fill="none" stroke="' + (dark ? '#33434F' : '#CFC6B4') + '" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>' +
-      '<path d="' + all + '" fill="none" stroke="' + (dark ? '#16252E' : '#fff') + '" stroke-width="3" stroke-dasharray="2 10" stroke-linejoin="round"/>' +
-      '<path id="doneLine" d="' + done + '" fill="none" stroke="' + (dark ? '#2BB3A6' : '#0F766E') + '" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>' +
-      '<g class="st hn"><circle cx="' + M.hn[0] + '" cy="' + M.hn[1] + '" r="10" fill="#D2462C"/><text x="' + (M.hn[0] + 18) + '" y="' + (M.hn[1] + 8) + '" font-size="22" fill="' + (dark ? '#E7EEF3' : '#7A3B1E') + '" stroke="' + (dark ? '#0F2A36' : '#fff') + '" stroke-width="6" font-weight="800" style="font-family:var(--ui)">Hà Nội</text></g>' +
-      st + '<g id="train" class="trainmk" transform="translate(' + tp[0] + ' ' + (tp[1] - 34) + ')"><circle r="26" fill="#fff" stroke="' + (dark ? '#2BB3A6' : '#0F766E') + '" stroke-width="4"/><text y="12" font-size="32" text-anchor="middle">🚆</text></g></svg>';
+    return '<svg viewBox="110 40 860 975" xmlns="http://www.w3.org/2000/svg"><g class="land">' + land + '</g>' + pl +
+      '<text x="262" y="1002" font-size="24" fill="' + (dark ? '#6E8572' : '#B07D45') + '" font-weight="800" letter-spacing="2">VIỆT NAM</text>' +
+      '<path d="' + all + '" fill="none" stroke="' + (dark ? '#0E1A21' : '#fff') + '" stroke-width="15" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<path d="' + all + '" fill="none" stroke="' + (dark ? '#7A6A3A' : '#F2C45A') + '" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<path d="' + all + '" fill="none" stroke="' + (dark ? '#0E1A21' : '#fff') + '" stroke-width="2.5" stroke-dasharray="10 10" stroke-linejoin="round" opacity=".8"/>' +
+      '<path id="doneLine" d="' + done + '" fill="none" stroke="#D2462C" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<g class="st hn"><circle cx="' + M.hn[0] + '" cy="' + M.hn[1] + '" r="10" fill="#D2462C" stroke="#fff" stroke-width="4"/><text x="' + (M.hn[0] + 18) + '" y="' + (M.hn[1] + 8) + '" font-size="22" fill="' + (dark ? '#E7EEF3' : '#7A3B1E') + '" stroke="' + (dark ? '#0F2A36' : '#fff') + '" stroke-width="6" paint-order="stroke" font-weight="800" style="font-family:var(--ui)">Hà Nội</text></g>' +
+      st + '<g id="train" class="trainmk" transform="translate(' + tp[0] + ' ' + (tp[1] - 34) + ')"><circle r="26" fill="#fff" stroke="#D2462C" stroke-width="4"/><text y="12" font-size="32" text-anchor="middle">🚆</text></g></svg>';
   }
   function mapView() {
     var p = prog(), n = Object.keys(p.stamp).length, tot = 0; for (var k in p.stars) tot += p.stars[k];
@@ -196,8 +209,8 @@
     var bar;
     if (!cur) bar = '<div class="pv">' + ART.hero() + '</div><div class="tx"><small>Ga xuất phát · Hà Nội</small><b>Tàu sắp chạy!</b></div><button class="btn" id="goBtn" type="button">🚆 Xuất phát</button>';
     else if (done) bar = '<div class="pv">' + ART.hekou() + '</div><div class="tx"><small>Đã về đến Việt Nam</small><b>Hoàn thành hành trình 🎉</b></div><a class="btn gold" href="#/ho-chieu">Xem</a>';
-    else if (canGo(p)) bar = '<div class="pv">' + ART[nx.id]() + '</div><div class="tx"><small>Ga tiếp theo</small><b><span class="zh">' + nx.zh + '</span>' + nx.vi + '</b></div><button class="btn" id="goBtn" type="button">🚆 Đi</button>';
-    else bar = '<div class="pv">' + ART[cur.id]() + '</div><div class="tx"><small>Đang ở ga · cần 1 ★ để đi tiếp</small><b><span class="zh">' + cur.zh + '</span>' + cur.vi + '</b></div><a class="btn" href="#/ga/' + cur.id + '">Vào ga</a>';
+    else if (canGo(p)) bar = '<div class="pv">' + art(nx.id) + '</div><div class="tx"><small>Ga tiếp theo</small><b><span class="zh">' + nx.zh + '</span>' + nx.vi + '</b></div><button class="btn" id="goBtn" type="button">🚆 Đi</button>';
+    else bar = '<div class="pv">' + art(cur.id) + '</div><div class="tx"><small>Đang ở ga · cần 1 ★ để đi tiếp</small><b><span class="zh">' + cur.zh + '</span>' + cur.vi + '</b></div><a class="btn" href="#/ga/' + cur.id + '">Vào ga</a>';
     view.innerHTML = '<div class="fade"><div class="mapwrap">' + mapSvg(p, p.at) + '</div><div class="card mapbar">' + bar + '</div>' +
       '<div class="prog"><div class="card"><i>🛂</i><div><b>' + n + '/13</b><small>con dấu</small></div></div><div class="card"><i>⭐</i><div><b>' + tot + '/39</b><small>ngôi sao</small></div></div></div></div>';
     var gb = $('#goBtn'); if (gb) gb.addEventListener('click', function () { travel(); });
@@ -212,7 +225,7 @@
   }
   function stationPeek(c, msg) {
     openSheet('<div class="sh-h"><div class="t"><b><span class="zh">' + c.zh + '</span> · ' + esc(c.vi) + '</b><small>' + esc(c.prov) + '</small></div><button class="x" type="button">✕</button></div>' +
-      '<div class="poster" style="margin-top:0">' + ART[c.id]() + '</div><div class="gamecard card"><div class="gi">' + GAMES[c.game][0] + '</div><div class="gt"><b>' + GAMES[c.game][1] + '</b><small>' + GAMES[c.game][2] + '</small></div></div><p class="hint">🔒 ' + esc(msg) + '</p>');
+      '<div class="poster" style="margin-top:0">' + art(c.id) + '</div><div class="gamecard card"><div class="gi">' + GAMES[c.game][0] + '</div><div class="gt"><b>' + GAMES[c.game][1] + '</b><small>' + GAMES[c.game][2] + '</small></div></div><p class="hint">🔒 ' + esc(msg) + '</p>');
   }
   var traveling = false;
   function travel() {
@@ -238,7 +251,7 @@
     var i = C.findIndex(function (c) { return c.id === id; }), c = C[i], p = prog();
     if (!c || i > p.at) { location.replace('#/'); return; }
     var g = GAMES[c.game], s = p.stars[c.id] || 0, nx = C[i + 1];
-    var html = '<div class="fade"><div class="poster">' + ART[c.id]() + '<a class="back" href="#/" aria-label="Bản đồ">←</a><span class="num">Ga ' + (i + 1) + '/13</span>' +
+    var html = '<div class="fade"><div class="poster' + (hasImg(c.id) ? ' tall' : '') + '">' + art(c.id) + '<a class="back" href="#/" aria-label="Bản đồ">←</a><span class="num">Ga ' + (i + 1) + '/13</span>' +
       '<div class="ov"><div><span class="zh">' + c.zh + '</span> <span class="py">' + esc(pyOf(c.zh)) + '</span></div><div class="vi">' + esc(c.vi) + ' <small>· ' + esc(c.prov) + '</small></div></div></div>' +
       '<a class="card gamecard col" href="#/choi/' + c.id + '"><div class="gr"><div class="gi">' + g[0] + '</div><div class="gt"><b>' + g[1] + '</b><small>' + g[2] + '</small><span class="tag">' + g[3] + ' · ' + LV[S.lv][0] + '</span></div>' + stars(s) + '</div><div class="btn wide">' + (s ? '🔁 Chơi lại' : '▶ Chơi') + '</div></a>' +
       '<div class="sec-h">📍 Địa danh <small>chạm để xem, nghe</small></div><div class="spots">' +
@@ -276,7 +289,7 @@
     if (!c || i > p.at) { location.replace('#/'); return; }
     var g = GAMES[c.game], my = ++session;
     view.innerHTML = '<div class="game fade"><div class="g-top"><button class="x" id="gx" type="button" aria-label="Thoát">✕</button><div class="tt"><b>' + g[0] + ' ' + g[1] + '</b><small>' + c.zh + ' · ' + esc(c.vi) + ' · ' + LV[S.lv][0] + '</small><div class="bar"><i id="gbar" style="width:0"></i></div></div><span class="g-sc" id="gsc">0</span></div>' +
-      '<div class="scene" id="gscene">' + ART[c.id]() + '<div class="lay" id="glay"></div></div><div class="stage" id="gstage"></div></div><div class="fb" id="gfb"></div>';
+      '<div class="scene" id="gscene">' + art(c.id) + '<div class="lay" id="glay"></div></div><div class="stage" id="gstage"></div></div><div class="fb" id="gfb"></div>';
     window.scrollTo(0, 0);
     $('#gx').addEventListener('click', function () { session++; stopVoice(); location.hash = '#/ga/' + c.id; });
     var stage = $('#gstage'), fb = $('#gfb'), score = 0;
