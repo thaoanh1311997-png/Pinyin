@@ -1,0 +1,28 @@
+name: Hành Trình Hoa Hạ · tự chơi trên WebKit (Safari iPhone)
+on:
+  workflow_dispatch:
+  push:
+    branches: [ht-webkit-test]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - run: npm i --no-save playwright && npx playwright install --with-deps webkit
+      - name: Run
+        run: |
+          mkdir -p /tmp/srv /tmp/shots && ln -s "$PWD" /tmp/srv/Pinyin
+          (cd /tmp/srv && python3 -m http.server 8123 >/dev/null 2>&1 &)
+          sleep 2
+          ENGINE=webkit PW="$PWD/node_modules/playwright" SHOT=/tmp/shots node tools/hanh-trinh/test/play.cjs | tee ht-report.txt
+          WRONG=1 LVS=1 ENGINE=webkit PW="$PWD/node_modules/playwright" node tools/hanh-trinh/test/play.cjs | tee -a ht-report.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report
+          path: |
+            ht-report.txt
+            /tmp/shots/

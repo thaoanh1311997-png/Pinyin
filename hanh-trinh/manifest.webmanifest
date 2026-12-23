@@ -1,0 +1,18 @@
+{
+  "name": "Hành Trình Hoa Hạ · Đi tàu học tiếng Trung",
+  "short_name": "Hoa Hạ",
+  "description": "Đi tàu qua 13 ga nổi tiếng của Trung Quốc, mỗi ga một trò chơi tiếng Trung.",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "background_color": "#F5F0E6",
+  "theme_color": "#0F766E",
+  "lang": "vi",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

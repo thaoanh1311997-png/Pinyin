@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hành Trình Hoa Hạ · Đi tàu học tiếng Trung</title>
+<meta name="description" content="Đi tàu qua 13 ga nổi tiếng của Trung Quốc, mỗi ga một trò chơi tiếng Trung theo trình độ HSK.">
+<meta name="theme-color" content="#0F766E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hoa Hạ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<script>try{var t=localStorage.getItem('ht.theme');document.documentElement.setAttribute('data-theme',t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@700;900&display=swap">
+<link rel="stylesheet" href="style.css?v=1">
+<script>window.BM_SYNC_TXT={mascot:'<div class="sync-badge">旅</div>',outT:'Lưu hành trình trên mọi máy',outS:'Đăng nhập 1 lần trên mỗi máy là thấy đúng ga, sao, con dấu, sổ tay',go:'Đăng nhập',outNote:'🔒 Chưa có tài khoản thì tự tạo luôn. Dùng đúng tên + mật khẩu này trên máy khác.',inS:'Ga đã đến, sao, con dấu và sổ tay tự lưu lên tài khoản',inOk:'Máy nào đăng nhập cũng thấy y như vầy',inNote:'Máy khác: mở ⚙ → Lưu trên mọi máy',pulled:'Đã lấy hành trình mới từ máy khác'};</script>
+<script src="../shared/sync.js?v=12"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/" aria-label="Về bản đồ"><span class="logo">旅</span><span class="bt"><b>Hành Trình Hoa Hạ</b><small>华夏之旅</small></span></a>
+  <button class="lv-chip" id="lvChip" type="button"></button>
+  <button class="ic" id="themeBtn" type="button" aria-label="Đổi sáng tối"></button>
+  <button class="ic" id="setBtn" type="button" aria-label="Cài đặt">⚙</button>
+</header>
+<main id="view"></main>
+<nav class="tabs" id="tabs">
+  <a href="#/" data-t="map"><i>🗺️</i><span>Hành trình</span></a>
+  <a href="#/ho-chieu" data-t="pass"><i>🛂</i><span>Hộ chiếu</span></a>
+  <a href="#/so-tay" data-t="nb"><i>📒</i><span>Sổ tay</span><em id="dueBadge" hidden></em></a>
+</nav>
+<div id="sheet" class="sheet" hidden><div class="sheet-bg"></div><div class="sheet-box" role="dialog" aria-modal="true"></div></div>
+<div id="toast" class="toast" role="status"></div>
+<script src="../shared/voice.js?v=2"></script>
+<script src="data.js?v=1"></script>
+<script src="map.js?v=1"></script>
+<script src="art.js?v=1"></script>
+<script src="app.js?v=1"></script>
+<script src="games.js?v=1"></script>
+</body>
+</html>

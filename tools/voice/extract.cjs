@@ -123,6 +123,22 @@ for (const f of ['hsk', 'life', 'talk', 'world', 'radicals']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/khau-ngu.js'), 'utf8'), sb);
   sb.window.KN_BUILTIN.forEach(it => (it.lines || []).forEach(l => add(l.zh, it.m === 'p' ? 'n' : (l.s === 'B' ? 'n' : 'f'), l.py || null, 'onthi-kn'))); }
 
+// ---- Hành Trình Hoa Hạ (hanh-trinh/data.js; pinyin từng chữ đã soát trong HT.py). Giọng như games.js gọi:
+// m = nhân viên cửa khẩu + lời nhờ ở tàu điện Cao cấp; f = lời đáp đúng, khách gọi món, loa tàu điện; còn lại n
+{ const sb = { window: {} }; sb.window.window = sb.window; vm.createContext(sb);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'hanh-trinh/data.js'), 'utf8'), sb);
+  const H = sb.window.HT, G = H.games, PYH = t => H.py[t] || null, skipN = new Set();
+  const mf = (t, who) => { add(t, who, PYH(t), 'hanh-trinh'); };
+  for (const lv in G.hoithoai) G.hoithoai[lv].forEach(q => { mf(q[0], 'm'); mf(q[2], 'f'); skipN.add(q[0]); });
+  for (const lv in G.goimon) G.goimon[lv].forEach(q => { mf(q[0], 'f'); skipN.add(q[0]); });
+  G.metroClue.forEach(c => { mf(c[0], 'm'); skipN.add(c[0]); });
+  G.metroLine.forEach(x => { const n = x[0]; mf(n, 'f'); mf('下一站，' + n + '。', 'f'); mf(n + '到了。', 'f');
+    if (G.metroXfer[n]) mf('下一站，' + n + '，' + G.metroXfer[n] + '。', 'f'); skipN.add('下一站，' + n + '。'); skipN.add(n + '到了。'); skipN.add('下一站，' + n + '，' + G.metroXfer[n] + '。'); });
+  for (const t in H.py) if (!skipN.has(t)) add(t, 'n', PYH(t), 'hanh-trinh');
+  // câu dẫn của địa danh (đọc khi mở thẻ) không bỏ dấu câu
+  H.cities.forEach(c => (c.spots || []).forEach(s => { add(s[0], 'n', PYH(s[0]), 'hanh-trinh'); add(s[3], 'n', PYH(s[3]), 'hanh-trinh'); }));
+}
+
 // pinyin từng chữ (dạng số, chưa biến điệu) để giọng AI đọc đúng như pinyin hiện trên web
 const TONE = { 'ā':'a1','á':'a2','ǎ':'a3','à':'a4','ē':'e1','é':'e2','ě':'e3','è':'e4','ī':'i1','í':'i2','ǐ':'i3','ì':'i4','ō':'o1','ó':'o2','ǒ':'o3','ò':'o4','ū':'u1','ú':'u2','ǔ':'u3','ù':'u4','ǖ':'v1','ǘ':'v2','ǚ':'v3','ǜ':'v4','ü':'v0' };
 function num(sy) { // 'zhǎng' → 'zhang3'; không dấu → thanh nhẹ 5
