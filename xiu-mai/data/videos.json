@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23T01:43:33.402Z",
+ "updated": "2026-12-24T01:51:33.619Z",
  "channels": [
   {
    "key": "supersimple",
@@ -695,6 +695,11 @@
    "title": "Sesame Street",
    "videos": [
     {
+     "id": "XcoQERDzTcM",
+     "t": "Elmo Runs the Race and MORE 🏎️⭐ | FOUR Sesame Street Full Episodes",
+     "d": "1:45:13"
+    },
+    {
      "id": "TweunDW-EAo",
      "t": "Mecha Builders' Festive Holiday Decorations ✨  | Sesame Street Full Episodes",
      "d": "23:23"
@@ -808,11 +813,6 @@
      "id": "1FqWyIumLZs",
      "t": "Elmo's Favorite Nursery Rhymes 🤩 | 2 Hours | Sesame Street",
      "d": "1:54:15"
-    },
-    {
-     "id": "8H_rHojWFkk",
-     "t": "Elmo & Friends Visit the Farm!  🐄 🐖 🐤  | FOUR Sesame Street Full Episodes",
-     "d": "1:42:14"
     }
    ]
   },
@@ -1103,6 +1103,11 @@
    "title": "Pocoyo English - Official Channel",
    "videos": [
     {
+     "id": "Wbnc0TZCM4s",
+     "t": "🎄 Pocoyo's CHRISTMAS TOY is BROKEN?! Pocoyo's Train SPEEDRUN! | Pocoyo English | Cartoons for Kids",
+     "d": "1:30:23"
+    },
+    {
      "id": "LjqnTxekmJU",
      "t": "🍭🎁 Pocoyo's Christmas CANDY SPEEDRUN! Pocoyo's PARKOUR GAME | Pocoyo English | Cartoons for Kids",
      "d": "3:31"
@@ -1216,11 +1221,6 @@
      "id": "3jVDksqD-xY",
      "t": "🪄 Elly's MAGIC Turns Pocoyo into a MONSTER! Halloween special! | POCOYO ENGLISH | Cartoons for Kids",
      "d": "1:31:29"
-    },
-    {
-     "id": "kem4ryTX47I",
-     "t": "🟣 Pocoyo is STUCK Purple! Can Doctor Elly Fix him? | POCOYO ENGLISH | Cartoons for Kids",
-     "d": "6:07"
     }
    ]
   },
