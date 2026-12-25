@@ -199,7 +199,7 @@ html[data-theme="dark"] .vtab.on{background:var(--card);color:var(--ink);box-sha
 <script src="../shared/voice.js?v=2"></script>
 <div class="bar"><div class="in">
   <a class="back" href="./" aria-label="Về trang Ôn thi">←</a>
-  <div><div class="t">Tổng hợp ngữ pháp</div><div class="s" id="barSub">Hán ngữ quyển 4 · Bài 15–25</div></div>
+  <div><div class="t">Tổng hợp ngữ pháp</div><div class="s" id="barSub">Hán ngữ quyển 4 · Bài 13–25</div></div>
   <button class="printbtn" id="printBtn">🖨 In tất cả</button>
 </div></div>
 
@@ -217,7 +217,7 @@ html[data-theme="dark"] .vtab.on{background:var(--card);color:var(--ink);box-sha
 <div class="toast" id="toast"></div>
 
 <script>window.ONTHI_DOCS=window.ONTHI_DOCS||[];</script>
-<script src="data/doc-hn4-15-25.js?v=2"></script>
+<script src="data/doc-hn4-15-25.js?v=3"></script>
 <script src="data/cau-trong-tam-15-25.js?v=5"></script>
 <script src="data/cau-dich-15-25.js?v=3"></script>
 <script src="data/doc-hn1-1-25.js?v=3"></script>
@@ -230,14 +230,14 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return
 function toast(m){var t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove("on")},2600)}
 
 /* Bảng tóm tắt nhanh + lời dẫn: giống file "Tổng hợp ngữ pháp bài 15-25" */
-var SUM=[["15","Động từ + 着 (trạng thái kéo dài)","Động từ + 着 (+ tân ngữ) · 没 + V + 着"],["","V1 + 着 + V2","V1着 chỉ cách thức làm V2 (笑着说)"],["16","Câu tồn hiện","Nơi chốn + V + 着/了/bổ ngữ xu hướng + số lượng + danh từ"],["","越来越… / 越A越B","越来越 + tính từ · 越 + V + 越 + tính từ"],["17","Câu chữ 把 (1)","S + 把 + O + V + 在/到/给/成 + …"],["18","Câu chữ 把 (2)","S + (不/没/能) + 把 + O xác định + V + thành phần khác"],["19","Câu bị động 被 / 叫 / 让","S + 被/叫/让 + (người) + V + thành phần khác"],["","又 nhấn mạnh phủ định · 可 + V","又 + 不/没… · 可气、可爱、可怕"],["20","Bổ ngữ khả năng (1)","V + 得/不 + kết quả/xu hướng · V得了/V不了 · V得下/V不下"],["","能 / 不能 và bổ ngữ khả năng","Cấm → 不能V · Không nổi → V不… · 能去 = 去得了"],["21","Bổ ngữ khả năng (2)","V得动/不动 · V得住/不住 · V得好/不好"],["","只要…就…","只要 + điều kiện, (S) + 就 + kết quả"],["","Khả năng vs trạng thái","演不好 / 演得不好 · 演得好演不好？/ 演得好不好？"],["22","Nghĩa mở rộng bổ ngữ xu hướng","V + 起来 (bắt đầu, nhớ ra) · 出来 (nhận ra, làm ra) · 下去 (làm tiếp) · 下来 (ghi lại, giữ lại, dừng lại)"],["","只有…才… · V不起","只有 + điều kiện duy nhất, 才 + kết quả · 买不起"],["23","Đại từ nghi vấn dùng linh hoạt","Bất cứ: 什么都… · Hô ứng: 哪儿…就…哪儿 · Phiếm chỉ: 听谁说过"],["","一边…一边… · 先…再…然后…最后…","Hai việc song song · Trình tự các việc"],["24","Câu ghép không từ nối","有困难找警察 (giả thiết) · 不小心把护照丢了 (nhân quả)"],["","Lặp số lượng từ","一步一步地 + V · 一幅一幅的 + N"],["","Bổ ngữ trạng thái (cụm)","V/Tính từ + 得 + cụm động từ (感动得不知道说什么好)"],["","看样子 · 像…一样","看样子 + phán đoán · 像 + N + 一样"],["25","连…也/都…","连 + thành phần nhấn mạnh + 也/都 + V"],["","Câu hỏi ngược","不是…吗？· 没V吗？· 怎么/哪儿/谁…？· 怎么能不…呢？"],["","Phủ định kép","没有不…的 · 不能不 + V"]];
+var SUM=[["13","Câu bị động ý nghĩa (không dùng 被)","Chủ ngữ chịu tác động + V + thành phần khác (眼镜儿摔坏了)"],["","Lặp lượng từ","张张 · 个个 · 场场 (+ 都) = mỗi…, … nào cũng"],["","一年比一年 / 一天比一天","一年比一年 + tính từ (ngày càng…)"],["","差(一)点儿 · 别提了 · 得很","差点儿(没) + V · Tính từ + 得很"],["14","Bổ ngữ xu hướng kép","V + 上/下/进/出/回/过/起 + 来/去"],["","Vị trí tân ngữ và 了","V + 进/出… + nơi chốn + 来/去 (+ 了) · V + 回来 (+ 了) + vật"],["","除了…以外 · 于是 · 只好 · 却","除了 A 以外，还 / 也 + B"],["15","Động từ + 着 (trạng thái kéo dài)","Động từ + 着 (+ tân ngữ) · 没 + V + 着"],["","V1 + 着 + V2","V1着 chỉ cách thức làm V2 (笑着说)"],["16","Câu tồn hiện","Nơi chốn + V + 着/了/bổ ngữ xu hướng + số lượng + danh từ"],["","越来越… / 越A越B","越来越 + tính từ · 越 + V + 越 + tính từ"],["17","Câu chữ 把 (1)","S + 把 + O + V + 在/到/给/成 + …"],["18","Câu chữ 把 (2)","S + (不/没/能) + 把 + O xác định + V + thành phần khác"],["19","Câu bị động 被 / 叫 / 让","S + 被/叫/让 + (người) + V + thành phần khác"],["","又 nhấn mạnh phủ định · 可 + V","又 + 不/没… · 可气、可爱、可怕"],["20","Bổ ngữ khả năng (1)","V + 得/不 + kết quả/xu hướng · V得了/V不了 · V得下/V不下"],["","能 / 不能 và bổ ngữ khả năng","Cấm → 不能V · Không nổi → V不… · 能去 = 去得了"],["21","Bổ ngữ khả năng (2)","V得动/不动 · V得住/不住 · V得好/不好"],["","只要…就…","只要 + điều kiện, (S) + 就 + kết quả"],["","Khả năng vs trạng thái","演不好 / 演得不好 · 演得好演不好？/ 演得好不好？"],["22","Nghĩa mở rộng bổ ngữ xu hướng","V + 起来 (bắt đầu, nhớ ra) · 出来 (nhận ra, làm ra) · 下去 (làm tiếp) · 下来 (ghi lại, giữ lại, dừng lại)"],["","只有…才… · V不起","只有 + điều kiện duy nhất, 才 + kết quả · 买不起"],["23","Đại từ nghi vấn dùng linh hoạt","Bất cứ: 什么都… · Hô ứng: 哪儿…就…哪儿 · Phiếm chỉ: 听谁说过"],["","一边…一边… · 先…再…然后…最后…","Hai việc song song · Trình tự các việc"],["24","Câu ghép không từ nối","有困难找警察 (giả thiết) · 不小心把护照丢了 (nhân quả)"],["","Lặp số lượng từ","一步一步地 + V · 一幅一幅的 + N"],["","Bổ ngữ trạng thái (cụm)","V/Tính từ + 得 + cụm động từ (感动得不知道说什么好)"],["","看样子 · 像…一样","看样子 + phán đoán · 像 + N + 一样"],["25","连…也/都…","连 + thành phần nhấn mạnh + 也/都 + V"],["","Câu hỏi ngược","不是…吗？· 没V吗？· 怎么/哪儿/谁…？· 怎么能不…呢？"],["","Phủ định kép","没有不…的 · 不能不 + V"]];
 var INTRO={22:"Bổ ngữ xu hướng ngoài nghĩa chỉ hướng còn có nghĩa mở rộng. Bài 22 học 4 cái: 起来 · 出来 · 下去 · 下来",
            23:"Đại từ nghi vấn (什么、谁、哪儿、怎么…) ngoài để hỏi còn có 3 cách dùng: bất cứ · hô ứng · phiếm chỉ"};
 
 function getDoc(id){ return (window.ONTHI_DOCS||[]).filter(function(d){return d.id===id})[0]; }
 function deriveSum(doc){ var o=[]; (doc&&doc.lessons||[]).forEach(function(l){ (l.grammar||[]).forEach(function(g,i){ o.push([i?"":String(l.n), g.title, (g.f||[]).slice(0,2).join(" · ")]); }); }); return o; }
 var BOOKS=[
-  {id:"hn4-15-25", chip:"HN4 · 15–25", bar:"Hán ngữ quyển 4 · Bài 15–25", range:"15 – 25", sub:"Giáo trình Hán ngữ 汉语教程 (第3版) · 第二册 下 (bài 15–25) · Ôn thi Ngữ pháp TC1", ct:window.OT_CTT, sum:SUM, intro:INTRO},
+  {id:"hn4-15-25", chip:"HN4 · 13–25", bar:"Hán ngữ quyển 4 · Bài 13–25", range:"13 – 25", ctRange:"15 – 25", sub:"Giáo trình Hán ngữ 汉语教程 (第3版) · 第二册 下 (bài 13–25) · Ôn thi Ngữ pháp TC1", ct:window.OT_CTT, sum:SUM, intro:INTRO},
   {id:"hn1-1-25", chip:"HN1 · 1–25", bar:"Hán ngữ quyển 1 · Bài 1–25", range:"1 – 25", sub:"Giáo trình Hán ngữ 汉语教程 (第3版) · 第一册 上 + 下 (bài 1–25)", ct:window.OT_CTT_HN1, sum:null, intro:{}}
 ].filter(function(b){ return getDoc(b.id); });
 function otSet(v){ try{ if(v===undefined){ var x=localStorage.getItem("ot.set"); return x?JSON.parse(x):null; } localStorage.setItem("ot.set",JSON.stringify(v)); }catch(e){ return null; } }
@@ -297,7 +297,7 @@ function groupsCT(l){
 function htmlCT(){
   if(!CT) return {h:'<div class="paper"><p>Chưa tải được phần câu trọng tâm, bạn tải lại trang giúp mình nha.</p></div>',j:''};
   var h='<div class="paper'+(COVER?' cover':'')+'">', J=[];
-  h+='<div class="doc-title"><h1>CÂU TRỌNG TÂM NGỮ PHÁP · BÀI '+BK.range+'</h1><p>'+esc(CT.intro[1]||'')+'</p></div>';
+  h+='<div class="doc-title"><h1>CÂU TRỌNG TÂM NGỮ PHÁP · BÀI '+(BK.ctRange||BK.range)+'</h1><p>'+esc(CT.intro[1]||'')+'</p></div>';
   h+='<div class="how"><p>'+esc(CT.intro[2]||'').replace("Cuối file","Cuối trang")+'</p>'+(CT.intro[3]?'<p>'+esc(CT.intro[3]).replace('★','<span class="star">★</span>')+'</p>':'')+'</div>';
   CT.lessons.forEach(function(l){
     J.push('<a href="#c'+l.n+'">Bài '+l.n+(l.star?' ★':'')+'</a>');

@@ -462,7 +462,7 @@ html[data-theme="dark"] .esc{background:#18243a}
 
 <script>window.ONTHI_DOCS=window.ONTHI_DOCS||[];</script>
 <!--DATA-->
-<script src="data/docs.js?v=25"></script>
+<script src="data/docs.js?v=26"></script>
 <script>
 (function(){
 "use strict";
@@ -510,6 +510,7 @@ function openDoc(d){
   cur=d; ls("tl.doc",d.id); if(d.builtin&&!d.noset) otSet(d.id); $("#upView").classList.add("hidden"); $("#viewer").classList.remove("hidden"); $("#printBtn").classList.remove("hidden"); $("#soBtn").classList.remove("hidden");
   var saved=ls("tl.sel."+d.id); sel=saved?JSON.parse(saved):d.lessons.map(function(l){return l.n});
   sel=sel.filter(function(n){return d.lessons.some(function(l){return l.n===n})}); if(!sel.length) sel=d.lessons.map(function(l){return l.n});
+  if(saved&&(d.nw||[]).length){ var nk="tl.nw."+d.id+"."+d.nw.join("-"); if(!ls(nk)){ ls(nk,"1"); if(d.lessons.every(function(l){return d.nw.indexOf(l.n)>=0||sel.indexOf(l.n)>=0})){ sel=d.lessons.map(function(l){return l.n}); ls("tl.sel."+d.id,JSON.stringify(sel)); } } } /* bài mới thêm (VD 13, 14): ai đang chọn "Tất cả" thì thấy luôn */
   $("#barSub").textContent=d.name;
   $("#resumeBox").innerHTML=resumeHTML(d); attachRun();
   drawDocs(); drawTabs(); render(); window.scrollTo(0,0);
