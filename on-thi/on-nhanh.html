@@ -145,7 +145,7 @@ html[data-theme="dark"] .les.dhl{background:#3D2A18;color:#FFC27A}
 <div class="wrap">
   <div class="top">
     <a class="back" href="./" aria-label="Về trang Ôn thi">←</a>
-    <div><h1>⚡ Ôn nhanh</h1><small id="sub">Ngữ pháp 15–25 · Đọc hiểu</small></div>
+    <div><h1>⚡ Ôn nhanh</h1><small id="sub">Ngữ pháp 13–25 · Đọc hiểu</small></div>
     <span class="cnt" id="cnt" hidden></span>
   </div>
   <div class="subj" id="subj"><button data-s="gt">📘 Giáo trình</button><button data-s="dh">📖 Đọc hiểu</button></div>
@@ -154,7 +154,7 @@ html[data-theme="dark"] .les.dhl{background:#3D2A18;color:#FFC27A}
 </div>
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2643F"/><stop offset="1" stop-color="#FFB38F"/></linearGradient></defs></svg>
 
-<script src="data/cau-trong-tam-15-25.js?v=5"></script>
+<script src="data/cau-trong-tam-15-25.js?v=6"></script>
 <script src="data/doc-hieu-tu.js?v=4"></script>
 <script>window.ONTHI_DOCS=window.ONTHI_DOCS||[];</script>
 <script src="data/cau-trong-tam-1-25.js?v=3"></script>
@@ -185,11 +185,11 @@ var HAS1=!!(window.OT_CTT_HN1&&HN1DOC), B1=!ISDH&&HAS1&&get("ot.set",null)==="hn
 var SFX=ISDH?".dh":B1?".hn1":"";  // mỗi môn/sách lưu tiến độ riêng
 var DAYK="ot.qday"+(ISDH?".dh":B1?".hn1":".gt");
 (function(){ var bx=$("#books"); if(!HAS1||ISDH){ bx.remove(); return; }
-  bx.innerHTML='<button data-b="hn4-15-25"'+(B1?'':' class="on"')+'>📘 HN4 · 15–25</button><button data-b="hn1-1-25"'+(B1?' class="on"':'')+'>📘 HN1 · 1–25</button>';
+  bx.innerHTML='<button data-b="hn4-15-25"'+(B1?'':' class="on"')+'>📘 HN4 · 13–25</button><button data-b="hn1-1-25"'+(B1?' class="on"':'')+'>📘 HN1 · 1–25</button>';
   bx.onclick=function(e){ var b=e.target.closest("button[data-b]"); if(!b||b.classList.contains("on")||view==="card") return; put("ot.set",b.dataset.b); location.reload(); };
 })();
-$("#sub").textContent=ISDH?"Đọc hiểu · từ đồng nghĩa, 12 bài":B1?"Ngữ pháp 1–25 · Từ vựng":"Ngữ pháp bài 15–25";
-var GN=B1?"Ngữ pháp 1–25":"Ngữ pháp 15–25", DN=B1?"Từ vựng 25 bài":"Đọc hiểu 12 bài", DI=B1?"🔤":"📖", DL=B1?"Từ vựng":"Đọc hiểu";
+$("#sub").textContent=ISDH?"Đọc hiểu · từ đồng nghĩa, 12 bài":B1?"Ngữ pháp 1–25 · Từ vựng":"Ngữ pháp bài 13–25";
+var GN=B1?"Ngữ pháp 1–25":"Ngữ pháp 13–25", DN=B1?"Từ vựng 25 bài":"Đọc hiểu 12 bài", DI=B1?"🔤":"📖", DL=B1?"Từ vựng":"Đọc hiểu";
 /* ---------- dữ liệu: câu trọng tâm (nguyên văn bài khóa) ---------- */
 var C=ISDH?{lessons:[]}:B1?window.OT_CTT_HN1:window.OT_CTT, ITEMS=[], BY={};
 if(!C){ $("#app").innerHTML='<div class="hero">Chưa tải được dữ liệu, bạn tải lại trang giúp mình nha.</div>'; return; }
