@@ -1011,16 +1011,16 @@ function lassoAct(i) {
         for (let k = p.items.length - 1; k >= 0; k--) { const it = p.items[k], b = bbox(it); if (it.t !== 's' && lx >= b[0] && lx <= b[2] && ly >= b[1] && ly <= b[3]) { setSel(i, [it.id]); return; } }
         return;
       }
-      const ids = [], part = {};
+      const ids = [], part = {}, pbox = {};
       for (const it of p.items) {
-        if (it.t === 'x' && it.v) { const r = charsIn(it, poly); if (r.txt) { ids.push(it.id); if (!r.all) part[it.id] = r.txt; } }
+        if (it.t === 'x' && it.v) { const r = charsIn(it, poly); if (r.txt) { ids.push(it.id); if (!r.all) { part[it.id] = r.txt; if (r.box) pbox[it.id] = r.box; } } }
         else if (it.t === 's') {
           const P = it.P; let inn = 0, n = 0;
           for (let k = 0; k < P.length; k += 3) { n++; if (pointInPoly(P[k], P[k + 1], poly)) inn++; }
           if (n && inn / n >= 0.55) ids.push(it.id);
         } else { const b = inkBox(it); if (pointInPoly((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, poly)) ids.push(it.id); }
       }
-      if (ids.length) { setSel(i, ids, poly); E.sel.part = part; }
+      if (ids.length) { setSel(i, ids, poly); E.sel.part = part; E.sel.pbox = pbox; placeSel(); } // khung chọn chỉ ôm đúng chữ đã khoanh, không cả câu
     }
   };
 }
@@ -1028,7 +1028,7 @@ function lassoAct(i) {
 function charsIn(it, poly) {
   if (!mcx) mcx = document.createElement('canvas').getContext('2d');
   mcx.font = (it.b ? '700 ' : '500 ') + it.s + 'px ' + tfont(it);
-  const lh = it.s * 1.35; let txt = '', all = true, prevLine = -1;
+  const lh = it.s * 1.35; let txt = '', all = true, prevLine = -1, bx = null;
   textLines(it).forEach((l, li) => {
     const lw = mcx.measureText(l).width, x0 = it.al === 'c' ? it.x + (it.w - lw) / 2 : it.al === 'r' ? it.x + it.w - lw : it.x, cy = it.y + li * lh + lh / 2;
     let seg = '', w0 = 0;
@@ -1037,11 +1037,12 @@ function charsIn(it, poly) {
       if (pointInPoly(x0 + (w0 + w1) / 2, cy, poly)) {
         if (prevLine >= 0 && prevLine !== li && /[A-Za-zÀ-ỹ0-9]$/.test(txt) && /[A-Za-zÀ-ỹ0-9]/.test(ch)) txt += ' ';
         txt += ch; prevLine = li;
+        if (ch.trim()) { const q = [x0 + w0, it.y + li * lh, x0 + w1, it.y + (li + 1) * lh]; bx = bx ? [Math.min(bx[0], q[0]), Math.min(bx[1], q[1]), Math.max(bx[2], q[2]), Math.max(bx[3], q[3])] : q; }
       } else if (ch.trim()) all = false;
       w0 = w1;
     }
   });
-  return { txt: txt.trim(), all };
+  return { txt: txt.trim(), all, box: bx };
 }
 /** khung phần chữ thật sự (ô chữ có thể rộng hơn chữ nhiều, nhất là giấy học từ vựng) */
 function inkBox(it) {
@@ -1054,7 +1055,8 @@ function selItems() { return E.sel ? E.pages[E.sel.pi].items.filter(it => E.sel.
 function selBox() {
   const its = selItems(); if (!its.length) return null;
   let b = [Infinity, Infinity, -Infinity, -Infinity];
-  its.forEach(it => { const q = bbox(it); b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])]; });
+  const pb = E.sel.pbox || {};
+  its.forEach(it => { const q = pb[it.id] || bbox(it); b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])]; });
   return b;
 }
 function setSel(i, ids, poly) { E.sel = { pi: i, ids: new Set(ids), poly }; draw(); showSelMenu(); }
@@ -1069,7 +1071,7 @@ function selScreen() {
 function placeSel() {
   const bx = $('#selbox', E.el); if (!E.sel) { bx.hidden = true; return; }
   const r = selScreen(); if (!r) { clearSel(); return; }
-  const pad = 6; bx.hidden = false;
+  const pad = 6; bx.hidden = false; bx.classList.toggle('part', !!(E.sel.pbox && Object.keys(E.sel.pbox).length)); // khoanh 1 phần câu: tô đúng chữ đó, không hiện nút kéo giãn
   Object.assign(bx.style, { left: (r[0] - pad) + 'px', top: (r[1] - pad) + 'px', width: (r[2] - r[0] + pad * 2) + 'px', height: (r[3] - r[1] + pad * 2) + 'px' });
   const m = $('.selmenu', E.el);
   if (m) {
@@ -1125,7 +1127,7 @@ function mapItem(it, f, k) {
 function transformSel(f, k) {
   const i = E.sel.pi, olds = selItems(), news = olds.map(it => mapItem(it, f, k));
   replaceItems(i, olds, news, true);
-  E.sel.ids = new Set(news.map(x => x.id)); draw(); showSelMenu();
+  E.sel.ids = new Set(news.map(x => x.id)); E.sel.pbox = null; draw(); showSelMenu();
 }
 function showSelMenu() {
   let m = $('.selmenu', E.el); if (m) m.remove();

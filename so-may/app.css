@@ -213,6 +213,7 @@ input, select, textarea { font: inherit; color: inherit; }
 /* chọn bằng lasso */
 #selbox { position: absolute; z-index: 6; border: 1.6px dashed var(--pri); border-radius: 6px; pointer-events: none; }
 #selbox .hd { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2.5px solid var(--pri); box-shadow: 0 1px 4px rgba(0,0,0,.2); pointer-events: auto; touch-action: none; }
+#selbox.part { background: rgba(79,123,234,.14); border-style: solid; } #selbox.part .hd { display: none; }
 #selbox .hd.nw { left: -10px; top: -10px; } #selbox .hd.ne { right: -10px; top: -10px; } #selbox .hd.sw { left: -10px; bottom: -10px; } #selbox .hd.se { right: -10px; bottom: -10px; }
 .selmenu { position: absolute; z-index: 11; display: flex; gap: 2px; padding: 5px; border-radius: 16px; background: #222A3D; color: #fff; box-shadow: var(--sh2); max-width: calc(100vw - 16px); overflow-x: auto; scrollbar-width: none; }
 .selmenu::-webkit-scrollbar { display: none; }
