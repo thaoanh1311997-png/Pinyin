@@ -377,7 +377,8 @@ function fitZ() { const vw = E.vw, pad = isPhone() ? 40 : 52; /* chừa chỗ ch
 function fit() { E.z = fitZ(); E.ox = E.vw / 2; E.oy = topOff(); clampView(); }
 function clampView() {
   const vw = E.vw, vh = E.vh, z = E.z, W = E.maxW * z, top = topOff(), pad = 20;
-  if (W <= vw - 2 * pad) E.ox = vw / 2; else E.ox = clamp(E.ox, vw - pad - W / 2, pad + W / 2);
+  // trang vừa màn hình thì luôn nằm giữa, không lệch
+  if (W <= vw) E.ox = vw / 2; else E.ox = clamp(E.ox, vw - pad - W / 2, pad + W / 2);
   const H = E.totalH * z;
   const zh = zbH(); if (H <= vh - top - zh) E.oy = top; else E.oy = clamp(E.oy, vh - H - 10 - zh, top);
 }
@@ -625,7 +626,7 @@ function navMove() {
     const [a, b] = ps, d = Math.hypot(a.x - b.x, a.y - b.y) || 1, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
     const wx = (n.mx - n.ox0) / n.z0, wy = (n.my - n.oy0) / n.z0, f = fitZ();
     E.z = clamp(n.z0 * d / n.d0, f * 0.5, Math.max(f * 6, 4));
-    E.ox = mx - wx * E.z; E.oy = my - wy * E.z;
+    E.ox = mx - wx * E.z; E.oy = my - wy * E.z; if (n.v0 && Math.abs(E.z - n.z0) > 0.001) n.v0.pz = 1;
     if (n.tap2) n.tap2.moved = Math.max(n.tap2.moved, Math.abs(d - n.d0) + Math.hypot(mx - n.mx, my - n.my));
   }
   clampView(); draw(); bumpScroll();
@@ -640,6 +641,7 @@ function navEnd(p) {
   }
   if (left === 0) {
     E.nav = null;
+    if (n && n.v0 && n.v0.pz && snapFit()) return;
     if (n && n.n === 1) {
       // chạm 1 ngón không kéo (chế độ chỉ bút): mở/che băng, phát ghi âm
       if (p && Math.hypot(p.x - p.x0, p.y - p.y0) < 8 && performance.now() - p.t < 350) { tapAt(p.x, p.y); return; }
@@ -648,6 +650,15 @@ function navEnd(p) {
     return;
   }
   startNav();
+}
+// thu phóng xong mà gần cỡ vừa màn hình (±25%) thì tự về đúng cỡ vừa, nằm giữa: không còn trang lệch nửa vời
+function snapFit() {
+  const f = fitZ(), k = E.z / f; if (k < 0.8 || k > 1.25 || Math.abs(k - 1) < 0.002 && Math.abs(E.ox - E.vw / 2) < 1) return false;
+  stopInertia(); cancelAnimationFrame(scT);
+  const cy = E.vh / 2, wy = (cy - E.oy) / E.z, z0 = E.z, ox0 = E.ox, oy0 = E.oy, ox1 = E.vw / 2, t0 = performance.now(), D = 180;
+  const oy1 = (() => { E.z = f; E.oy = cy - wy * f; E.ox = ox1; clampView(); const v = E.oy; E.z = z0; E.ox = ox0; E.oy = oy0; return v; })();
+  const step = () => { if (!E) return; const q = Math.min(1, (performance.now() - t0) / D), e = 1 - Math.pow(1 - q, 3); E.z = z0 + (f - z0) * e; E.ox = ox0 + (ox1 - ox0) * e; E.oy = oy0 + (oy1 - oy0) * e; if (q >= 1) clampView(); drawNow(); if (q < 1) scT = requestAnimationFrame(step); };
+  scT = requestAnimationFrame(step); return true;
 }
 let inT = 0;
 function inertia(vx, vy) {
