@@ -135,11 +135,11 @@ function paintLib() {
     $$('.tp', g).forEach(b => { const cv = b.querySelector('canvas'), c = cv.getContext('2d'); c.scale(160 / 595, 226 / 842); drawPaper(c, { w: 595, h: 842, tpl: b.dataset.t, paper: 'white', opt: {} }); b.onclick = () => newNotebook({ tpl: b.dataset.t }); });
   } else if (L.tab === 'voc') {
     const vl = live.filter(n => n.vocab).sort((a, b) => (b.at || 0) - (a.at || 0));
-    body.innerHTML = `<button class="vochero" data-vnew><span class="vi">📝</span><span><b>Tạo giấy học từ mới</b><small>Gõ từ cách nhau bằng dấu phẩy · tự có pinyin + nghĩa · che 1 bên để tự kiểm tra</small></span><span class="go">${ic('plus')}</span></button>
-      ${vl.length ? `<div class="sec-h">📚 Giấy từ vựng của mày <small>${vl.length} sổ</small></div>` : ''}
+    body.innerHTML = `<button class="vochero" data-vnew><span class="vi">📚</span><span><b>Tạo sổ học</b><small>Từ vựng hoặc bài dịch · che 1 bên để tự kiểm tra</small></span><span class="go">${ic('plus')}</span></button>
+      ${vl.length ? `<div class="sec-h">📚 Giấy học của mày <small>${vl.length} sổ</small></div>` : ''}
       <div class="shelf">${vl.map(n => `<div class="nb" data-id="${n.id}"><button class="cvb" data-open="${n.id}" aria-label="${esc(n.title)}" style="display:block;width:100%">${coverHtml(n, '')}</button>
         <div class="meta"><div><div class="t">${esc(n.title)}</div><div class="d">${fmtAgo(n.at || n.created || Date.now())} · ${n.n || (n.pages || []).length} trang</div></div><button class="mb" data-m="${n.id}" aria-label="Tuỳ chọn">${ic('more')}</button></div></div>`).join('')}</div>`;
-    $('[data-vnew]', body).onclick = makeVocab;
+    $('[data-vnew]', body).onclick = pickMake;
     $$('[data-open]', body).forEach(b => b.onclick = () => go(b.dataset.open));
     $$('[data-m]', body).forEach(b => b.onclick = () => nbMenu(b, NBS.find(n => n.id === b.dataset.m)));
     $$('.nb[data-id]', body).forEach(longPress);
@@ -274,6 +274,55 @@ async function makeCV(d, mode) {
   } catch (e) { busy(false); toast('Chưa tạo được CV: ' + e.message); }
 }
 // Học từ vựng: form → sổ mới chứa các trang giấy từ vựng
+// 1 nút "Tạo sổ học" → chọn Từ vựng hoặc Bài dịch
+function pickMake() {
+  const body = h(`<div class="mk2"><button type="button" data-k="voc"><span class="e">📝</span><b>Từ vựng</b><small>Gõ từ cách nhau bằng dấu phẩy · tự có pinyin + nghĩa</small></button><button type="button" data-k="dich"><span class="e">✍️</span><b>Bài dịch</b><small>Chọn sách, chọn bài · đề một thứ tiếng, đáp án che băng dán</small></button></div>`);
+  let close = null;
+  body.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; close && close(); (b.dataset.k === 'voc' ? makeVocab : makeDich)(); });
+  close = sheet({ title: '📚 Tạo sổ học', body, cls: 'mk2-sheet' }).close;
+}
+// Bài dịch ngay trong Sổ Mây: lấy sách có sẵn của Bánh Mì (và tài liệu mày tự thêm bên Bánh Mì), ra đúng sổ Luyện dịch như khi gửi từ Bánh Mì
+async function dichDocs() {
+  if (!window.ONTHI_DOCS || !window.ONTHI_DOCS.length) {
+    window.ONTHI_DOCS = window.ONTHI_DOCS || [];
+    let ids = ['doc-hn4-15-25', 'doc-hn1-1-25', 'doc-dh-12', 'doc-nghe-q2', 'doc-nghe-q3'];
+    try { const t = await (await fetch('../on-thi/data/docs.js', { cache: 'no-cache' })).text(); const m = t.match(/\[([^\]]+)\]/); if (m) ids = JSON.parse('[' + m[1] + ']'); } catch (e) {}
+    await Promise.all(ids.map(id => new Promise(res => { const sc = document.createElement('script'); sc.async = false; sc.src = '../on-thi/data/' + id + '.js?v=' + Math.floor(Date.now() / 36e5); sc.onload = sc.onerror = res; document.head.appendChild(sc); })));
+  }
+  let own = [];
+  try {
+    own = await new Promise(res => { const r = indexedDB.open('ot-docs'); r.onerror = () => res([]); r.onupgradeneeded = () => { r.transaction.abort(); res([]); };
+      r.onsuccess = () => { const d = r.result; if (!d.objectStoreNames.contains('docs')) { d.close(); return res([]); } const out = [], c = d.transaction('docs').objectStore('docs').openCursor(); c.onsuccess = () => { const x = c.result; if (x) { out.push(x.value); x.continue(); } else { d.close(); res(out); } }; c.onerror = () => res(out); }; });
+  } catch (e) {}
+  own.sort((a, b) => (b.created || 0) - (a.created || 0));
+  const np = l => (l.texts || []).reduce((a, t) => a + (t.pairs || []).filter(p => p[0] && p[1]).length, 0);
+  return window.ONTHI_DOCS.concat(own).map(d => ({ d, L: (d.lessons || []).filter(l => np(l)).sort((a, b) => a.n - b.n) })).filter(x => x.L.length);
+}
+async function makeDich() {
+  busy('Đang mở sách…'); let list = [];
+  try { list = await dichDocs(); } finally { busy(false); }
+  if (!list.length) { toast('Chưa có sách nào có bài khóa song ngữ'); return; }
+  let bi = Math.max(0, list.findIndex(x => x.d.id === localStorage.getItem('sm.dev.dichbook'))), sel = new Set();
+  const body = h(`<div class="dk"><div class="dk-books"></div><div class="dk-h"><b>Chọn bài</b><button type="button" class="dk-all">Chọn hết</button></div><div class="dk-les"></div></div>`);
+  const paint = () => {
+    $('.dk-books', body).innerHTML = list.map((x, i) => `<button type="button" data-b="${i}" class="${i === bi ? 'on' : ''}"><b>${esc(x.d.name)}</b><small>${x.L.length} bài</small></button>`).join('');
+    const L = list[bi].L; $('.dk-all', body).textContent = sel.size === L.length ? 'Bỏ hết' : 'Chọn hết';
+    $('.dk-les', body).innerHTML = L.map(l => `<button type="button" data-n="${l.n}" class="${sel.has(l.n) ? 'on' : ''}"><b>Bài ${l.n}</b><small>${esc(l.vi || l.zh || '')}</small></button>`).join('');
+  };
+  body.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.b) { bi = +b.dataset.b; sel = new Set(); paint(); }
+    else if (b.dataset.n) { const n = +b.dataset.n; sel.has(n) ? sel.delete(n) : sel.add(n); paint(); }
+    else if (b.classList.contains('dk-all')) { const L = list[bi].L; sel = sel.size === L.length ? new Set() : new Set(L.map(l => l.n)); paint(); }
+  });
+  paint();
+  sheet({ title: '✍️ Tạo bài dịch', body, cls: 'dk-sheet', actions: [{ label: 'Huỷ', fn: c => c() }, { label: 'Tiếp', primary: true, fn: c => {
+    const { d, L } = list[bi], pick = L.filter(l => sel.has(l.n)); if (!pick.length) { toast('Chọn ít nhất 1 bài nha'); return; }
+    try { localStorage.setItem('sm.dev.dichbook', d.id); } catch (e) {}
+    const ns = pick.map(l => l.n), rng = ns.length === 1 ? 'Bài ' + ns[0] : ns.length === L.length ? '' : (ns[ns.length - 1] - ns[0] === ns.length - 1 ? `Bài ${ns[0]}–${ns[ns.length - 1]}` : 'Bài ' + ns.join(', '));
+    c(); hocFromOnThi({ name: d.name.replace(/\s*·\s*Bài.*$/, '') + (rng ? ' · ' + rng : '') + ' · Luyện dịch', tab: 'lt', lessons: pick.map(l => ({ n: l.n, zh: l.zh, vi: l.vi, py: l.py, sub: l.sub, texts: l.texts || [], vocab: l.vocab || [], notes: l.notes || [], grammar: l.grammar || [], ex: l.ex || [] })) }, { vocab: 1 });
+  } }] });
+}
 async function makeVocab() {
   const M = await import('./vocab.js');
   M.vocabSheet(async pages => {
@@ -431,7 +480,7 @@ const HOC_PARTS = [['mo', '🌸', 'Mở bài'], ['tu', '📝', 'Từ mới'], ['
 function hocParts(doc) {
   let st = {}; try { st = JSON.parse(localStorage.getItem('sm.dev.hocparts')) || {}; } catch (e) {}
   const on = new Set(st.parts || ['mo', 'tu', 'khoa', 'np', 'bt']); let dich = st.dich || 'zv', sty = st.sty === 'web' ? 'web' : 'deco';
-  if (doc.tab === 'lt') { on.clear(); on.add('dich'); dich = 'vz'; } // bấm từ thẻ Luyện dịch trên web: chọn sẵn Luyện dịch Việt → Trung như trên web
+  if (doc.tab === 'lt') { on.clear(); on.add('dich'); dich = 'vz'; sty = 'web'; } // bấm từ thẻ Luyện dịch trên web: chọn sẵn Luyện dịch Việt → Trung như trên web
   const L = doc.lessons, cnt = { mo: L.length, tu: L.filter(l => (l.vocab || []).length).length, khoa: L.filter(l => (l.texts || []).length).length, dich: L.filter(l => (l.texts || []).length).length, np: L.filter(l => (l.notes || []).length || (l.grammar || []).length).length, bt: L.filter(l => (l.ex || []).length).length };
   const parts = HOC_PARTS.filter(([k]) => cnt[k]);
   const body = h(`<div class="hocp"><div class="muted" style="font-weight:800;margin-bottom:10px">${esc(doc.name)} · ${L.length} bài</div>
@@ -468,7 +517,7 @@ async function checkHocQ() {
 }
 addEventListener('bm-sync', () => setTimeout(checkHocQ, 300));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(checkHocQ, 1500); });
-async function hocFromOnThi(given) {
+async function hocFromOnThi(given, extra) {
   let doc = given || null; if (!doc) { try { doc = JSON.parse(sessionStorage.getItem('sm.hoc') || 'null'); } catch (e) {} }
   sessionStorage.removeItem('sm.hoc');
   if (!doc || !(doc.lessons || []).length) return;
@@ -478,7 +527,7 @@ async function hocFromOnThi(given) {
   try {
     const { buildHoc } = await import('./bujo.js');
     const specs = await buildHoc(doc);
-    const nb = await createNb(doc.name, { c: rndCov(), p: 0, e: '📒' }, specs);
+    const nb = await createNb(doc.name, { c: rndCov(), p: 0, e: '📒' }, specs, extra);
     busy(false); go(nb.id); toast('📒 Đã tạo sổ học ' + specs.length + ' trang · chữ, hình đều sửa được');
   } catch (e) { busy(false); toast('Chưa tạo được sổ học: ' + e.message); }
 }
