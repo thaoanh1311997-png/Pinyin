@@ -277,8 +277,22 @@
       if (v != null && v.length > MAX_VAL) v = null;
       return { user_id: auth.uid, k: k, v: v, t: times[k] || now(), del: v == null };
     });
-    return api('/rest/v1/kv?on_conflict=user_id,k', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) })
-      .then(function () { ks.forEach(function (k) { delete dirtyKV[k]; }); saveState(); });
+    // gửi từng gói nhỏ (máy mới đăng nhập có thể có cả trăm khoá, gửi 1 lần dễ bị từ chối vì quá to);
+    // gói bị từ chối thì gửi lẻ từng khoá, khoá nào tự nó lỗi thì bỏ qua để các khoá khác vẫn lên mây
+    var batches = [], cur = [], sz = 0;
+    rows.forEach(function (r) { var n = (r.v ? r.v.length : 0) + r.k.length + 80; if (cur.length && (cur.length >= 50 || sz + n > 400000)) { batches.push(cur); cur = []; sz = 0; } cur.push(r); sz += n; });
+    if (cur.length) batches.push(cur);
+    var send = function (b) { return api('/rest/v1/kv?on_conflict=user_id,k', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(b) }).then(function () { b.forEach(function (r) { delete dirtyKV[r.k]; }); saveState(); }); };
+    var client = function (e) { return e && e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 403; };
+    var bad = 0, badE = null;
+    return batches.reduce(function (p, b) {
+      return p.then(function () {
+        return send(b).catch(function (e) {
+          if (!client(e)) throw e;
+          return b.reduce(function (q, r) { return q.then(function () { return send([r]).catch(function (e2) { if (!client(e2)) throw e2; bad++; badE = badE || e2; delete dirtyKV[r.k]; saveState(); console.warn('[bm-sync] bỏ qua khoá', r.k, e2); }); }); }, Promise.resolve());
+        });
+      });
+    }, Promise.resolve()).then(function () { if (bad) console.warn('[bm-sync] ' + bad + ' khoá không gửi được', badE); });
   }
   function pushRecs() {
     var ids = Object.keys(dirtyRec); if (!ids.length) return Promise.resolve();
@@ -703,7 +717,7 @@
     var b = pan.querySelector('.sa-body');
     var pend = Object.keys(dirtyKV).length + Object.keys(dirtyRec).length;
     var st = busy ? '<div class="sa-stat"><i>🔄</i><div>Đang đồng bộ… ' + progress + '<br><small>Cứ học tiếp, không cần chờ</small></div></div>'
-      : lastErr ? '<div class="sa-stat err"><i>' + (lastErr === 'offline' ? '📴' : '⚠️') + '</i><div>' + (lastErr === 'offline' ? 'Đang mất mạng. Có mạng lại sẽ tự gửi.' : 'Chưa đồng bộ được, sẽ tự thử lại.') + '</div></div>'
+      : lastErr ? '<div class="sa-stat err"><i>' + (lastErr === 'offline' ? '📴' : '⚠️') + '</i><div>' + (lastErr === 'offline' ? 'Đang mất mạng. Có mạng lại sẽ tự gửi.' : 'Chưa đồng bộ được, sẽ tự thử lại.<br><small style="opacity:.75;word-break:break-word">Lỗi: ' + String(lastErr).replace(/[<>&"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }).slice(0, 160) + '</small>') + '</div></div>'
       : (lastOk ? '<div class="sa-stat"><i>✅</i><div>Đã lưu lên mây ' + ago(lastOk) : '<div class="sa-stat"><i>🔄</i><div>Đang chuẩn bị đồng bộ…') + (pend ? '<br><small>còn ' + pend + ' mục chờ gửi</small>' : '<br><small>' + (TXT.inOk || 'Máy nào đăng nhập cũng thấy bài này') + '</small>') + '</div></div>';
     var keep = b.querySelector('.sa-stat');
     if (keep && b.getAttribute('data-in')) { keep.outerHTML = st; return; }

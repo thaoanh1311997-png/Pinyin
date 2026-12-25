@@ -575,12 +575,25 @@ function hocPagesWeb(doc) {
     if (has('dich') && dpairs.length) {
       const vz = doc.dich === 'vz', ans = [];
       section('Luyện dịch', vz ? 'Luyện dịch · Việt → Trung' : 'Luyện dịch · Trung → Việt');
-      para('Viết bản dịch vào dòng kẻ · đáp án ở cuối sổ', 10, { c: WG }, WX, WW, 10);
-      dpairs.forEach((pr, i) => {
-        const src = vz ? pr[1] : pr[0], nl = Math.min(4, Math.max(2, Math.ceil(src.length / (vz ? 60 : 26)))), t = T((i + 1) + '. ' + src, WX, 0, WW, vz ? 12 : 13.5, { c: WT });
-        need(textH(t) + 8 + nl * 26 + 6); t.y = y; pg.items.push(t); y += textH(t) + 4;
-        for (let k = 0; k < nl; k++) { y += 26; sh({ k: 'l', x1: WX + 16, y1: y, x2: WX + WW, y2: y, s: '#E3D6C8', lw: 0.8 }); } y += 14;
-        ans.push((i + 1) + '. ' + (vz ? pr[0] : pr[1]));
+      para(vz ? 'Đọc tiếng Việt, tự viết chữ Hán vào cột bên phải · đáp án ở cuối sổ' : 'Đọc tiếng Trung, tự viết tiếng Việt vào cột bên phải · đáp án ở cuối sổ', 10, { c: WG }, WX, WW, 10);
+      // 2 cột như trên web: câu gốc bên trái | ô kẻ dòng để viết bên phải
+      const CX = WX + 24, CW = 242, RX = WX + 286, RW = WW - 290;
+      const colHead = () => { need(22); pg.items.push(T(vz ? 'Tiếng Việt' : 'Tiếng Trung', CX, y + 3, CW, 9, { b: true, c: WG }), T(vz ? 'Viết tiếng Trung' : 'Viết tiếng Việt', RX + 6, y + 3, RW, 9, { b: true, c: WG })); y += 18; hl(y, WR, 0.8); };
+      let n = 0;
+      (l.texts || []).filter(t => (t.pairs || []).some(p => p[0] && p[1])).forEach(t => {
+        if (t.zh && t.zh !== '课文') { need(80); para(t.zh, 13, { b: true, c: WBL }, WX, WW, 6); }
+        colHead(); let lastPg = pg;
+        t.pairs.filter(p => p[0] && p[1]).forEach(pr => {
+          const src = vz ? pr[1] : pr[0], a = T(src, CX, 0, CW, vz ? 11.5 : 13.5, { c: WT });
+          const nl = Math.min(5, Math.max(2, Math.ceil(textH(a) / 24) + 1)), hh = Math.max(textH(a) + 14, nl * 24 + 10);
+          need(hh); if (pg !== lastPg) { colHead(); lastPg = pg; }
+          if (n % 2) sh({ k: 'r', x: WX, y, w: WW, h: hh, f: WROW });
+          sh({ k: 'l', x1: RX, y1: y, x2: RX, y2: y + hh, s: WDIV, lw: 0.8 });
+          for (let k = 1; k <= nl; k++) sh({ k: 'l', x1: RX + 8, y1: y + 4 + k * 24 - 2, x2: WX + WW - 6, y2: y + 4 + k * 24 - 2, s: '#E3D6C8', lw: 0.7 });
+          pg.items.push(T(String(n + 1), WX + 4, y + 7, 18, 7.5, { c: WG })); a.y = y + 7; pg.items.push(a); y += hh; hl(y);
+          ans.push((n + 1) + '. ' + (vz ? pr[0] : pr[1])); n++;
+        });
+        y += 14;
       });
       answers.push([l, ans, 'Luyện dịch']);
     }
