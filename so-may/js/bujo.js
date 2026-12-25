@@ -374,6 +374,8 @@ const topicOf = l => { const s = (l.zh || '') + ' ' + (l.vi || ''); for (const [
 // vùng viết rộng trên giấy kem
 const X0 = 62, XW = 471;
 const hTxt = it => textH(it);
+// đáp án ngay dưới câu, che bằng băng dán: chạm băng để xem / che lại
+const ansTape = (it, ci) => ({ id: id(), t: 'tp', x1: it.x - 4, y1: it.y + textH(it) / 2, x2: it.x + it.w + 4, y2: it.y + textH(it) / 2, w: textH(it) + 8, c: ci % 2 ? '#A5D8FF' : '#FFB3C7', pat: 1, so: 1, g: 1 });
 const short = (s, n) => (s = String(s || '')).length > n ? s.slice(0, n - 1) + '…' : s;
 const newPage = (name, tpl = 'blank', art) => ({ id: id().replace('bj', 'pg'), tpl, paper: 'cream', w: PW, h: PH, opt: art ? { art: bgSrc(art) } : {}, items: [], name });
 // đầu trang: chữ Trung thư pháp trong khung; big = tiêu đề lớn chữ uốn (trang mở phần)
@@ -468,14 +470,14 @@ function hocPages(doc, ctx) {
     if (has('dich') && dpairs.length) {
       const vz = doc.dich === 'vz', ans = [];
       sec = 'Luyện dịch'; zh = '翻译'; page(`Bài ${l.n} · Luyện dịch`, true, pick(SEC_STK.ex));
-      block([{ v: vz ? 'Dịch sang tiếng Trung' : 'Dịch sang tiếng Việt', s: 13.5, b: true, c: INKV, g: 3 }, { v: 'Viết bản dịch vào dòng kẻ · đáp án ở cuối sổ', s: 12, hand: true, c: SAGE }], bg.pan, 10);
+      block([{ v: vz ? 'Dịch sang tiếng Trung' : 'Dịch sang tiếng Việt', s: 13.5, b: true, c: INKV, g: 3 }, { v: 'Viết bản dịch vào dòng kẻ · chạm băng dán để xem đáp án', s: 12, hand: true, c: SAGE }], bg.pan, 10);
       dpairs.forEach((pr, i) => {
         const src = vz ? pr[1] : pr[0], it = T((i + 1) + '. ' + src, X0, 0, XW, vz ? 14 : 15.5, { c: INKV, hand: vz }), hh = hTxt(it), nl = Math.min(4, Math.max(2, Math.ceil(src.length / (vz ? 60 : 24))));
-        need(hh + 8 + nl * 28 + 8); it.y = y; pg.items.push(it); y += hh + 8;
+        const an = T(vz ? pr[0] : pr[1], X0 + 16, 0, XW - 24, vz ? 15 : 13, { c: SAGE, hand: !vz }), ah = hTxt(an);
+        need(hh + 8 + nl * 28 + 8 + ah + 12); it.y = y; pg.items.push(it); y += hh + 8;
         pg.items.push(...rows(X0 + 16, X0 + XW, y + 24, 28, nl, LN)); y += nl * 28 + 10;
-        ans.push((i + 1) + '. ' + (vz ? pr[0] : pr[1]));
+        an.y = y + 2; pg.items.push(an, ansTape(an, i)); y += ah + 24;
       });
-      answers.push([l, ans, 'Luyện dịch']);
     }
     // 4) chú thích + ngữ pháp
     if (has('np') && ((l.notes || []).length || (l.grammar || []).length)) {
@@ -575,7 +577,7 @@ function hocPagesWeb(doc) {
     if (has('dich') && dpairs.length) {
       const vz = doc.dich === 'vz', ans = [];
       section('Luyện dịch', vz ? 'Luyện dịch · Việt → Trung' : 'Luyện dịch · Trung → Việt');
-      para(vz ? 'Đọc tiếng Việt, tự viết chữ Hán vào cột bên phải · đáp án ở cuối sổ' : 'Đọc tiếng Trung, tự viết tiếng Việt vào cột bên phải · đáp án ở cuối sổ', 10, { c: WG }, WX, WW, 10);
+      para(vz ? 'Đọc tiếng Việt, tự viết chữ Hán vào cột bên phải · chạm băng dán để xem đáp án' : 'Đọc tiếng Trung, tự viết tiếng Việt vào cột bên phải · chạm băng dán để xem đáp án', 10, { c: WG }, WX, WW, 10);
       // 2 cột như trên web: câu gốc bên trái | ô kẻ dòng để viết bên phải
       const CX = WX + 24, CW = 242, RX = WX + 286, RW = WW - 290;
       const colHead = () => { need(22); pg.items.push(T(vz ? 'Tiếng Việt' : 'Tiếng Trung', CX, y + 3, CW, 9, { b: true, c: WG }), T(vz ? 'Viết tiếng Trung' : 'Viết tiếng Việt', RX + 6, y + 3, RW, 9, { b: true, c: WG })); y += 18; hl(y, WR, 0.8); };
@@ -584,18 +586,17 @@ function hocPagesWeb(doc) {
         if (t.zh && t.zh !== '课文') { need(80); para(t.zh, 13, { b: true, c: WBL }, WX, WW, 6); }
         colHead(); let lastPg = pg;
         t.pairs.filter(p => p[0] && p[1]).forEach(pr => {
-          const src = vz ? pr[1] : pr[0], a = T(src, CX, 0, CW, vz ? 11.5 : 13.5, { c: WT });
-          const nl = Math.min(5, Math.max(2, Math.ceil(textH(a) / 24) + 1)), hh = Math.max(textH(a) + 14, nl * 24 + 10);
+          const src = vz ? pr[1] : pr[0], a = T(src, CX, 0, CW, vz ? 11.5 : 13.5, { c: WT }), an = T(vz ? pr[0] : pr[1], CX, 0, CW, vz ? 13 : 10.5, { c: WBL });
+          const nl = Math.min(5, Math.max(2, Math.ceil(textH(a) / 24) + 1)), hh = Math.max(textH(a) + textH(an) + 30, nl * 24 + 10);
           need(hh); if (pg !== lastPg) { colHead(); lastPg = pg; }
           if (n % 2) sh({ k: 'r', x: WX, y, w: WW, h: hh, f: WROW });
           sh({ k: 'l', x1: RX, y1: y, x2: RX, y2: y + hh, s: WDIV, lw: 0.8 });
           for (let k = 1; k <= nl; k++) sh({ k: 'l', x1: RX + 8, y1: y + 4 + k * 24 - 2, x2: WX + WW - 6, y2: y + 4 + k * 24 - 2, s: '#E3D6C8', lw: 0.7 });
-          pg.items.push(T(String(n + 1), WX + 4, y + 7, 18, 7.5, { c: WG })); a.y = y + 7; pg.items.push(a); y += hh; hl(y);
-          ans.push((n + 1) + '. ' + (vz ? pr[0] : pr[1])); n++;
+          pg.items.push(T(String(n + 1), WX + 4, y + 7, 18, 7.5, { c: WG })); a.y = y + 7; an.y = y + 7 + textH(a) + 10; pg.items.push(a, an, ansTape(an, n)); y += hh; hl(y);
+          n++;
         });
         y += 14;
       });
-      answers.push([l, ans, 'Luyện dịch']);
     }
     if (has('tu') && (l.vocab || []).length) {
       section('Từ vựng', `Từ vựng · ${l.vocab.length} từ`);
