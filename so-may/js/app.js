@@ -431,6 +431,7 @@ const HOC_PARTS = [['mo', '🌸', 'Mở bài'], ['tu', '📝', 'Từ mới'], ['
 function hocParts(doc) {
   let st = {}; try { st = JSON.parse(localStorage.getItem('sm.dev.hocparts')) || {}; } catch (e) {}
   const on = new Set(st.parts || ['mo', 'tu', 'khoa', 'np', 'bt']); let dich = st.dich || 'zv', sty = st.sty === 'web' ? 'web' : 'deco';
+  if (doc.tab === 'lt') { on.clear(); on.add('dich'); dich = 'vz'; } // bấm từ thẻ Luyện dịch trên web: chọn sẵn Luyện dịch Việt → Trung như trên web
   const L = doc.lessons, cnt = { mo: L.length, tu: L.filter(l => (l.vocab || []).length).length, khoa: L.filter(l => (l.texts || []).length).length, dich: L.filter(l => (l.texts || []).length).length, np: L.filter(l => (l.notes || []).length || (l.grammar || []).length).length, bt: L.filter(l => (l.ex || []).length).length };
   const parts = HOC_PARTS.filter(([k]) => cnt[k]);
   const body = h(`<div class="hocp"><div class="muted" style="font-weight:800;margin-bottom:10px">${esc(doc.name)} · ${L.length} bài</div>

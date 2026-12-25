@@ -878,7 +878,7 @@ function bindPad(pad){
 $("#printBtn").onclick=function(){ window.print(); };
 $("#soBtn").onclick=function(){ var L=lessonsSel(); if(!cur||!L.length) return;
   var nm=cur.name+(rangeText()&&sel.length<cur.lessons.length?' · '+rangeText():'');
-  var doc={name:nm,lessons:L.map(function(l){return {n:l.n,zh:l.zh,vi:l.vi,py:l.py,sub:l.sub,texts:l.texts||[],vocab:l.vocab||[],notes:l.notes||[],grammar:l.grammar||[],ex:l.ex||[]};})};
+  var doc={name:nm,tab:tab,lessons:L.map(function(l){return {n:l.n,zh:l.zh,vi:l.vi,py:l.py,sub:l.sub,texts:l.texts||[],vocab:l.vocab||[],notes:l.notes||[],grammar:l.grammar||[],ex:l.ex||[]};})};
   try{ sessionStorage.setItem("sm.hoc",JSON.stringify(doc)); }catch(e){ alert("Tài liệu quá lớn, chọn ít bài hơn nhé"); return; }
   // mở bằng app ở màn hình chính: iPhone/iPad không cho nhảy sang app Sổ Mây, nên gửi qua ☁ rồi mở app Sổ Mây là tạo sổ
   var app=window.navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
