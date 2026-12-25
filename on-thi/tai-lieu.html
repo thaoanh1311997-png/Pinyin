@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="../shared/nav-head.js?v=21"></script>
+<script src="../shared/nav-head.js?v=22"></script>
 <title>Tài liệu ôn thi</title>
 <meta name="theme-color" content="#fff7ef">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -882,11 +882,11 @@ $("#soBtn").onclick=function(){ var L=lessonsSel(); if(!cur||!L.length) return;
   // mở bằng app ở màn hình chính: iPhone/iPad không cho nhảy sang app Sổ Mây, nên gửi qua ☁ rồi mở app Sổ Mây là tạo sổ
   var app=window.navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
   var sy=window.BM_SYNC&&BM_SYNC.state&&BM_SYNC.state();
-  if(app&&sy&&sy.auth){ doc.at=Date.now(); try{ localStorage.setItem("sm.hocq",JSON.stringify(doc)); if(BM_SYNC.run) BM_SYNC.run(); }catch(e){} return soSent(); }
+  if(app&&sy&&sy.auth){ doc.at=Date.now(); var ok=true; try{ localStorage.setItem("sm.hocq",JSON.stringify(doc)); if(BM_SYNC.run) BM_SYNC.run(); }catch(e){ ok=false; } return soSent(ok); }
   location.href="../so-may/#hoc"; };
-function soSent(){
+function soSent(ok){
   var o=document.createElement("div"); o.className="so-sent";
-  o.innerHTML='<div class="ss-box"><div class="ss-e">📒</div><b>Đã gửi qua Sổ Mây</b><p>Mở app <b>Sổ Mây</b> trên màn hình chính là hiện bảng chọn phần để tạo sổ.</p><div class="ss-b"><button type="button" data-here>Mở ở đây luôn</button><button type="button" class="pri" data-ok>OK</button></div></div>';
+  o.innerHTML='<div class="ss-box"><div class="ss-e">'+(ok===false?'💾':'📒')+'</div><b>'+(ok===false?'Chưa gửi được':'Đã gửi qua Sổ Mây')+'</b><p>'+(ok===false?'Bộ nhớ trình duyệt trên máy này đầy nên chưa gửi qua app Sổ Mây được. Bấm <b>Mở ở đây luôn</b> để tạo sổ ngay, sổ vẫn lưu lên ☁.':'Mở app <b>Sổ Mây</b> trên màn hình chính là hiện bảng chọn phần để tạo sổ.')+'</p><div class="ss-b"><button type="button" data-here>Mở ở đây luôn</button><button type="button" class="pri" data-ok>OK</button></div></div>';
   document.body.appendChild(o);
   o.onclick=function(e){ if(e.target.closest("[data-here]")){ try{ localStorage.removeItem("sm.hocq"); }catch(x){} location.href="../so-may/#hoc"; } else if(e.target.closest("[data-ok]")||e.target===o) o.remove(); };
 }

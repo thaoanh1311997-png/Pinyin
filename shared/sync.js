@@ -378,9 +378,26 @@
     }
     return page(0);
   }
+  // bộ nhớ trình duyệt (localStorage, ~5MB) đầy: không làm hỏng cả vòng đồng bộ, chỉ bỏ qua khoá không chứa nổi
+  function isQuota(e) { return !!e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014 || /quota/i.test(e.message || '')); }
+  var CACHE_KEYS = ['bm.dich', 'sm.perf', 'sm.dev.clip']; // chỉ là bộ nhớ tạm, xoá được khi máy đầy
+  var lsMiss = [];
+  function lsPut(k, v) {
+    try { rawSet.call(LS, k, v); return true; } catch (e) {
+      if (!isQuota(e)) throw e;
+      CACHE_KEYS.forEach(function (c) { if (c !== k) try { rawRemove.call(LS, c); } catch (x) {} });
+      try { rawSet.call(LS, k, v); return true; } catch (e2) { if (!isQuota(e2)) throw e2; lsMiss.push(k); (window.BM_SYNC_MEM = window.BM_SYNC_MEM || {})[k] = v; return false; } // giữ tạm trong bộ nhớ để trang vẫn dùng được (vd. sổ học gửi từ Bánh Mì)
+    }
+  }
+  function lsUsage() { // khoá chiếm nhiều chỗ nhất (để biết máy đầy vì cái gì)
+    var a = [], tot = 0; try { for (var i = 0; i < LS.length; i++) { var k = LS.key(i), n = (k.length + (rawGet.call(LS, k) || '').length) * 2; tot += n; a.push([k, n]); } } catch (e) {}
+    a.sort(function (x, y) { return y[1] - x[1]; });
+    return { tot: tot, top: a.slice(0, 3) };
+  }
   function pullKV(since) {
     return fetchAll('kv', 'k,v,t,del,updated_at', since, 500).then(function (rows) {
       var last = since;
+      lsMiss = [];
       applying++;
       try {
         (rows || []).forEach(function (r) {
@@ -389,17 +406,18 @@
           var lt = times[r.k] || 0;
           if (dirtyKV[r.k]) { // máy này cũng đang sửa khoá này
             var cur = rawGet.call(LS, r.k), m = (cur != null && r.v != null) ? mergeVal(cur, r.v, r.k, lt >= r.t) : null;
-            if (m != null) { if (m !== cur) { rawSet.call(LS, r.k, m); changedHere = true; } times[r.k] = Math.max(lt, r.t) + 1; return; }
+            if (m != null) { if (m !== cur) { if (!lsPut(r.k, m)) return; changedHere = true; } times[r.k] = Math.max(lt, r.t) + 1; return; }
             if (lt >= r.t) return;
             delete dirtyKV[r.k];
           } else if (lt >= r.t) return;
           var cur2 = rawGet.call(LS, r.k);
           if (r.del || r.v == null) { if (cur2 != null) { rawRemove.call(LS, r.k); changedHere = true; } }
-          else if (cur2 !== r.v) { rawSet.call(LS, r.k, r.v); changedHere = true; }
+          else if (cur2 !== r.v) { if (!lsPut(r.k, r.v)) return; changedHere = true; } // không chứa nổi: để lần sau thử lại
           times[r.k] = r.t;
         });
       } finally { applying--; }
       saveState();
+      if (lsMiss.length) { console.warn('[bm-sync] máy đầy, chưa tải về được', lsMiss); return since; } // giữ mốc cũ để lần sau kéo lại các khoá đó
       return last;
     });
   }
@@ -526,6 +544,7 @@
       .then(pushKV).then(pushRecs)
       .then(function () {
         lastOk = now(); sset('last', lastOk);
+        if (lsMiss.length) lastErr = 'full';
         var wasFirst = firstRun; firstRun = 0; sset('first', 0);
         if (changedHere) refreshPage(wasFirst);
       })
@@ -717,6 +736,7 @@
     var b = pan.querySelector('.sa-body');
     var pend = Object.keys(dirtyKV).length + Object.keys(dirtyRec).length;
     var st = busy ? '<div class="sa-stat"><i>🔄</i><div>Đang đồng bộ… ' + progress + '<br><small>Cứ học tiếp, không cần chờ</small></div></div>'
+      : lastErr === 'full' || isQuota({ message: lastErr }) ? (function () { var u = lsUsage(); return '<div class="sa-stat err"><i>💾</i><div>Bộ nhớ trình duyệt trên máy này đầy (' + (u.tot / 1048576).toFixed(1) + ' MB), ' + (lsMiss.length ? lsMiss.length + ' mục chưa tải về được.' : 'chưa lưu thêm được.') + '<br><small style="opacity:.75;word-break:break-word">Chiếm nhiều nhất: ' + u.top.map(function (x) { return String(x[0]).replace(/[<>&"]/g, '') + ' ' + Math.round(x[1] / 1024) + 'KB'; }).join(', ') + '</small></div></div>'; })()
       : lastErr ? '<div class="sa-stat err"><i>' + (lastErr === 'offline' ? '📴' : '⚠️') + '</i><div>' + (lastErr === 'offline' ? 'Đang mất mạng. Có mạng lại sẽ tự gửi.' : 'Chưa đồng bộ được, sẽ tự thử lại.<br><small style="opacity:.75;word-break:break-word">Lỗi: ' + String(lastErr).replace(/[<>&"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }).slice(0, 160) + '</small>') + '</div></div>'
       : (lastOk ? '<div class="sa-stat"><i>✅</i><div>Đã lưu lên mây ' + ago(lastOk) : '<div class="sa-stat"><i>🔄</i><div>Đang chuẩn bị đồng bộ…') + (pend ? '<br><small>còn ' + pend + ' mục chờ gửi</small>' : '<br><small>' + (TXT.inOk || 'Máy nào đăng nhập cũng thấy bài này') + '</small>') + '</div></div>';
     var keep = b.querySelector('.sa-stat');

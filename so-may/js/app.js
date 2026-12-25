@@ -456,8 +456,9 @@ function hocParts(doc) {
 let hocBusy = false;
 async function checkHocQ() {
   if (hocBusy) return;
-  let q = null; try { q = JSON.parse(localStorage.getItem('sm.hocq') || 'null'); } catch (e) {}
+  let q = null; try { q = JSON.parse(localStorage.getItem('sm.hocq') || (window.BM_SYNC_MEM && window.BM_SYNC_MEM['sm.hocq']) || 'null'); } catch (e) {}
   if (!q) return;
+  if (window.BM_SYNC_MEM) delete window.BM_SYNC_MEM['sm.hocq']; // máy đầy nên chỉ giữ trong bộ nhớ
   // đang mở một sổ khác (app nhớ sổ lần trước): lưu sổ đó rồi vẫn hiện bảng tạo sổ học
   if (ED.isOpen()) { try { await ED.flush(); } catch (e) {} }
   localStorage.removeItem('sm.hocq');
