@@ -1318,8 +1318,17 @@ function editText(i, it, isNew) {
   // nút ✥ để cầm khung chữ dời đi ngay lúc đang gõ
   const gp = h('<div class="txgrip" title="Kéo để dời khung chữ">✥</div>');
   E.el.appendChild(gp); E.editing.gp = gp;
+  // nút 🗑 xoá nguyên khung chữ (lỡ tay thì ↶ Hoàn tác lấy lại)
+  const dl = h('<div class="txgrip txdel" title="Xoá khung chữ">🗑</div>');
+  E.el.appendChild(dl); E.editing.dl = dl;
+  dl.addEventListener('pointerdown', ev => {
+    ev.preventDefault(); ev.stopPropagation(); if (!E || !E.editing || E.editing.ta !== ta) return;
+    E.editing = null; ta.remove(); gp.remove(); dl.remove();
+    if (!isNew) { replaceItems(i, [it], [], true); toast('Đã xoá khung chữ · ↶ để lấy lại'); }
+    draw();
+  });
   const place0 = place;
-  const place2 = () => { place0(); const r = ta.getBoundingClientRect(), er = E.el.getBoundingClientRect(); gp.style.left = Math.max(2, r.left - er.left - 30) + 'px'; gp.style.top = Math.max(2, r.top - er.top - 30) + 'px'; };
+  const place2 = () => { place0(); const r = ta.getBoundingClientRect(), er = E.el.getBoundingClientRect(); gp.style.left = Math.max(2, r.left - er.left - 30) + 'px'; dl.style.left = (Math.max(2, r.left - er.left - 30) + 34) + 'px'; dl.style.top = gp.style.top = Math.max(2, r.top - er.top - 30) + 'px'; };
   gp.addEventListener('pointerdown', ev => {
     ev.preventDefault(); ev.stopPropagation(); try { gp.setPointerCapture(ev.pointerId); } catch (x) { }
     const x0 = ev.clientX, y0 = ev.clientY, cx = cu.x, cy = cu.y; gp.classList.add('on');
@@ -1334,8 +1343,8 @@ function editText(i, it, isNew) {
 }
 function finishText() {
   if (!E || !E.editing) return;
-  const { pi, it, cu, isNew, ta, gp: E_gp } = E.editing; E.editing = null;
-  const v = ta.value.replace(/\s+$/, ''); ta.remove(); if (E_gp) E_gp.remove();
+  const { pi, it, cu, isNew, ta, gp: E_gp, dl: E_dl } = E.editing; E.editing = null;
+  const v = ta.value.replace(/\s+$/, ''); ta.remove(); if (E_gp) E_gp.remove(); if (E_dl) E_dl.remove();
   const sty = ['ff', 's', 'b', 'c', 'x', 'y'].some(k => (cu[k] || '') !== (it[k] || ''));
   if (isNew) { if (v) commitAdd(pi, [Object.assign({}, cu, { v })]); }
   else if (v !== it.v || sty) { if (v) replaceItems(pi, [it], [Object.assign({}, cu, { v })], true); else replaceItems(pi, [it], [], true); }
