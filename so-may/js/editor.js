@@ -70,6 +70,9 @@ export async function openEditor(nbId, root, onBack, goPage) {
   draw();
   setOnReady(() => draw());
   addEventListener('resize', onResize);
+  // iPad: xoay máy / Split View / mở app lại đôi khi báo 'resize' lúc khung chưa đổi cỡ xong → bề ngang cũ, trang lệch hẳn sang phải. Theo dõi đúng cỡ khung + kiểm tra lại sau khi xoay
+  if (window.ResizeObserver) { E.ro = new ResizeObserver(() => onResize()); E.ro.observe(E.stage); }
+  addEventListener('orientationchange', onOrient); if (window.visualViewport) visualViewport.addEventListener('resize', onResize);
   addEventListener('keydown', onKey);
   document.addEventListener('visibilitychange', onVis);
   addEventListener('bm-sync', onRemote);
@@ -80,7 +83,7 @@ export function closeEditor() {
   if (!E) return;
   finishText();
   flush();
-  removeEventListener('resize', onResize); removeEventListener('keydown', onKey);
+  removeEventListener('resize', onResize); removeEventListener('keydown', onKey); if (E.ro) E.ro.disconnect(); removeEventListener('orientationchange', onOrient); if (window.visualViewport) visualViewport.removeEventListener('resize', onResize);
   document.removeEventListener('visibilitychange', onVis); removeEventListener('bm-sync', onRemote); removeEventListener('paste', onPaste);
   stopRec(true); stopAudio();
   E.nb.last = curPage(); S.put('nb', E.nb).catch(() => {});
@@ -387,7 +390,8 @@ function resize() {
   E.dpr = Math.min(window.devicePixelRatio || 1, 3);
   [E.cv, E.lv].forEach(c => { c.width = Math.round(E.vw * E.dpr); c.height = Math.round(E.vh * E.dpr); c.style.width = E.vw + 'px'; c.style.height = E.vh + 'px'; });
 }
-function onResize() { if (!E) return; const was = E.z / fitZ(); resize(); E.z = fitZ() * (was || 1); if (Math.abs(was - 1) < 0.02) E.ox = E.vw / 2; clampView(); draw(); }
+function onOrient() { [120, 400, 900].forEach(t => setTimeout(onResize, t)); }
+function onResize() { if (!E) return; const r0 = E.stage.getBoundingClientRect(); if (Math.abs(r0.width - E.vw) < 0.5 && Math.abs(r0.height - E.vh) < 0.5) { if (E.rect) E.rect = r0; return; } const was = E.z / fitZ(); resize(); E.z = fitZ() * (was || 1); if (Math.abs(was - 1) < 0.02) E.ox = E.vw / 2; clampView(); draw(); }
 let scT = 0;
 function scrollToPage(i, anim) {
   cancelAnimationFrame(scT);
