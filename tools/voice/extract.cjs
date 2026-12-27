@@ -100,6 +100,7 @@ for (const f of ['hsk', 'life', 'talk', 'world', 'radicals']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/doc-hn1-1-25.js'), 'utf8'), sb);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/doc-nghe-q2.js'), 'utf8'), sb);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/doc-nghe-q3.js'), 'utf8'), sb);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/np-hn5-1-7.js'), 'utf8'), sb);
   sb.window.ONTHI_DOCS.forEach(d => d.lessons.forEach(l => {
     (l.vocab || []).forEach(v => add(v[0], 'n', String(v[1]).split(' / ')[0], 'onthi'));
     (l.grammar || []).forEach(g => (g.ex || []).forEach(e => add(e[0], 'n', null, 'onthi-grammar'))); // trang Tổng hợp ngữ pháp
@@ -112,6 +113,14 @@ for (const f of ['hsk', 'life', 'talk', 'world', 'radicals']) {
 { const sb = { window: {} }; sb.window.window = sb.window; vm.createContext(sb);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/cau-trong-tam-1-25.js'), 'utf8'), sb);
   sb.window.OT_CTT_HN1.lessons.forEach(l => l.pts.forEach(p => p.ex.forEach(e => add(e.s.map(x => x[0]).join(''), 'n', e.py, 'onthi-ctt1')))); }
+
+// ---- Ôn thi: câu trọng tâm Quyển 5 + câu thi Dịch (Q4 13–25, Q5 1–7)
+{ const sb = { window: {} }; sb.window.window = sb.window; vm.createContext(sb);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/cau-trong-tam-hn5.js'), 'utf8'), sb);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/cau-dich-15-25.js'), 'utf8'), sb);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'on-thi/data/cau-dich-hn5.js'), 'utf8'), sb);
+  sb.window.OT_CTT_HN5.lessons.forEach(l => { l.pts.forEach(p => p.ex.forEach(e => add(e.s.map(x => x[0]).join(''), 'n', e.py, 'onthi-ctt5'))); (l.fix || []).forEach(x => add(x.r, 'n', x.py, 'onthi-ctt5')); });
+  [sb.window.OT_DICH, sb.window.OT_DICH_HN5].forEach(D => D.forEach(l => l.g.forEach(g => g.ex.forEach(e => add(e.s.map(x => x[0]).join(''), 'n', e.py, 'onthi-dich'))))); }
 
 // ---- Ôn thi: Khẩu ngữ · Bốc thăm ngữ pháp (pinyin soát tay trong dữ liệu)
 { const sb = { window: {} }; sb.window.window = sb.window; vm.createContext(sb);

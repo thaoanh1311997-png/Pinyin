@@ -208,7 +208,7 @@ html[data-theme="dark"] .vtab.on{background:var(--card);color:var(--ink);box-sha
   <div class="vtabs" id="vtabs">
     <button class="vtab" data-v="th">📘 Tổng hợp ngữ pháp<small>công thức · giải thích · lưu ý</small></button>
     <button class="vtab" data-v="ct">⭐ Câu trọng tâm<small id="ctCount">204 câu bài khóa · pinyin · nghĩa</small></button>
-    <button class="vtab" data-v="dich" id="dichTab">🎯 Thi Dịch<small>236 câu hay ra đề</small></button>
+    <button class="vtab" data-v="dich" id="dichTab">🎯 Thi Dịch<small id="dichCount">câu hay ra đề</small></button>
   </div>
   <nav class="jump" id="jump"></nav>
   <div class="tools" id="tools"></div>
@@ -219,7 +219,10 @@ html[data-theme="dark"] .vtab.on{background:var(--card);color:var(--ink);box-sha
 <script>window.ONTHI_DOCS=window.ONTHI_DOCS||[];</script>
 <script src="data/doc-hn4-15-25.js?v=3"></script>
 <script src="data/cau-trong-tam-15-25.js?v=6"></script>
-<script src="data/cau-dich-15-25.js?v=3"></script>
+<script src="data/cau-dich-15-25.js?v=4"></script>
+<script src="data/np-hn5-1-7.js?v=1"></script>
+<script src="data/cau-trong-tam-hn5.js?v=1"></script>
+<script src="data/cau-dich-hn5.js?v=1"></script>
 <script src="data/doc-hn1-1-25.js?v=3"></script>
 <script src="data/cau-trong-tam-1-25.js?v=3"></script>
 <script>
@@ -237,16 +240,19 @@ var INTRO={22:"Bổ ngữ xu hướng ngoài nghĩa chỉ hướng còn có ngh�
 function getDoc(id){ return (window.ONTHI_DOCS||[]).filter(function(d){return d.id===id})[0]; }
 function deriveSum(doc){ var o=[]; (doc&&doc.lessons||[]).forEach(function(l){ (l.grammar||[]).forEach(function(g,i){ o.push([i?"":String(l.n), g.title, (g.f||[]).slice(0,2).join(" · ")]); }); }); return o; }
 var BOOKS=[
-  {id:"hn4-15-25", chip:"HN4 · 13–25", bar:"Hán ngữ quyển 4 · Bài 13–25", range:"13 – 25", sub:"Giáo trình Hán ngữ 汉语教程 (第3版) · 第二册 下 (bài 13–25) · Ôn thi Ngữ pháp TC1", ct:window.OT_CTT, sum:SUM, intro:INTRO},
+  {id:"hn4-15-25", chip:"HN4 · 13–25", bar:"Hán ngữ quyển 4 · Bài 13–25", range:"13 – 25", sub:"Giáo trình Hán ngữ 汉语教程 (第3版) · 第二册 下 (bài 13–25) · Ôn thi Ngữ pháp TC1", ct:window.OT_CTT, sum:SUM, intro:INTRO, dich:window.OT_DICH, dichRange:"13 – 25"},
+  {id:"hn5-1-7", chip:"HN5 · 1–7", bar:"Hán ngữ quyển 5 · Bài 1–7 (trừ bài 4)", range:"1 – 7 (TRỪ BÀI 4)", sub:"Giáo trình Hán ngữ 汉语教程 (第3版) · 第三册 上 (bài 1–3, 5–7) · 注释 + 词语用法", ct:window.OT_CTT_HN5, sum:null, intro:{}, dich:window.OT_DICH_HN5, dichRange:"1 – 7 (TRỪ BÀI 4)", own:1},
   {id:"hn1-1-25", chip:"HN1 · 1–25", bar:"Hán ngữ quyển 1 · Bài 1–25", range:"1 – 25", sub:"Giáo trình Hán ngữ 汉语教程 (第3版) · 第一册 上 + 下 (bài 1–25)", ct:window.OT_CTT_HN1, sum:null, intro:{}}
 ].filter(function(b){ return getDoc(b.id); });
 function otSet(v){ try{ if(v===undefined){ var x=localStorage.getItem("ot.set"); return x?JSON.parse(x):null; } localStorage.setItem("ot.set",JSON.stringify(v)); }catch(e){ return null; } }
-var BK=BOOKS.filter(function(b){return b.id===otSet()})[0]||BOOKS[0];
+var NPB=null; try{ NPB=localStorage.getItem("np.book"); }catch(e){}
+var BK=BOOKS.filter(function(b){return b.id===NPB})[0]||BOOKS.filter(function(b){return b.id===otSet()})[0]||BOOKS[0];
 var DOC=BK&&getDoc(BK.id);
 function useBook(b){ BK=b; DOC=getDoc(b.id); SUM=b.sum||deriveSum(DOC); INTRO=b.intro||{}; CT=b.ct;
   $("#barSub").textContent=b.bar;
   var n=0; (CT&&CT.lessons||[]).forEach(function(l){ l.pts.forEach(function(p){ n+=p.ex.length; }); });
   $("#ctCount").textContent=n+" câu · pinyin · nghĩa";
+  var nd=0; (b.dich||[]).forEach(function(l){ l.g.forEach(function(g){ nd+=g.ex.length; }); }); $("#dichCount").textContent=nd+" câu hay ra đề";
   $("#books").innerHTML=BOOKS.length>1?BOOKS.map(function(x){return '<button class="book'+(x===b?' on':'')+'" data-b="'+x.id+'">📘 '+esc(x.chip)+'</button>'}).join(""):"";
 }
 if(!DOC){ $("#out").innerHTML='<div class="paper"><p>Chưa tải được dữ liệu, bạn tải lại trang giúp mình nha.</p></div>'; return; }
@@ -321,12 +327,12 @@ function htmlCT(){
   h+='</div>';
   return {h:h+'</div>', j:J.join("")};
 }
-/* 🎯 Thi Dịch: bản lọc câu hay ra đề thi Dịch (chỉ HN4 15–25) */
+/* 🎯 Thi Dịch: bản lọc câu hay ra đề thi Dịch (HN4 13–25, HN5 1–7) */
 function htmlDich(){
-  var D=window.OT_DICH;
+  var D=BK.dich;
   if(!D) return {h:'<div class="paper"><p>Chưa tải được, bạn tải lại trang giúp mình nha.</p></div>',j:''};
   var h='<div class="paper'+(DHIDE?' hide-'+DHIDE:'')+'">', J=[];
-  h+='<div class="doc-title"><h1>CÂU TRỌNG TÂM THI DỊCH · BÀI 15 – 25</h1><p>Chữ <span class="r" style="color:var(--red);font-weight:700">đỏ</span> = cấu trúc cần nhớ · <span class="star">★</span> = có trong đề thi thử</p></div>';
+  h+='<div class="doc-title"><h1>CÂU TRỌNG TÂM THI DỊCH · BÀI '+esc(BK.dichRange)+'</h1><p>Chữ <span class="r" style="color:var(--red);font-weight:700">đỏ</span> = cấu trúc cần nhớ · <span class="star">★</span> = có trong đề thi thử</p></div>';
   D.forEach(function(l){
     J.push('<a href="#d'+l.n+'">Bài '+l.n+'</a>');
     h+='<div class="les-h" id="d'+l.n+'"><div class="n">BÀI '+l.n+'&nbsp; <span class="zh">'+esc(l.zh)+'</span></div><div class="v">'+esc(l.vi)+'</div></div>';
@@ -343,7 +349,7 @@ var DHIDE="";
 var VIEW=ls("np.view"); if(VIEW!=="ct"&&VIEW!=="dich") VIEW="th";
 function draw(){
   SAY=[]; if(window.BMVoice) try{BMVoice.stop()}catch(e){} playing=null;
-  var hasD=!!(window.OT_DICH&&BK.id==="hn4-15-25"); $("#dichTab").style.display=hasD?"":"none"; if(VIEW==="dich"&&!hasD) VIEW="th";
+  var hasD=!!BK.dich; $("#dichTab").style.display=hasD?"":"none"; if(VIEW==="dich"&&!hasD) VIEW="th";
   var r=VIEW==="ct"?htmlCT():VIEW==="dich"?htmlDich():htmlTH();
   $("#out").innerHTML=r.h; $("#jump").innerHTML=r.j;
   document.querySelectorAll(".vtab").forEach(function(b){b.classList.toggle("on",b.dataset.v===VIEW)});
@@ -352,7 +358,7 @@ function draw(){
   document.title=VIEW==="ct"?"Câu trọng tâm ngữ pháp":VIEW==="dich"?"Câu trọng tâm thi Dịch":"Tổng hợp ngữ pháp";
 }
 $("#vtabs").addEventListener("click",function(e){ var b=e.target.closest(".vtab"); if(!b||b.dataset.v===VIEW) return; VIEW=b.dataset.v; ls("np.view",VIEW); draw(); window.scrollTo(0,0); });
-$("#books").addEventListener("click",function(e){ var b=e.target.closest(".book"); if(!b) return; var x=BOOKS.filter(function(y){return y.id===b.dataset.b})[0]; if(!x||x===BK) return; otSet(x.id); useBook(x); draw(); window.scrollTo(0,0); });
+$("#books").addEventListener("click",function(e){ var b=e.target.closest(".book"); if(!b) return; var x=BOOKS.filter(function(y){return y.id===b.dataset.b})[0]; if(!x||x===BK) return; try{ localStorage.setItem("np.book",x.id); }catch(err){} if(!x.own) otSet(x.id); useBook(x); draw(); window.scrollTo(0,0); });
 $("#tools").addEventListener("click",function(e){ var hb=e.target.closest("[data-h]"); if(hb){ DHIDE=DHIDE===hb.dataset.h?"":hb.dataset.h; draw(); return; } if(!e.target.closest("#coverBtn")) return; COVER=!COVER; draw(); });
 var playing=null;
 draw();
