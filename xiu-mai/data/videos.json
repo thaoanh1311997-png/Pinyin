@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-26T01:43:54.622Z",
+ "updated": "2026-12-27T01:00:35.192Z",
  "channels": [
   {
    "key": "supersimple",
@@ -14,6 +14,11 @@
    "id": "UCLsooMJoIpl_7ux2jvdPB-Q",
    "title": "Super Simple Songs - Kids Songs",
    "videos": [
+    {
+     "id": "aQysGkH70QU",
+     "t": "Twinkle Twinkle Peppa's Lullaby | @PeppaPigOfficial & Super Simple Songs 🐷🩷",
+     "d": "3:08"
+    },
     {
      "id": "lGCLpg82QDU",
      "t": "Best of 2026! 🌟 | Top Toddler Playlist from Super Simple Songs",
@@ -128,11 +133,6 @@
      "id": "DDjOLRNby20",
      "t": "Fruit Is Yummy | High Contrast Kids Video 🥝🥭🍍 | Super Simple Songs",
      "d": "2:45"
-    },
-    {
-     "id": "_nfCulGTBvM",
-     "t": "Top 20 Healthy Kids Routines Songs 🧼🪥 | Super Simple’s 20th Anniversary! | Super Simple Songs",
-     "d": "44:47"
     }
    ]
   },
@@ -831,6 +831,11 @@
    "title": "Numberblocks",
    "videos": [
     {
+     "id": "nQuzUw_GHM0",
+     "t": "Tall Tales to Watch Whilst You Eat | Learn to Count for Kids | Number Cartoon | Numberblocks",
+     "d": "1:02:37"
+    },
+    {
      "id": "wt8Oav74Hpk",
      "t": "Merry Christmas From the Numberblocks! | Learn to Count for Kids Compilation | Numberblocks",
      "d": "1:20:15"
@@ -944,11 +949,6 @@
      "id": "063xXBMTsXM",
      "t": "Rainbow Maths for Gloomy Days | Learn to Count for Kids Compilation | Number Cartoon | Numberblocks",
      "d": "1:02:41"
-    },
-    {
-     "id": "oZ-zn7QVTQQ",
-     "t": "'I'll Vote for That' - Real Life Maths | Learn to Count for Kids | Number Cartoon | Numberblocks",
-     "d": "58:24"
     }
    ]
   },
@@ -966,6 +966,11 @@
    "id": "UCj_mFUb-47d9QNiJ5556LjQ",
    "title": "Hey Duggee Official",
    "videos": [
+    {
+     "id": "arpxdF_tT3E",
+     "t": "Happy New Year from Duggee and the Squirrels 🎊 | Hey Duggee",
+     "d": "32:02"
+    },
     {
      "id": "TZ7PmwJTDao",
      "t": "The Twelve Duggees of Christmas 🐾🎄 | Hey Duggee",
@@ -1080,11 +1085,6 @@
      "id": "wlNN3q9MxMk",
      "t": "Let's Play Football With Duggee And The Squirrels! ⚽️ | Hey Duggee",
      "d": "22:48"
-    },
-    {
-     "id": "gztKxg2HJXE",
-     "t": "Duggee's Best Reading & Learning Adventures! | Hey Duggee",
-     "d": "24:42"
     }
    ]
   },
