@@ -148,6 +148,22 @@ export function textLines(it) {
   });
   TL.set(it, L); return L;
 }
+// chữ có đoạn tô màu (vd cấu trúc ngữ pháp tô đỏ): it.hr = [[đầu, cuối], …] tính theo ký tự của it.v, it.hc = màu (mặc định đỏ)
+function drawRich(c, it, ax) {
+  const v = String(it.v || ''), M = new Uint8Array(v.length), base = c.fillStyle, hc = it.hc || '#C8102E';
+  it.hr.forEach(([a, b]) => { for (let k = Math.max(0, a); k < Math.min(v.length, b); k++) M[k] = 1; });
+  let cur = 0; c.textAlign = 'left';
+  textLines(it).forEach((l, i) => {
+    const yy = it.y + i * it.s * 1.35 + it.s * 0.12; if (!l) return;
+    let p = v.indexOf(l, cur); if (p < 0) p = cur; cur = p + l.length;
+    const W = c.measureText(l).width; let x = it.al === 'c' ? ax - W / 2 : it.al === 'r' ? ax - W : ax;
+    for (let k = 0; k < l.length;) {
+      const on = M[p + k]; let e = k + 1; while (e < l.length && M[p + e] === on) e++;
+      const seg = l.slice(k, e); c.fillStyle = on ? hc : base; c.fillText(seg, x, yy); x += c.measureText(seg).width; k = e;
+    }
+  });
+  c.fillStyle = base;
+}
 export function textH(it) { return Math.max(1, textLines(it).length) * it.s * 1.35; }
 
 /* ---------- vẽ từng loại ---------- */
@@ -302,7 +318,8 @@ export function drawItem(c, it, dark, o = {}) {
     if (it.ff) want((it.b ? '700 ' : '500 ') + '20px ' + tfont(it), it.v || 'Aa');
     c.fillStyle = it.c || '#1F2A44'; c.font = (it.b ? '700 ' : '500 ') + it.s + 'px ' + tfont(it); c.textAlign = it.al === 'c' ? 'center' : it.al === 'r' ? 'right' : 'left'; c.textBaseline = 'top';
     const ax = it.al === 'c' ? it.x + it.w / 2 : it.al === 'r' ? it.x + it.w : it.x;
-    textLines(it).forEach((l, i) => c.fillText(l, ax, it.y + i * it.s * 1.35 + it.s * 0.12));
+    if (it.hr && it.hr.length) drawRich(c, it, ax);
+    else textLines(it).forEach((l, i) => c.fillText(l, ax, it.y + i * it.s * 1.35 + it.s * 0.12));
   } else if (it.t === 'i') {
     const im = imageOf(it.f);
     if (it.rd) { c.save(); c.beginPath(); c.roundRect(it.x, it.y, it.w, it.h, Math.min(it.rd, it.w / 2, it.h / 2)); c.clip(); }

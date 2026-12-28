@@ -28,7 +28,14 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .back{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:18px;flex:none;display:grid;place-items:center;text-decoration:none;color:var(--ink)}
 .bar .t{font-weight:700;font-size:17px;line-height:1.2}
 .bar .s{font-size:12px;color:var(--muted)}
-.printbtn{margin-left:auto;background:var(--ink);color:#fff;border-radius:12px;padding:9px 14px;font-weight:700;font-size:14px;white-space:nowrap}
+.printbtn{margin-left:auto;background:var(--ink);color:#fff;border-radius:12px;padding:9px 14px;font-weight:700;font-size:14px;white-space:nowrap}.printbtn+.printbtn{margin-left:8px}.sobtn{background:linear-gradient(135deg,#E8A39A,#D98C7E)!important}
+.so-sent{position:fixed;inset:0;z-index:9999;background:rgba(30,20,10,.35);display:grid;place-items:center;padding:20px}
+.so-sent .ss-box{background:var(--card,#fff);color:inherit;border-radius:22px;padding:22px 20px 16px;max-width:340px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.so-sent .ss-e{font-size:40px}.so-sent b{font-size:17px}.so-sent p{margin:8px 0 16px;font-size:14.5px;line-height:1.5;opacity:.85}
+.so-sent .ss-b{display:flex;gap:10px}.so-sent .ss-b button{flex:1;height:44px;border-radius:14px;border:0;font:800 15px Nunito,sans-serif;background:rgba(0,0,0,.06);color:inherit;cursor:pointer}
+.so-sent .ss-b .pri{background:#F2643F;color:#fff}
+@media (max-width:520px){.sobtn .lg{display:none}}
+@media print{.so-sent,.sobtn{display:none!important}}
 
 .jump{display:flex;gap:6px;overflow-x:auto;padding:14px 0 10px;scrollbar-width:none}
 .jump::-webkit-scrollbar{display:none}
@@ -200,7 +207,7 @@ html[data-theme="dark"] .vtab.on{background:var(--card);color:var(--ink);box-sha
 <div class="bar"><div class="in">
   <a class="back" href="./" aria-label="Về trang Ôn thi">←</a>
   <div><div class="t">Tổng hợp ngữ pháp</div><div class="s" id="barSub">Hán ngữ quyển 4 · Bài 13–25</div></div>
-  <button class="printbtn" id="printBtn">🖨 In tất cả</button>
+  <button class="printbtn sobtn" id="soBtn" title="Biến phần đang xem thành sổ ghi chép trong Sổ Mây">📒<span class="lg"> Tạo</span> sổ</button><button class="printbtn" id="printBtn">🖨 In tất cả</button>
 </div></div>
 
 <div class="wrap">
@@ -374,6 +381,32 @@ $("#out").addEventListener("click",function(e){
 });
 $("#jump").addEventListener("click",function(e){ var a=e.target.closest("a"); if(!a) return; e.preventDefault(); var t=document.getElementById(a.getAttribute("href").slice(1)); if(t) t.scrollIntoView({behavior:"smooth",block:"start"}); });
 $("#printBtn").onclick=function(){ window.print(); };
+/* 📒 Tạo sổ: gửi phần đang xem (ngữ pháp / câu trọng tâm / thi Dịch) qua Sổ Mây thành một cuốn sổ, giống nút Tạo sổ học ở trang Tài liệu */
+function soDoc(){
+  var L=[], nm, gl=function(n){ var d=(DOC&&DOC.lessons||[]).filter(function(x){return x.n==n})[0]; return {py:d&&d.py||"", grammar:d&&d.grammar||[], notes:d&&d.notes||[]}; };
+  var mk=function(l,ct,fix){ var g=gl(l.n); return {n:l.n, zh:l.zh, vi:l.vi, py:g.py, grammar:g.grammar, notes:g.notes, ct:ct, fix:fix||[]}; };
+  if(VIEW==="dich"&&BK.dich){ nm="Câu thi Dịch · "+BK.chip;
+    BK.dich.forEach(function(l){ var no=0; L.push(mk(l, l.g.map(function(g){ return {t:g.t, ex:g.ex.map(function(e){ return {no:++no, s:e.s, py:e.py, vi:e.vi, d:e.d?1:0}; })}; }))); }); }
+  else if(VIEW==="ct"&&CT){ nm="Câu trọng tâm · "+BK.chip;
+    CT.lessons.forEach(function(l){ L.push(mk(l, groupsCT(l).map(function(g){ return {t:g.t, ex:g.ex.map(function(x){ return {no:x.no, s:x.e.s, py:x.e.py, vi:x.e.vi}; })}; }), l.fix)); }); }
+  else { nm="Ngữ pháp · "+BK.chip; (DOC.lessons||[]).forEach(function(l){ L.push(mk(l, [])); }); }
+  return {name:nm, from:"np", tab:VIEW==="dich"||VIEW==="ct"?VIEW:"th", lessons:L};
+}
+$("#soBtn").onclick=function(){
+  var doc=soDoc(); if(!doc.lessons.length) return;
+  try{ sessionStorage.setItem("sm.hoc",JSON.stringify(doc)); }catch(e){ alert("Tài liệu quá lớn, máy này chưa gửi được"); return; }
+  // mở bằng app ở màn hình chính: iPhone/iPad không cho nhảy sang app Sổ Mây, nên gửi qua ☁ rồi mở app Sổ Mây là tạo sổ
+  var app=window.navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+  var sy=window.BM_SYNC&&BM_SYNC.state&&BM_SYNC.state();
+  if(app&&sy&&sy.auth){ doc.at=Date.now(); var ok=true; try{ localStorage.setItem("sm.hocq",JSON.stringify(doc)); if(BM_SYNC.run) BM_SYNC.run(); }catch(e){ ok=false; } return soSent(ok); }
+  location.href="../so-may/#hoc";
+};
+function soSent(ok){
+  var o=document.createElement("div"); o.className="so-sent";
+  o.innerHTML='<div class="ss-box"><div class="ss-e">'+(ok===false?'💾':'📒')+'</div><b>'+(ok===false?'Chưa gửi được':'Đã gửi qua Sổ Mây')+'</b><p>'+(ok===false?'Bộ nhớ trình duyệt trên máy này đầy nên chưa gửi qua app Sổ Mây được. Bấm <b>Mở ở đây luôn</b> để tạo sổ ngay, sổ vẫn lưu lên ☁.':'Mở app <b>Sổ Mây</b> trên màn hình chính là hiện bảng chọn phần để tạo sổ.')+'</p><div class="ss-b"><button type="button" data-here>Mở ở đây luôn</button><button type="button" class="pri" data-ok>OK</button></div></div>';
+  document.body.appendChild(o);
+  o.onclick=function(e){ if(e.target.closest("[data-here]")){ try{ localStorage.removeItem("sm.hocq"); }catch(x){} location.href="../so-may/#hoc"; } else if(e.target.closest("[data-ok]")||e.target===o) o.remove(); };
+}
 })();
 </script>
 </body>

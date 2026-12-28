@@ -1351,7 +1351,7 @@ function finishText() {
   const v = ta.value.replace(/\s+$/, ''); ta.remove(); if (E_gp) E_gp.remove(); if (E_dl) E_dl.remove();
   const sty = ['ff', 's', 'b', 'c', 'x', 'y'].some(k => (cu[k] || '') !== (it[k] || ''));
   if (isNew) { if (v) commitAdd(pi, [Object.assign({}, cu, { v })]); }
-  else if (v !== it.v || sty) { if (v) replaceItems(pi, [it], [Object.assign({}, cu, { v })], true); else replaceItems(pi, [it], [], true); }
+  else if (v !== it.v || sty) { if (v) { const nu = Object.assign({}, cu, { v }); if (v !== it.v) delete nu.hr; replaceItems(pi, [it], [nu], true); } else replaceItems(pi, [it], [], true); }
   draw();
 }
 
