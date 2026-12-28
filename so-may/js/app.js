@@ -524,6 +524,8 @@ async function checkHocQ() {
   hocBusy = true; try { await hocFromOnThi(q); } finally { hocBusy = false; }
 }
 addEventListener('bm-sync', () => setTimeout(checkHocQ, 300));
+addEventListener('bm-sync-kv', () => setTimeout(checkHocQ, 100));
+window.BM_BUSY = () => hocBusy || !!document.querySelector('.hocp');
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(checkHocQ, 1500); });
 async function hocFromOnThi(given, extra) {
   let doc = given || null; if (!doc) { try { doc = JSON.parse(sessionStorage.getItem('sm.hoc') || 'null'); } catch (e) {} }

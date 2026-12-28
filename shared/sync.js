@@ -539,7 +539,7 @@
     var p = Promise.resolve();
     if (firstRun) p = p.then(seedLocal);
     p = p.then(reseedMedia);
-    p = p.then(function () { return pullKV(cur.kv); }).then(function (l) { cur.kv = l; sset('cur', cur); })
+    p = p.then(function () { return pullKV(cur.kv); }).then(function (l) { cur.kv = l; sset('cur', cur); if (changedHere) { try { window.dispatchEvent(new CustomEvent('bm-sync-kv')); } catch (e) {} } }) // chữ về trước: trang dùng được ngay (vd. Sổ Mây nhận sổ học), khỏi chờ tải file
       .then(function () { return pullRecs(cur.rec); }).then(function (l) { cur.rec = l; sset('cur', cur); })
       .then(pushKV).then(pushRecs)
       .then(function () {
@@ -566,7 +566,8 @@
   function refreshPage(force) {
     try { window.dispatchEvent(new CustomEvent('bm-sync', { detail: { changed: true } })); } catch (e) {}
     // chỉ tải lại khi trang vừa mở, chưa chạm/cuộn gì và không đang phát: người dùng không thấy gì bị đổi chỗ
-    if (!mediaBusy() && !touched && now() - bootAt < 20000 && (window.scrollY || 0) < 5) { if (stT) saveStateNow(); location.reload(); return; }
+    var pb = false; try { pb = !!(window.BM_BUSY && window.BM_BUSY()); } catch (e) {}
+    if (!pb && !mediaBusy() && !touched && now() - bootAt < 20000 && (window.scrollY || 0) < 5) { if (stT) saveStateNow(); location.reload(); return; }
     if (force) toast(TXT.pulled || 'Đã lấy bài từ máy khác về máy này');
   }
   ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function (ev) { addEventListener(ev, function () { touched = true; }, { capture: true, passive: true }); });
@@ -774,5 +775,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
   setTimeout(mount, 0); // nav.js chạy sau body mở
 
-  window.BM_SYNC = { fetchRec: fetchRec, run: run, token: token, url: CFG.url, login: login, logout: logout, open: openPanel, state: function () { return { on: ON, auth: !!auth, name: auth && auth.name, busy: busy, err: lastErr, last: lastOk, pending: Object.keys(dirtyKV).length + Object.keys(dirtyRec).length }; } };
+  window.BM_SYNC = { fetchRec: fetchRec, run: run, dirty: function (k) { return !!dirtyKV[k]; }, token: token, url: CFG.url, login: login, logout: logout, open: openPanel, state: function () { return { on: ON, auth: !!auth, name: auth && auth.name, busy: busy, err: lastErr, last: lastOk, pending: Object.keys(dirtyKV).length + Object.keys(dirtyRec).length }; } };
 })();

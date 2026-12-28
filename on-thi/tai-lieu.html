@@ -423,7 +423,7 @@ html[data-theme="dark"] .esc{background:#18243a}
 .so-sent .ss-box{background:var(--card,#fff);color:inherit;border-radius:22px;padding:22px 20px 16px;max-width:340px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.2)}
 .so-sent .ss-e{font-size:40px}.so-sent b{font-size:17px}.so-sent p{margin:8px 0 16px;font-size:14.5px;line-height:1.5;opacity:.85}
 .so-sent .ss-b{display:flex;gap:10px}.so-sent .ss-b button{flex:1;height:44px;border-radius:14px;border:0;font:800 15px Nunito,sans-serif;background:rgba(0,0,0,.06);color:inherit;cursor:pointer}
-.so-sent .ss-b .pri{background:#F2643F;color:#fff}
+.so-sent .ss-b .pri{background:#F2643F;color:#fff}.so-sent .ss-spin{width:38px;height:38px;margin:4px auto 8px;border-radius:50%;border:4px solid rgba(242,100,63,.2);border-top-color:#F2643F;animation:ssspin .8s linear infinite}@keyframes ssspin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -937,13 +937,35 @@ $("#soBtn").onclick=function(){ var L=lessonsSel(); if(!cur||!L.length) return;
   // mở bằng app ở màn hình chính: iPhone/iPad không cho nhảy sang app Sổ Mây, nên gửi qua ☁ rồi mở app Sổ Mây là tạo sổ
   var app=window.navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
   var sy=window.BM_SYNC&&BM_SYNC.state&&BM_SYNC.state();
-  if(app&&sy&&sy.auth){ doc.at=Date.now(); var ok=true; try{ localStorage.setItem("sm.hocq",JSON.stringify(doc)); if(BM_SYNC.run) BM_SYNC.run(); }catch(e){ ok=false; } return soSent(ok); }
+  if(app&&sy&&sy.auth) return soSend(doc);
   location.href="../so-may/#hoc"; };
+function soSend(doc){
+  doc.at=Date.now();
+  try{ localStorage.setItem("sm.hocq",JSON.stringify(doc)); }catch(e){ return soSent(false); }
+  var o=soSent("wait"), t0=Date.now();
+  (function tick(){
+    if(!o.isConnected) return;
+    var S=window.BM_SYNC, st=S.state(), d=S.dirty?S.dirty("sm.hocq"):st.pending>0;
+    if(!d&&!st.busy) return soSet(o,"ok");
+    if(!st.busy&&S.run) S.run();
+    if(Date.now()-t0>20000) soSet(o,"slow");
+    setTimeout(tick,700);
+  })();
+}
+function soSet(o,k){
+  if(o._k===k) return; o._k=k;
+  var T={wait:['<div class="ss-spin"></div>','Đang gửi qua Sổ Mây…','Chờ vài giây cho gửi xong rồi hãy chuyển app nha.'],
+    slow:['<div class="ss-spin"></div>','Mạng hơi chậm, vẫn đang gửi…','Để trang này mở thêm chút nha, gửi xong sẽ báo.'],
+    ok:['<div class="ss-e">✅</div>','Đã gửi qua Sổ Mây','Giờ mở app <b>Sổ Mây</b> là hiện bảng chọn phần để tạo sổ.'],
+    no:['<div class="ss-e">💾</div>','Chưa gửi được','Bộ nhớ trình duyệt trên máy này đầy nên chưa gửi qua app Sổ Mây được. Bấm <b>Mở ở đây luôn</b> để tạo sổ ngay, sổ vẫn lưu lên ☁.']}[k];
+  o.querySelector(".ss-box").innerHTML=T[0]+'<b>'+T[1]+'</b><p>'+T[2]+'</p><div class="ss-b"><button type="button" data-here>Mở ở đây luôn</button>'+(k==="ok"||k==="no"?'<button type="button" class="pri" data-ok>OK</button>':'')+'</div>';
+}
 function soSent(ok){
-  var o=document.createElement("div"); o.className="so-sent";
-  o.innerHTML='<div class="ss-box"><div class="ss-e">'+(ok===false?'💾':'📒')+'</div><b>'+(ok===false?'Chưa gửi được':'Đã gửi qua Sổ Mây')+'</b><p>'+(ok===false?'Bộ nhớ trình duyệt trên máy này đầy nên chưa gửi qua app Sổ Mây được. Bấm <b>Mở ở đây luôn</b> để tạo sổ ngay, sổ vẫn lưu lên ☁.':'Mở app <b>Sổ Mây</b> trên màn hình chính là hiện bảng chọn phần để tạo sổ.')+'</p><div class="ss-b"><button type="button" data-here>Mở ở đây luôn</button><button type="button" class="pri" data-ok>OK</button></div></div>';
-  document.body.appendChild(o);
-  o.onclick=function(e){ if(e.target.closest("[data-here]")){ try{ localStorage.removeItem("sm.hocq"); }catch(x){} location.href="../so-may/#hoc"; } else if(e.target.closest("[data-ok]")||e.target===o) o.remove(); };
+  var old=document.querySelector(".so-sent"); if(old) old.remove();
+  var o=document.createElement("div"); o.className="so-sent"; o.innerHTML='<div class="ss-box"></div>';
+  document.body.appendChild(o); soSet(o,ok===false?"no":ok==="wait"?"wait":"ok");
+  o.onclick=function(e){ if(e.target.closest("[data-here]")){ try{ localStorage.removeItem("sm.hocq"); }catch(x){} location.href="../so-may/#hoc"; } else if(e.target.closest("[data-ok]")||(e.target===o&&(o._k==="ok"||o._k==="no"))) o.remove(); };
+  return o;
 }
 
 /* ---------- thêm tài liệu ---------- */
