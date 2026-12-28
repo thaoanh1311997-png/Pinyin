@@ -318,6 +318,7 @@ function renderHome(){
     (best!=null?'<div class="st"><b>'+fmt(Math.round(best*10)/10)+'</b>điểm cao nhất</div>':'')+'</div></div>';
   if(curSet.id==="ck-hk5"){ /* môn thi cuối kỳ HK5 không ra đề ở trang này: Đọc hiểu + Nghe làm trong Tài liệu ôn */
     html+='<a class="card doc-card dh-card" href="tai-lieu.html?doc=dh-ck"><div class="ico">📖</div><div class="dc-t"><h2>Đề thi thử Đọc hiểu</h2><div class="meta">Thi 04/01 · 3 đề × 50 câu · chấm điểm /10</div></div><span class="dc-go">›</span></a>';
+    html+='<a class="card doc-card dh-card" href="tai-lieu.html?doc=dh-dt"><div class="ico">🧩</div><div class="dc-t"><h2>Luyện điền từ Đọc hiểu</h2><div class="meta">10 đề · khung 20 từ · 10 câu · có nghĩa cả 20 từ</div></div><span class="dc-go">›</span></a>';
     html+='<a class="card doc-card ng-card" href="tai-lieu.html?doc=nghe-ck"><div class="ico">🎧</div><div class="dc-t"><h2>Đề thi thử Nghe</h2><div class="meta">Thi 09/01 · 3 đề có tiếng · chấm điểm /10</div></div><span class="dc-go">›</span></a>';
   } else if(curSet.id==="hn4-15-25") html+='<a class="card doc-card dh-card" href="tai-lieu.html?doc=dh-de"><div class="ico">📖</div><div class="dc-t"><h2>Đề thi thử Đọc hiểu</h2><div class="meta">Giữa kỳ · 2 đề × 50 câu · chấm điểm /10</div></div><span class="dc-go">›</span></a>';
   var wN=wrongOpen().length;
