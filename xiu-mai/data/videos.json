@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27T01:00:35.192Z",
+ "updated": "2026-12-28T01:40:54.272Z",
  "channels": [
   {
    "key": "supersimple",
@@ -695,6 +695,11 @@
    "title": "Sesame Street",
    "videos": [
     {
+     "id": "sXmBeAk-Jv4",
+     "t": "Winter Activities with Elmo ❄️ ⛄ | 40 Min | Sesame Street",
+     "d": "39:23"
+    },
+    {
      "id": "VkkRcI4LfCc",
      "t": "Celebrating with Friends and Family 🎉 🎂 | FOUR Sesame Street Full Episodes",
      "d": "1:42:13"
@@ -808,11 +813,6 @@
      "id": "a6v-XINhGDc",
      "t": "Let's Get Creative with Elmo and Abby! ✨ | FOUR Sesame Street Episodes",
      "d": "1:42:13"
-    },
-    {
-     "id": "2z3r2FucYEQ",
-     "t": "Build a Butterfly House with Elmo, Abby, and Grover! 🦋  | Sesame Street & LEGO Little Ones",
-     "d": "3:11"
     }
    ]
   },
@@ -830,6 +830,11 @@
    "id": "UCPlwvN0w4qFSP1FllALB92w",
    "title": "Numberblocks",
    "videos": [
+    {
+     "id": "pVE8Ys7XzB8",
+     "t": "Relaxing Counting Stories for Kids | Learn to Count for Kids | Number Cartoon | Numberblocks",
+     "d": "1:23:22"
+    },
     {
      "id": "nQuzUw_GHM0",
      "t": "Tall Tales to Watch Whilst You Eat | Learn to Count for Kids | Number Cartoon | Numberblocks",
@@ -944,11 +949,6 @@
      "id": "dPOUvBwPt2k",
      "t": "Let's Learn the Times Tables! - Multiplication Made Easy | Learn to Count for Kids | Numberblocks",
      "d": "1:02:51"
-    },
-    {
-     "id": "063xXBMTsXM",
-     "t": "Rainbow Maths for Gloomy Days | Learn to Count for Kids Compilation | Number Cartoon | Numberblocks",
-     "d": "1:02:41"
     }
    ]
   },
