@@ -31,7 +31,7 @@ function parse(text) {
 let LESS = null;
 async function lessonMap() {
   if (LESS) return LESS; LESS = new Map();
-  try { await loadLessons(); (window.VO_LESSONS || []).forEach(l => (l.w || []).concat(l.x || []).forEach(w => { if (w && w[0] && !LESS.has(w[0])) LESS.set(w[0], { p: w[2], m: w[3] }); })); } catch (e) {}
+  try { await Promise.race([loadLessons(), new Promise((_, no) => setTimeout(() => no(new Error('Quá lâu: từ Hán ngữ')), 15000))]); (window.VO_LESSONS || []).forEach(l => (l.w || []).concat(l.x || []).forEach(w => { if (w && w[0] && !LESS.has(w[0])) LESS.set(w[0], { p: w[2], m: w[3] }); })); } catch (e) {}
   return LESS;
 }
 const joinPy = (p, zh) => Array.from(zh).length <= 3 ? p.replace(/\s+/g, '') : p;
@@ -118,16 +118,22 @@ async function openPack(kh) {
 }
 const docLs = d => (d.lessons || []).filter(l => (l.vocab || []).length).map(l => ({ n: l.n, t: l.zh, w: l.vocab.map(v => [v[0], v[1], v[3]]) }));
 let SRCS = null;
+// ghi lỗi vào sm.diag (đồng bộ ☁) để xem được lỗi xảy ra trên iPad từ máy khác
+const diag = (where, e) => { try { const a = JSON.parse(localStorage.getItem('sm.diag') || '[]'); a.push([new Date().toISOString(), where, String((e && (e.message || e.name)) || e).slice(0, 200), navigator.userAgent.slice(0, 120)]); localStorage.setItem('sm.diag', JSON.stringify(a.slice(-20))); } catch (x) {} };
+const tmo = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('Quá lâu: ' + what)), ms))]);
+function addScript(src) { return new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => no(new Error('Không tải được ' + src)); document.head.appendChild(sc); }); }
 async function sources() {
-  if (SRCS) return SRCS; const out = [];
+  if (SRCS) return SRCS;
   let keys = []; try { keys = JSON.parse(localStorage.getItem('tl.pk') || '[]'); } catch (e) {}
-  for (const kh of Array.isArray(keys) ? keys : []) { try { const d = await openPack(kh); if (d) { const ls = docLs(d); if (ls.length) out.push({ name: d.name || 'Giáo trình', ls }); } } catch (e) {} }
-  try { await loadLessons(); const V = window.VO_LESSONS || [], m = l => ({ n: l.n, t: l.t, w: l.w.map(w => [w[0], w[2], w[3]]) });
-    if (V.some(l => l.n >= 15)) out.push({ name: 'Hán ngữ quyển 4 · Bài 15–25', ls: V.filter(l => l.n >= 15).map(m) });
-    if (V.some(l => l.n < 15)) out.push({ name: 'Hán ngữ · Bài 11–14', ls: V.filter(l => l.n < 15).map(m) }); } catch (e) {}
-  try { if (!(window.ONTHI_DOCS || []).some(d => d.id === 'hn1-1-25')) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '../on-thi/data/doc-hn1-1-25.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
-    const d = (window.ONTHI_DOCS || []).find(x => x.id === 'hn1-1-25'); if (d) out.push({ name: d.name, ls: docLs(d) }); } catch (e) {}
-  return (SRCS = out);
+  // các nguồn tải song song, nguồn nào lỗi/chậm thì bỏ qua, không làm kẹt cả danh sách
+  const packs = (Array.isArray(keys) ? keys : []).map(kh => tmo(openPack(kh), 15000, 'gói sách').then(d => { const ls = d ? docLs(d) : []; return ls.length ? [{ name: d.name || 'Giáo trình', ls }] : []; }).catch(e => { diag('pack', e); return []; }));
+  const hn = tmo(loadLessons(), 15000, 'từ Hán ngữ').then(() => { const V = window.VO_LESSONS || [], m = l => ({ n: l.n, t: l.t, w: l.w.map(w => [w[0], w[2], w[3]]) }), o = [];
+    if (V.some(l => l.n >= 15)) o.push({ name: 'Hán ngữ quyển 4 · Bài 15–25', ls: V.filter(l => l.n >= 15).map(m) });
+    if (V.some(l => l.n < 15)) o.push({ name: 'Hán ngữ · Bài 11–14', ls: V.filter(l => l.n < 15).map(m) }); return o; }).catch(e => { diag('lessons', e); return []; });
+  const hn1 = tmo((window.ONTHI_DOCS || []).some(d => d.id === 'hn1-1-25') ? Promise.resolve() : addScript('../on-thi/data/doc-hn1-1-25.js'), 15000, 'Hán ngữ quyển 1').then(() => { const d = (window.ONTHI_DOCS || []).find(x => x.id === 'hn1-1-25'); return d ? [{ name: d.name, ls: docLs(d) }] : []; }).catch(e => { diag('hn1', e); return []; });
+  const out = [].concat(...(await Promise.all([...packs, hn, hn1])));
+  if (out.length) SRCS = out;
+  return out;
 }
 
 /* ---------- bảng nhập ---------- */
@@ -153,8 +159,16 @@ export function vocabSheet(done) {
     else if (b.dataset.v != null) { S[b.parentNode.dataset.k] = b.dataset.v; $$('button', b.parentNode).forEach(x => x.classList.toggle('on', x === b)); }
     save();
   });
-  sources().then(src => { const sel = $('#vles', body); src.forEach((g, gi) => sel.insertAdjacentHTML('beforeend', `<optgroup label="${esc(g.name)}">${g.ls.map((l, i) => `<option value="${gi}:${i}">Bài ${l.n} · ${esc(l.t)}</option>`).join('')}</optgroup>`)); }).catch(() => {});
-  $('#vles', body).onchange = async e => {
+  const sel = $('#vles', body), ph = sel.options[0];
+  const loadSrc = () => { ph.textContent = '⏳ Đang tải giáo trình…'; sources().then(src => {
+    $$('optgroup, option[value=retry]', sel).forEach(g => g.parentNode.removeChild(g));
+    src.forEach((g, gi) => sel.insertAdjacentHTML('beforeend', `<optgroup label="${esc(g.name)}">${g.ls.map((l, i) => `<option value="${gi}:${i}">Bài ${l.n} · ${esc(l.t)}</option>`).join('')}</optgroup>`));
+    ph.textContent = src.length ? '📗 Giáo trình…' : '⚠️ Chưa tải được giáo trình';
+    if (!src.length) { sel.insertAdjacentHTML('beforeend', '<option value="retry">🔄 Thử tải lại</option>'); diag('sources', 'rỗng'); }
+  }).catch(e => { diag('sources', e); ph.textContent = '⚠️ Chưa tải được giáo trình'; }); };
+  loadSrc();
+  sel.onchange = async e => {
+    if (e.target.value === 'retry') { sel.value = ''; loadSrc(); return; }
     const [gi, i] = String(e.target.value).split(':').map(Number), g = (SRCS || [])[gi], l = g && g.ls[i]; if (!l) return;
     const L = await lessonMap(); l.w.forEach(w => { PICK.set(w[0], w[2]); L.set(w[0], { p: w[1], m: w[2] }); });
     tx.value = S.text = l.w.map(w => w[0]).join(', '); tt.value = S.title = 'Bài ' + l.n + ' · Từ mới'; save(); count();
@@ -163,8 +177,9 @@ export function vocabSheet(done) {
   sheet({ title: '📝 Giấy học từ vựng', body, wide: true, cls: 'ws-sheet', actions: [{ label: 'Huỷ', fn: c => c() }, { label: 'Tạo trang', primary: true, fn: async close => {
     const ents = parse(tx.value); if (!ents.length) { toast('Gõ ít nhất 1 từ nha'); return; }
     busy('Đang tra từ…');
-    try { await fill(ents); if (document.fonts) await document.fonts.ready; const pages = layout(ents, tt.value.trim()); busy(false); close(); done(pages); toast('📝 Đã tạo ' + pages.length + ' trang từ vựng' + (S.how === 'tape' && S.hide !== 'none' ? ' · chạm băng để xem đáp án' : '')); }
-    catch (err) { busy(false); toast('Chưa tạo được: ' + (err.message || '')); }
+    try { await tmo(fill(ents), 40000, 'tra từ'); if (document.fonts) await document.fonts.ready; const pages = layout(ents, tt.value.trim()); busy(false); close(); done(pages); toast('📝 Đã tạo ' + pages.length + ' trang từ vựng' + (S.how === 'tape' && S.hide !== 'none' ? ' · chạm băng để xem đáp án' : '')); }
+    catch (err) { busy(false); diag('tao', err); toast('Chưa tạo được: ' + (err.message || err)); }
   } }] });
 }
+export { diag };
 export { parse as _parse, layout as _layout, fill as _fill, S as _S };
