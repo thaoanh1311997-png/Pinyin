@@ -139,6 +139,7 @@ function mount() {
   bindPointers();
   bindSel();
   paintTools(); paintOpts(); paintUndo();
+  E.pages.forEach(seenAdd);
   refreshTocs();
   resize();
   if (E.spread) { const sb = $(".lr[data-a=\"spread\"]", E.el); if (sb) sb.classList.add("on"); }
@@ -1447,32 +1448,49 @@ export function flush() {
   if (refreshTocs()) draw(); // tên trang đổi theo chữ đầu trang → mục lục cập nhật
   const ids = [...E.dirty]; E.dirty.clear();
   const now = Date.now(), ps = [];
-  ids.forEach(id => { const p = E.pages.find(x => x.id === id); if (p) { p.at = now; ps.push(S.put('pg', S.pageOut(p))); idxPend.set(p.id, [p, E.nb]); } });
+  ids.forEach(id => { const p = E.pages.find(x => x.id === id); if (p) { p.at = now; seenAdd(p); ps.push(S.put('pg', S.pageOut(p))); idxPend.set(p.id, [p, E.nb]); } });
   clearTimeout(idxT); if (idxPend.size && HOOKS.indexPage) idxT = setTimeout(() => { const l = [...idxPend.values()]; idxPend.clear(); l.forEach(([p, nb]) => HOOKS.indexPage(p, nb)); }, 6000);
   E.nb.at = now; E.nb.pages = E.pages.map(p => p.id); E.nb.last = curPage(); E.nb.n = E.pages.length;
   ps.push(S.put('nb', E.nb));
   return Promise.all(ps).catch(e => toast('Chưa lưu được: ' + (e && e.message || 'lỗi bộ nhớ')));
 }
 let remT = 0;
+// các nét/khung đã từng có trên máy này (lúc mở sổ, lúc lưu, lúc nhận về): để biết món nào máy này đã xoá
+function seenAdd(p) { if (!E.seen) E.seen = new Map(); let st = E.seen.get(p.id); if (!st) E.seen.set(p.id, st = new Set()); p.items.forEach(it => st.add(it.id)); }
+// gộp bản từ máy khác vào trang đang mở: KHÔNG bao giờ làm mất nét vừa viết trên máy này
+// (trước đây thay cả trang bằng bản máy kia → máy kia còn mở sổ cũ, lưu lại là nét mới viết ở đây biến mất)
+function mergePage(loc, rem) {
+  const st = (E.seen && E.seen.get(loc.id)) || new Set();
+  const lids = new Set(loc.items.map(it => it.id)), rids = new Set(rem.items.map(it => it.id));
+  const keepR = rem.items.filter(it => lids.has(it.id) || !st.has(it.id)); // món máy này đã xoá thì không lấy lại
+  const addL = loc.items.filter(it => !rids.has(it.id)); // nét mới của máy này mà máy kia chưa có
+  const out = Object.assign({}, rem, { items: keepR.concat(addL) });
+  return { page: out, mine: addL.length > 0 || keepR.length !== rem.items.length };
+}
 async function onRemote() { // máy khác vừa gửi thay đổi về
   if (!E) return;
   // đang viết thì đợi ngừng tay rồi mới nạp (đọc lại cả sổ + vẽ lại làm nét viết bị khựng)
-  clearTimeout(remT); if (writingNow() || E.dirty.size) { remT = setTimeout(onRemote, 2500); return; }
+  clearTimeout(remT); if (writingNow() || E.dirty.size || E.act) { remT = setTimeout(onRemote, 2500); return; }
   BG.r = performance.now();
-  const nb = await S.get('nb', E.nb.id);
+  const e0 = E, nb = await S.get('nb', E.nb.id);
   if (!nb || nb.del) { toast('Sổ này vừa bị xoá ở máy khác'); E.onBack(); return; }
-  if (!E) return;
-  let changed = false;
-  if (nb.at > E.nb.at && nb.pages.join() !== E.nb.pages.join()) {
-    const recs = await S.getMany('pg', nb.pages);
+  if (!E || E !== e0) return;
+  const pgIds = nb.at > E.nb.at && nb.pages.join() !== E.nb.pages.join() ? nb.pages : E.pages.map(p => p.id);
+  const recs = await S.getMany('pg', pgIds);
+  if (!E || E !== e0) return;
+  // trong lúc đọc mà đã đặt bút / có nét chưa lưu → để lần sau, không đụng vào trang
+  if (writingNow() || E.dirty.size || E.act) { remT = setTimeout(onRemote, 2500); return; }
+  let changed = false; const mine = [];
+  const take = (p, r) => { const m = mergePage(p, S.pageIn(r)); seenAdd(m.page); if (m.mine) mine.push(m.page); return m.page; };
+  if (pgIds === nb.pages) {
     const cur = new Map(E.pages.map(p => [p.id, p]));
-    E.pages = nb.pages.map((id, k) => E.dirty.has(id) ? cur.get(id) : (recs[k] ? S.pageIn(recs[k]) : cur.get(id))).filter(Boolean);
+    E.pages = nb.pages.map((id, k) => { const p = cur.get(id), r = recs[k]; if (!r) return p; if (!p) return S.pageIn(r); return r.at > p.at ? take(p, r) : p; }).filter(Boolean);
     E.nb = Object.assign(nb, { pages: E.pages.map(p => p.id) }); changed = true;
   } else {
-    const recs = await S.getMany('pg', E.pages.map(p => p.id));
-    recs.forEach((r, k) => { const p = E.pages[k]; if (r && p && !E.dirty.has(p.id) && r.at > p.at) { E.pages[k] = S.pageIn(r); changed = true; } });
+    recs.forEach((r, k) => { const p = E.pages[k]; if (r && p && r.at > p.at) { E.pages[k] = take(p, r); changed = true; } });
   }
   if (changed) { layout(); clampView(); clearSel(); draw(); renderThumbs(); }
+  if (mine.length) { mine.forEach(p => markDirty(p)); } // lưu lại bản đã gộp để máy kia cũng có nét của máy này
 }
 
 /* ===================================================================== */
