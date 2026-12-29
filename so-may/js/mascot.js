@@ -23,14 +23,37 @@ const A='M47 42C44 31 38 23 33 11M41 28C36 27 31 24 27 19M44 35C40 34 37 32 35 3
 const B='M86 44C88 33 91 25 95 13M89 30C94 29 98 26 101 21M87 37C91 37 94 36 96 34';
 const ANT_BACK = `<g class="smXmas" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${A}" stroke="#6B3E1E" stroke-width="7.4"/><path d="${A}" stroke="#C98A55" stroke-width="4.2"/><path d="${B}" stroke="#6B3E1E" stroke-width="7.4"/><path d="${B}" stroke="#C98A55" stroke-width="4.2"/><path d="M35 15c1 2 2 4 3 7M94 17c-.6 2-1.2 4-2 6" stroke="#E6B78A" stroke-width="1.6" opacity=".8"/></g>`;
 const ANT_FRONT = `<g class="smXmas"><path d="M44 40c-6-4-12-3-15 1 5 3 11 3 15-1z" fill="#2FA36B" stroke="#1E7A4E" stroke-width="1.6" stroke-linejoin="round"/><path d="M46 40c3-6 9-8 14-6-2 5-8 7-14 6z" fill="#3CC37A" stroke="#1E7A4E" stroke-width="1.6" stroke-linejoin="round"/><circle cx="44" cy="42" r="3.2" fill="#E8394D" stroke="#9E2330" stroke-width="1.3"/><circle cx="48.5" cy="43" r="2.8" fill="#FF5470" stroke="#9E2330" stroke-width="1.3"/><circle cx="46" cy="38.6" r="2.6" fill="#E8394D" stroke="#9E2330" stroke-width="1.3"/><circle cx="43" cy="41" r=".9" fill="#fff" opacity=".8"/></g>`;
+/* Tết (28/12 → mùng 10 Tết âm lịch): Mây cài cành mai vàng + hoa đào, cầm bao lì xì; icon trang + lời chào đổi theo.
+   Ngày mùng 1 Tết (giờ VN) tính sẵn bằng lịch âm của shared/le.js. */
+const TET1 = { 2027: '02-06', 2028: '01-26', 2029: '02-13', 2030: '02-02', 2031: '01-23', 2032: '02-11', 2033: '01-31', 2034: '02-19', 2035: '02-08', 2036: '01-28', 2037: '02-15', 2038: '02-04', 2039: '01-24', 2040: '02-12', 2041: '02-01', 2042: '01-22', 2043: '02-10', 2044: '01-30', 2045: '02-17' };
+export const isTet = (d = new Date()) => {
+  const y = d.getFullYear(), m = d.getMonth(), t = TET1[m === 11 ? y + 1 : y];
+  if (!t) return false;
+  if (m === 11) return d.getDate() >= 28;
+  const [tm, td] = t.split('-').map(Number), end = new Date(y, tm - 1, td + 9, 23, 59, 59);
+  return d <= end;
+};
+const fl = (cx, cy, r, pe, ce, rot = 0) => { let o = ''; for (let i = 0; i < 5; i++) { const a = (rot + i * 72) * Math.PI / 180; o += `<circle cx="${(cx + Math.cos(a) * r * .62).toFixed(1)}" cy="${(cy + Math.sin(a) * r * .62).toFixed(1)}" r="${(r * .5).toFixed(1)}" fill="${pe}"/>`; }
+  return `<g stroke="#B06A1C" stroke-opacity=".45" stroke-width=".7">${o}</g><circle cx="${cx}" cy="${cy}" r="${(r * .3).toFixed(1)}" fill="${ce}"/><g stroke="${ce}" stroke-width=".8" stroke-linecap="round"><path d="M${cx} ${cy}l${(r*.5).toFixed(1)} -${(r*.2).toFixed(1)}M${cx} ${cy}l-${(r*.15).toFixed(1)} -${(r*.5).toFixed(1)}"/></g>`; };
+const TET_BACK = `<g class="smTet"><path d="M47 37C38 35 29 32 19 24M31 33c-1-5 0-9 3-12M40 35.5c2-4 6-6 10-6" fill="none" stroke="#7A4A2A" stroke-width="2.4" stroke-linecap="round"/>${fl(21, 26, 8, '#FFD23F', '#E07B00', -18)}${fl(35, 22, 6, '#FFE27A', '#E07B00', 12)}${fl(41, 35, 6.6, '#FFD23F', '#E07B00', 30)}<circle cx="50" cy="29" r="2.3" fill="#FFC21A" stroke="#B06A1C" stroke-opacity=".5" stroke-width=".7"/><circle cx="29" cy="31" r="1.9" fill="#FFC21A" stroke="#B06A1C" stroke-opacity=".5" stroke-width=".7"/>${fl(83, 44, 6, '#FF9EC0', '#D9416F', 0)}<circle cx="91" cy="41" r="1.9" fill="#FFB8D2" stroke="#D9416F" stroke-opacity=".5" stroke-width=".7"/></g>`;
+const TET_FRONT = `<g class="smTet" transform="rotate(-8 11 48)"><rect x="4.5" y="36" width="13" height="18" rx="2.2" fill="#E8312F" stroke="#A3171A" stroke-width="1.5"/><path d="M4.5 40.5l6.5 3.5 6.5-3.5" fill="none" stroke="#A3171A" stroke-width="1.1" opacity=".7"/><circle cx="11" cy="47" r="4" fill="#FFD23F" stroke="#C98A00" stroke-width=".9"/><text x="11" y="49.1" font-size="5.6" font-weight="700" text-anchor="middle" fill="#C21A1A" font-family="'Noto Serif SC','Songti SC',serif">福</text></g>`;
 const _d = new Date();
-export const XMAS = _d.getMonth() === 11 && _d.getDate() <= 27;
-export const MASCOT_SVG = (anim = true, xmas = XMAS) => {
+export const TET = isTet(_d);
+export const XMAS = !TET && _d.getMonth() === 11 && _d.getDate() <= 27;
+export const MASCOT_SVG = (anim = true, dip = TET ? 'tet' : XMAS ? 'xmas' : '') => {
   const s = BASE_SVG(anim);
-  return xmas ? s.replace('<path d="M33 101c', ANT_BACK + '<path d="M33 101c').replace('<path d="M49 55q5-4', ANT_FRONT + '<path d="M49 55q5-4') : s;
+  if (dip === true) dip = 'xmas';
+  if (dip === 'xmas') return s.replace('<path d="M33 101c', ANT_BACK + '<path d="M33 101c').replace('<path d="M49 55q5-4', ANT_FRONT + '<path d="M49 55q5-4');
+  if (dip === 'tet') return s.replace('<path d="M14 30l2.2', '<path opacity="0" d="M14 30l2.2').replace('<path d="M33 101c', TET_BACK + '<path d="M33 101c').replace('<ellipse cx="10.5" cy="57"', TET_FRONT + '<ellipse cx="10.5" cy="57"');
+  return s;
 };
 export const MASCOT = MASCOT_SVG(true);
-if (XMAS && typeof document !== 'undefined') document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]').forEach(l => {
-  const h = l.getAttribute('href') || '';
-  if (/^(icon-(32|192)|icon|apple-touch-icon)\.(png|svg)/.test(h)) l.setAttribute('href', h.replace(/^(icon|apple-touch-icon)/, '$1-xmas').replace(/^icon-xmas-/, 'icon-xmas-'));
-});
+export const BUBBLE = TET ? '新年快乐!' : '写写画画!';
+const DIP = TET ? 'tet' : XMAS ? 'xmas' : '';
+if (DIP && typeof document !== 'undefined') {
+  document.documentElement.classList.add('dip-' + DIP);
+  document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]').forEach(l => {
+    const h = l.getAttribute('href') || '';
+    if (/^(icon-(32|192)|icon|apple-touch-icon)\.(png|svg)/.test(h)) l.setAttribute('href', h.replace(/^(icon|apple-touch-icon)/, '$1-' + DIP));
+  });
+}

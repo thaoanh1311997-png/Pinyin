@@ -1,7 +1,7 @@
 /* Sổ Mây · khởi động, kệ sổ, mẫu sổ, chọn mẫu giấy */
 import { $, $$, h, esc, ic, uid, clamp, toast, sheet, menu, ask, confirmBox, pickFile, busy, fmtAgo, isPhone } from './ui.js';
 import * as S from './store.js';
-import { MASCOT } from './mascot.js';
+import { MASCOT, BUBBLE, TET } from './mascot.js';
 import { ART, artUrl } from './covers.js';
 import { TPLS, GROUPS, STARTERS, PAPERS, drawPaper, tplById, fmtD } from './tpl.js';
 import * as ED from './editor.js';
@@ -58,7 +58,7 @@ async function showLib() {
     <main class="wrap">
       <section class="hero"><div class="txt"><span class="hi">${greet()}</span><h1>Hôm nay mình <em>ghi gì</em> nè?</h1>
         <div class="quick"><button class="qk pri" data-q="new">${ic('plus')}Sổ mới</button><button class="qk" data-q="pdf">📄 Nhập PDF</button><button class="qk" data-q="ws">✍️ Luyện chữ Hán</button><button class="qk" data-q="cal">📅 Lịch</button><button class="qk" data-q="cv">📄 CV</button><button class="qk" data-q="cards">🃏 Ôn thẻ <span class="n" hidden></span></button></div></div>
-        <span class="bubble">写写画画!</span>${MASCOT}</section>
+        <span class="bubble">${BUBBLE}</span>${MASCOT}${TET ? TETFX : ''}</section>
       <div id="syncnote"></div>
       <nav class="tabs" role="tablist">
         <button class="tab" data-tab="nb">📚 Sổ của tôi</button><button class="tab" data-tab="tpl">✨ Mẫu sổ</button><button class="tab" data-tab="cards">🃏 Thẻ ghi nhớ</button><button class="tab" data-tab="voc">📝 Học từ vựng</button><button class="tab" data-tab="trash">🗑️ Thùng rác</button>
@@ -86,7 +86,9 @@ async function showLib() {
   await loadNbs(); purgeOld();
   paintLib();
 }
-function greet() { const hr = new Date().getHours(); return hr < 11 ? '☀️ Chào buổi sáng' : hr < 14 ? '🌤️ Chào buổi trưa' : hr < 18 ? '🌇 Chào buổi chiều' : '🌙 Chào buổi tối'; }
+const LANT = '<svg viewBox="0 0 40 74" aria-hidden="true"><path d="M20 0v12" stroke="#B5592E" stroke-width="2"/><rect x="13" y="10" width="14" height="6" rx="2" fill="#FFC93C"/><ellipse cx="20" cy="32" rx="17" ry="16" fill="#E8312F"/><path d="M20 16c-6 4-6 28 0 32M20 16c6 4 6 28 0 32M10 19c-6 8-6 18 0 26M30 19c6 8 6 18 0 26" fill="none" stroke="#B3171A" stroke-width="1.4"/><ellipse cx="14" cy="26" rx="3" ry="5" fill="#fff" opacity=".25"/><rect x="13" y="47" width="14" height="5" rx="2" fill="#FFC93C"/><path d="M16 52v16M20 52v20M24 52v16" stroke="#FFC93C" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const TETFX = '<div class="tetfx" aria-hidden="true"><span class="lan l1">' + LANT + '</span><span class="lan l2">' + LANT + '</span>' + Array.from({ length: 12 }, (_, i) => `<i style="--x:${48 + (i * 37 + 11) % 50}%;--d:${7 + (i * 5) % 6}s;--w:${-(i * 1.7).toFixed(1)}s;--c:${i % 3 ? '#FFD23F' : '#FF9EC0'}"></i>`).join('') + '</div>';
+function greet() { if (TET) return '🧧 Chúc mừng năm mới'; const hr = new Date().getHours(); return hr < 11 ? '☀️ Chào buổi sáng' : hr < 14 ? '🌤️ Chào buổi trưa' : hr < 18 ? '🌇 Chào buổi chiều' : '🌙 Chào buổi tối'; }
 function syncUi() {
   const b = $('[data-sync]'); if (!b || !window.BM_SYNC) return;
   const s = window.BM_SYNC.state();

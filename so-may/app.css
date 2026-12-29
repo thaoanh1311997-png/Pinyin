@@ -96,7 +96,17 @@ input, select, textarea { font: inherit; color: inherit; }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @keyframes shadow { 0%, 100% { transform: scaleX(1); opacity: .14; } 50% { transform: scaleX(.86); opacity: .09; } }
 @keyframes twinkle { 0%, 100% { transform: scale(.4) rotate(0); opacity: .3; } 50% { transform: scale(1.1) rotate(20deg); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .mascot.live * { animation: none !important; } }
+/* Tết: đèn lồng + cánh mai đào rơi trong khung chào */
+.tetfx { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.tetfx .lan { position: absolute; top: -6px; width: 30px; transform-origin: 50% 0; animation: smLan 3.6s ease-in-out infinite; }
+.tetfx .lan svg { display: block; width: 100%; height: auto; }
+.tetfx .l1 { right: 46%; } .tetfx .l2 { right: calc(46% - 44px); width: 24px; top: -14px; animation-delay: -1.4s; }
+.tetfx i { position: absolute; top: -12px; left: var(--x); width: 9px; height: 9px; border-radius: 60% 0 60% 0; background: var(--c); opacity: .85; animation: smPetal var(--d) linear var(--w) infinite; }
+@keyframes smLan { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@keyframes smPetal { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(18px, 110px) rotate(180deg); } 100% { transform: translate(-6px, 230px) rotate(360deg); opacity: 0; } }
+.dip-tet .hero::after { background: radial-gradient(circle, rgba(255,210,63,.32), rgba(255,158,192,.16) 70%); }
+@media (max-width: 640px) { .tetfx .l1 { right: 40%; width: 26px; } .tetfx .l2 { display: none; } }
+@media (prefers-reduced-motion: reduce) { .mascot.live *, .tetfx * { animation: none !important; } .tetfx i { display: none; } }
 
 .tabs { display: flex; gap: 8px; margin: 22px 0 14px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .tabs::-webkit-scrollbar { display: none; }
