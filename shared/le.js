@@ -63,9 +63,11 @@
   /* Các dịp (ưu tiên từ trên xuống). zh = câu Bánh Mì nói ở trang chủ (đã thu giọng sẵn). */
   var LIST = [
     { id: 'tet', name: 'Tết Nguyên Đán', emo: '🧧', zh: '新年快乐！', vi: 'Chúc mừng năm mới!', zh2: '恭喜发财！', vi2: 'Chúc phát tài!',
-      when: function (s, l) { return !l.leap && ((l.m === 12 && l.d >= 23) || (l.m === 1 && l.d <= 10)); } },
+      // từ 28/12 dương lịch (gộp luôn dịp Năm mới) tới hết mùng 10 Tết — người dùng muốn đồ Tết mặc sớm
+      when: function (s, l) { return (s.m === 12 && s.d >= 28) || (s.m <= 2 && (l.m === 11 || l.m === 12)) || (!l.leap && l.m === 1 && l.d <= 10); } },
     { id: 'trungthu', name: 'Trung thu', emo: '🏮', zh: '中秋节快乐！', vi: 'Trung thu vui vẻ!',
       when: function (s, l) { return !l.leap && l.m === 8 && l.d >= 8 && l.d <= 15; } },
+    // dịp Năm mới (nón tiệc) nay nằm trong khoảng Tết ở trên nên không hiện; giữ lại hình để dùng sau
     { id: 'newyear', name: 'Năm mới', emo: '🎉', zh: '新年快乐！', vi: 'Chúc mừng năm mới!',
       when: function (s) { return (s.m === 12 && s.d >= 28) || (s.m === 1 && s.d <= 2); } },
     { id: 'noel', name: 'Giáng sinh', emo: '🎄', zh: '圣诞节快乐！', vi: 'Giáng sinh vui vẻ!',
