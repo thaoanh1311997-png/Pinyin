@@ -911,6 +911,10 @@ function inkAct(e, i, lx0, ly0, M) {
       if (!P.length) { done(); return; }
       // tô xoắn lên nét sai → xoá luôn cả nét bị tô (kiểu GoodNotes)
       if (T === 'pen' && !snapped && E.T.pen.scr !== false) { const tg = scribbleTargets(p, P); if (tg) { done(); replaceItems(i, tg, [], true); if (navigator.vibrate) navigator.vibrate(10); return; } }
+      // bút nảy lúc nhấc lên (iPad hay báo thêm 1 cú chạm rất ngắn ngay cuối nét vừa viết) → thành 1 dấu chấm dư ở đuôi nét: bỏ đi
+      const lp = E.lastPen, len = (() => { let L = 0; for (let k = 3; k < P.length; k += 3) L += Math.hypot(P[k] - P[k - 3], P[k + 1] - P[k - 2]); return L; })();
+      if (real && T === 'pen' && lp && lp.i === i && T0 - lp.t < 160 && len < it.w * 2.5 && Math.hypot(P[0] - lp.x, P[1] - lp.y) < Math.max(4, it.w * 2.5)) { done(); return; }
+      if (real && T === 'pen' && P.length >= 3) E.lastPen = { i, t: performance.now(), x: P[P.length - 3], y: P[P.length - 2] };
       delete it.live; forget(it);
       commitAdd(i, [it]); if (M) { done(); draw(); } else { paintItemNow(i, it); clearLive(); }
       return it;

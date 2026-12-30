@@ -83,6 +83,7 @@ function outline(it) {
   for (let i = 0; i < P.length; i += 3) pts.push([P[i], P[i + 1], P[i + 2]]);
   // v4: lúc đang viết và lúc nhấc bút vẽ y hệt nhau → nét không đổi dáng khi nhấc bút
   if (!it.sp) smoothPressure(pts, v2, v3, !!it.live || v4);
+  if (v3 && !it.sp) capEnds(pts, it.w * 1.4);
   if (v3) smoothXY(pts, !!it.live && !v4);
   const src = v3 ? resample(pts, Math.max(0.5, it.w * 0.3)) : pts;
   const o = Object.assign({}, PENS[it.k] || PENS.ball, v3 ? PENS3[it.k] || PENS3.ball : v2 ? PENS2[it.k] || PENS2.ball : null);
@@ -91,6 +92,18 @@ function outline(it) {
     simulatePressure: !!it.sp, last: it.live ? false : true,
     start: { taper: it.w * (v3 ? 3 : 6) * (it.tp != null ? it.tp : o.taper), cap: true }, end: { taper: it.w * (v3 ? 5 : 9) * (it.tp != null ? it.tp : o.taper), cap: true }
   });
+}
+/** đầu/cuối nét: lúc bút đứng yên mà vẫn nhấn (dừng bút trước khi nhấc, hay nhấn rồi mới kéo) lực tăng lên
+ *  làm đầu nét tròn to hơn thân → nhìn như dư 1 dấu chấm. Chỗ bút gần như không di chuyển thì không cho dày hơn đoạn ngay trước nó. */
+function capEnds(pts, r) {
+  const n = pts.length; if (n < 4) return;
+  const fix = (from, step) => {
+    const a = pts[from]; let j = from;
+    while (j + step >= 0 && j + step < n && Math.hypot(pts[j][0] - a[0], pts[j][1] - a[1]) < r) j += step;
+    if (j === from) return; const lim = pts[j][2];
+    for (let i = from; i !== j; i += step) if (pts[i][2] > lim) pts[i][2] = lim;
+  };
+  fix(n - 1, -1); fix(0, 1);
 }
 /** lực nhấn bút: bỏ số 0 / nhiễu (Safari gửi 0 ở sự kiện gộp) rồi làm mượt 2 chiều để nét không bị lốm đốm */
 function smoothPressure(pts, v2, v3, live) {
