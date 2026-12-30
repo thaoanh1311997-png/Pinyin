@@ -240,7 +240,10 @@ async function lookup(ctx) {
 }
 async function showWord(el, w, ctx, sh) {
   el.innerHTML = '<div class="muted" style="padding:20px 0">Đang tra…</div>';
-  const words = (w.match(HANS) || []).length > 4 ? await segment(w) : [w];
+  // cụm chữ không phải 1 từ có trong từ điển (VD 去超市, 买了, có dấu câu) → tách thành từng từ để tra, không báo trống
+  await loadVocab().catch(() => {}); await loadDict().catch(() => {});
+  const one = (w.match(HANS) || []).length <= 1 || ((VOC.has(w) || DICT.has(w)) && (w.match(HANS) || []).length <= 6);
+  const words = one ? [w] : await segment(w);
   const blocks = [];
   for (const x of words.slice(0, 12)) blocks.push({ w: x, r: await info(x) });
   const py = blocks.map(b => b.r[0].p).join(' ');

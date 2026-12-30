@@ -530,6 +530,7 @@ function onDown(e) {
   if (e.pointerType === 'touch' && palmNow()) { rec.ig = 1; return; }
   if (e.pointerType !== 'pen' && E.ruler && !E.act && (rulerHit(x, y) || E.rg)) { rec.ru = 1; rulerDown(); return; } // tay giữ / xoay thước // tay đặt lên màn khi đang viết (iPad báo cỡ vết chạm của ngón tay cũng to, không dùng cỡ để lọc)
   if (E.fillMode && (e.pointerType === 'pen' || E.ptrs.size === 1)) { fillDown(e, x, y); return; }
+  if (E.ptrs.size === 1) E.clrAt = 0;
   if (grabAt(e, x, y)) return; // kéo khung chữ / vùng đang chọn
   if (E.hand) { stopInertia(); startNav(); return; } // bút đang tắt → chỉ cuộn
   stopInertia();
@@ -684,8 +685,9 @@ function grabAt(e, x, y) {
   if (E.sel && E.tool !== 'lasso') {
     const hd = E.hdl; E.hdl = null;
     const inTb = !hd && e.pointerType === 'pen' && E.tool !== 'text' && selItems().some(q => q.tbm); // bút chạm trong bảng = viết vào ô, không kéo bảng
+    if (!inTb && !hd && partSel() && insideSel(x, y)) { holdAct(e); return true; } // chọn 1 phần câu: chạm lên chữ đang chọn không kéo cả đoạn
     if (!inTb && (hd || insideSel(x, y))) { selDrag(e, x, y, hd); afterGrab(null); return true; }
-    clearSel();
+    E.clrIds = E.sel.ids; clearSel(); E.clrAt = performance.now(); return false; // chạm ra ngoài vùng chọn: chỉ bỏ chọn, không nhặt/kéo khung chữ bên dưới
   }
   if (E.tool !== 'text' || E.hand) return false;
   const [wx, wy] = toWorld(x, y), i = pageAt(wx, wy); if (i < 0) return false;
@@ -757,13 +759,18 @@ function pickObj(i, it) {
   }
   setSel(i, ids); return true;
 }
+function partSel() { return !!(E.sel && E.sel.pbox && Object.keys(E.sel.pbox).length); }
+function holdAct(e) { E.act = { pid: e.pointerId, type: e.pointerType, t0: performance.now(), move() {}, up() {} }; }
+// chạm vừa bỏ vùng chọn cũ → trả về các món đã chọn (chạm trúng chúng thì chỉ bỏ chọn, không chọn lại cả đoạn)
+function justCleared() { const t = E.clrAt, ids = E.clrIds; E.clrAt = 0; E.clrIds = null; return t && performance.now() - t < 1500 ? (ids || new Set()) : null; }
 function regp(news) { const m = {}; news.forEach(x => { if (x.gp) x.gp = m[x.gp] || (m[x.gp] = uid()); }); return news; }
 function tapAt(x, y) {
   const [wx, wy] = toWorld(x, y);
   if (E.addRect && x >= E.addRect[0] && x <= E.addRect[0] + E.addRect[2] && y >= E.addRect[1] && y <= E.addRect[1] + E.addRect[3]) { addChooser(E.pages.length - 1, true); return true; }
   const i = pageAt(wx, wy); if (i < 0) return false;
   const [lx, ly] = local(i, wx, wy), it = hitInteractive(i, lx, ly);
-  if (!it && !E.zb) { const o = objAt(i, lx, ly, false); if (o) return pickObj(i, o); if (E.sel && E.tool !== 'lasso') { clearSel(); return true; } } // chạm vào bảng / sơ đồ / sticker / ảnh / chữ → chọn để kéo dời
+  const jc = it ? null : justCleared();
+  if (!it && !E.zb) { const o = objAt(i, lx, ly, false); if (o && jc && jc.has(o.id)) return true; if (o) return pickObj(i, o); if (jc) return true; if (E.sel && E.tool !== 'lasso') { clearSel(); return true; } } // chạm vào bảng / sơ đồ / sticker / ảnh / chữ → chọn để kéo dời
   if (!it && E.tool === 'text' && !E.hand) { if (!writingNow()) textAt(i, lx, ly); return true; } // đang viết tay mà lỡ chạm ngón tay: bỏ qua, không mở khung gõ // chế độ chỉ bút: chạm ngón tay vẫn mở khung gõ chữ
   if (!it) { if (E.zb) { const p = E.pages[i]; E.zb.pi = i; moveZb(lx - E.zb.w * 0.15, ly - (E.zb.h || 60) / 2, true); return true; } return false; }
   if (it.t === 'tp') { const n = Object.assign({}, it, { o: !it.o }); replaceItems(i, [it], [n], true); }
@@ -796,8 +803,9 @@ function beginAct(e, x, y) {
   let i = pageAt(wx, wy, E.tool === 'lasso' ? 30 : 0);
   if (E.tool === 'lasso' && E.sel) { // đang có vùng chọn: kéo / co giãn
     const hd = E.hdl; E.hdl = null;
+    if (!hd && partSel() && insideSel(x, y)) { holdAct(e); return; } // chọn 1 phần câu: chạm lên chữ đang chọn không kéo cả đoạn
     if (hd || insideSel(x, y)) { selDrag(e, x, y, hd); return; }
-    clearSel();
+    E.clrIds = E.sel.ids; clearSel(); E.clrAt = performance.now();
   }
   if (i < 0) { // ngoài trang: kéo để cuộn
     if (e.pointerType !== 'touch') { E.act = null; startNavFromAct(e, x, y); }
@@ -880,7 +888,7 @@ function inkAct(e, i, lx0, ly0, M) {
   let praf = 0, pred = [];
   function predOf(ev) {
     if (!real || T !== 'pen' || M || !ev.getPredictedEvents) return [];
-    const out = [], l = ev.getPredictedEvents().slice(0, 2), P = it.P;
+    const out = [], l = ev.getPredictedEvents().slice(0, 1), P = it.P;
     l.forEach(x => { const [px, py] = pos(x), [wx, wy] = toWorld(px, py), [lx, ly] = local(i, wx, wy); out.push(+lx.toFixed(2), +ly.toFixed(2), P[P.length - 1]); });
     return out;
   }
@@ -890,8 +898,9 @@ function inkAct(e, i, lx0, ly0, M) {
       let ch = false; evs(ev).forEach(x => { if (add(x)) ch = true; });
       const [x, y] = pos(ev);
       if (Math.hypot(x - sx, y - sy) > 4) { sx = x; sy = y; lastMove = performance.now(); arm(); }
-      // vẽ tối đa 1 lần mỗi khung hình; thêm vài điểm "đoán trước" (bút Apple / Chrome) để mực theo kịp đầu bút
-      if (ch) paint();
+      // vẽ tối đa 1 lần mỗi khung hình (bút iPad báo 240 lần/giây: vẽ lại cả nét mỗi lần báo làm khựng, nhất là nét dài);
+      // thêm 1 điểm "đoán trước" của bút để mực theo kịp đầu bút
+      if (ch) { pred = predOf(ev); if (!praf) praf = requestAnimationFrame(() => { praf = 0; if (ended || snapped) return; const P = it.P, n = P.length; if (pred.length) P.push(...pred); paint(); P.length = n; }); }
     },
     up() {
       clearTimeout(holdT); void lastMove; ended = true; if (praf) { cancelAnimationFrame(praf); praf = 0; }
@@ -1011,9 +1020,17 @@ function lassoAct(i) {
     },
     up() {
       clearLive();
-      if (poly.length < 8) { // chạm: chọn đồ vật dưới ngón tay
+      // khoanh nhanh (máy chậm chỉ báo vài điểm) vẫn là khoanh, không phải chạm: xét độ rộng nét khoanh chứ không đếm điểm
+      let ex = 0; for (let k = 2; k < poly.length; k += 2) ex = Math.max(ex, Math.abs(poly[k] - poly[0]), Math.abs(poly[k + 1] - poly[1]));
+      if (poly.length >= 4 && ex * E.z >= 12 && poly.length < 12) { // ít điểm quá thì lấy khung bao quanh các điểm làm vùng khoanh
+        let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+        for (let k = 0; k < poly.length; k += 2) { x1 = Math.min(x1, poly[k]); x2 = Math.max(x2, poly[k]); y1 = Math.min(y1, poly[k + 1]); y2 = Math.max(y2, poly[k + 1]); }
+        poly.length = 0; poly.push(x1, y1, x2, y1, x2, y2, x1, y2);
+      }
+      if (poly.length < 8 || ex * E.z < 12) { // chạm: chọn đồ vật dưới ngón tay
         const lx = poly[0], ly = poly[1]; if (lx == null) return;
-        for (let k = p.items.length - 1; k >= 0; k--) { const it = p.items[k], b = bbox(it); if (it.t !== 's' && lx >= b[0] && lx <= b[2] && ly >= b[1] && ly <= b[3]) { setSel(i, [it.id]); return; } }
+        const jc = justCleared();
+        for (let k = p.items.length - 1; k >= 0; k--) { const it = p.items[k], b = bbox(it); if (it.t !== 's' && lx >= b[0] && lx <= b[2] && ly >= b[1] && ly <= b[3]) { if (jc && jc.has(it.id)) return; setSel(i, [it.id]); return; } } // chạm vào chữ vừa bỏ chọn: chỉ bỏ chọn thôi
         return;
       }
       const ids = [], part = {}, pbox = {};
