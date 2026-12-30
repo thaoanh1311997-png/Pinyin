@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-29T03:58:34.743Z",
+ "updated": "2026-12-30T02:12:35.920Z",
  "channels": [
   {
    "key": "supersimple",
@@ -287,6 +287,11 @@
    "title": "Dave and Ava - Nursery Rhymes and Baby Songs",
    "videos": [
     {
+     "id": "npmTCFGuzSA",
+     "t": "🎊 Opposites for Kids | Winter Fun | Dave and Ava Nursery Rhymes and Christmas Songs 🎊",
+     "d": "3:42"
+    },
+    {
      "id": "06TfgItNWp8",
      "t": "🎄 Jingle Bells | Dave and Ava Nursery Rhymes | Itsy Bitsy Spider – Christmas | Christmas Songs 🎄",
      "d": "33:39"
@@ -400,11 +405,6 @@
      "id": "XmRNGp5Y5kc",
      "t": "🎃 One Two The Kids Say Boo! Halloween Songs Dave and Ava Nursery Rhymes | Baby Songs 🎃",
      "d": "31:38"
-    },
-    {
-     "id": "0Fa8_S28t9k",
-     "t": "🔥 New Opposites for Kids | Nursery Rhymes and Baby Songs | Dave and Ava 🔥",
-     "d": "4:09"
     }
    ]
   },
@@ -1239,6 +1239,11 @@
    "title": "Super Simple Play with Caitie!",
    "videos": [
     {
+     "id": "2U07AX2VlI4",
+     "t": "Best of 2026! | ⭐️ Songs & Field Trips with Caitie! | Super Simple Play",
+     "d": "1:44:45"
+    },
+    {
      "id": "JR6xXJkkKcE",
      "t": "Christmas in Caitie’s Classroom! | 🎁 1 Hour of Holiday Songs for Kids | Super Simple Play",
      "d": "54:51"
@@ -1352,11 +1357,6 @@
      "id": "FzhaMs0qzks",
      "t": "Warming Up Our Voices + More | Learn About Music With Super Simple Caitie And Friends 🎶",
      "d": "56:02"
-    },
-    {
-     "id": "GtR917QydM8",
-     "t": "Warming Up Our Voices | 🎶 3 Minute Warmup Song! Sing Along! 🎤 | Super Simple Play",
-     "d": "3:27"
     }
    ]
   }
