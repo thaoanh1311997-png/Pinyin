@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-30T02:12:35.920Z",
+ "updated": "2026-12-31T01:55:16.050Z",
  "channels": [
   {
    "key": "supersimple",
@@ -695,6 +695,11 @@
    "title": "Sesame Street",
    "videos": [
     {
+     "id": "w5yrreq2VN8",
+     "t": "Soups and Sandwiches with Cookie Monster's Foodie Truck 🍲 🥪 | 45 Min | Sesame Street",
+     "d": "45:00"
+    },
+    {
      "id": "sXmBeAk-Jv4",
      "t": "Winter Activities with Elmo ❄️ ⛄ | 40 Min | Sesame Street",
      "d": "39:23"
@@ -808,11 +813,6 @@
      "id": "8CBBkQ3_BLE",
      "t": "Building Ramps for the Chicken Race with the Mecha Builders 🐔 | 1 Hour | Sesame Street Full Episodes",
      "d": "1:07:31"
-    },
-    {
-     "id": "a6v-XINhGDc",
-     "t": "Let's Get Creative with Elmo and Abby! ✨ | FOUR Sesame Street Episodes",
-     "d": "1:42:13"
     }
    ]
   },
@@ -1103,6 +1103,11 @@
    "title": "Pocoyo English - Official Channel",
    "videos": [
     {
+     "id": "MUUTGvfKDi0",
+     "t": "🌀 PATO is OUT of CONTROL! Pocoyo's Party goes WRONG! | Pocoyo English | Cartoons for Kids",
+     "d": "2:05:24"
+    },
+    {
      "id": "F3Ky6tlDrjI",
      "t": "🎉 CELEBRATE NEW YEARS 2027 with Pocoyo & Friends! | Pocoyo English | Cartoons for Kids",
      "d": "3:31"
@@ -1216,11 +1221,6 @@
      "id": "4V5h8XRumc8",
      "t": "🎃 Baby Pocoyo’s SPOOKIEST Halloween Mystery! | Halloween GAME! | POCOYO ENGLISH | Cartoons for Kids",
      "d": "3:31"
-    },
-    {
-     "id": "wliY-fGrFk8",
-     "t": "💥 BEA is SAD! Did Pocoyo WIN the SPACE PAINT Game? | Season 5 | POCOYO ENGLISH | Cartoons for Kids",
-     "d": "2:00:19"
     }
    ]
   },
