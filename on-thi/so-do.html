@@ -320,7 +320,7 @@ function openVc(i){
   const ci2=C.comp.findIndex(c=>c.c===x.c);
   dAct=()=>go('k-'+ci2);$('dTopic').textContent='Cùng bổ ngữ '+x.c;
   if(!$('dlg').open)$('dlg').showModal();
-  $('dBody').scrollTop=0;startWrite();
+  $('dBody').scrollTop=0;startWrite();hoiIn();
 }
 function openMp(mi,pi){
   const m=C.mw[mi],p=m&&m.ph[pi];if(!p)return;
@@ -328,7 +328,7 @@ function openMp(mi,pi){
   $('dBody').innerHTML=`<div class="dz"><span class="x" style="color:var(--ink);font-weight:700">${hl(p.w,m.m)}</span></div><div class="dp">${esc(p.py)}</div><div class="dv">${esc(p.v)}</div><div class="dst">Lượng từ <b>${esc(m.m)}</b> ${esc(m.py)}: ${esc(m.v)}</div>${p.ez?exHtml(p.ez,p.ev,p.ez.includes(key)?key:m.m):''}<div class="dt">${p.L?`<span class="tag">${esc(lessonTagL(p.L))}</span>`:'<span class="tag">cụm hay gặp (không có trong bài khóa)</span>'}</div>`;
   dAct=()=>go('m-'+mi);$('dTopic').textContent='Lượng từ '+m.m;
   if(!$('dlg').open)$('dlg').showModal();
-  $('dBody').scrollTop=0;startWrite();
+  $('dBody').scrollTop=0;startWrite();hoiIn();
 }
 window.MM={get C(){return C},get W(){return W},openWord:i=>openWord(i)};
 function route(){
@@ -396,7 +396,7 @@ function openWord(i){
   dAct=()=>{if(SUB[w.t])go('t-'+SUB[w.t].t[0])};
   $('dTopic').textContent='Xem chủ đề';
   if(!$('dlg').open)$('dlg').showModal();
-  $('dBody').scrollTop=0;startWrite();
+  $('dBody').scrollTop=0;startWrite();hoiIn();
 }
 $('dBody').addEventListener('click',e=>{
   const hb=e.target.closest('[data-hw]');if(hb){if(hb._hw)hb._hw.animateCharacter();return}
@@ -406,7 +406,10 @@ $('dBody').addEventListener('click',e=>{
   const g=e.target.closest('[data-dgo]');if(g){$('dlg').close();go(g.dataset.dgo);return}
   const b=e.target.closest('[data-ch]');if(!b)return;$('dlg').close();go('c-'+b.dataset.ch.codePointAt(0).toString(16))});
 $('dClose').addEventListener('click',()=>$('dlg').close());
-$('dlg').addEventListener('close',()=>{if(!$('dlg').open)hwTok++});
+$('dlg').addEventListener('close',()=>{if(!$('dlg').open){hwTok++;const h=document.getElementById('bm-hoi-host');if(h){h.classList.remove('indlg');if(h.parentNode===$('dlg'))document.body.appendChild(h)}}});
+// chạm chữ trong câu mẫu → pinyin + nghĩa (shared/hoi.js); popup của hoi.js phải nằm trong dialog mới hiện được trên lớp modal
+window.BM_TAPZH='#dBody .ex .z';
+function hoiIn(){const h=document.getElementById('bm-hoi-host');if(!h)return;if(h.shadowRoot&&!h.shadowRoot.getElementById('sd-st')){const st=document.createElement('style');st.id='sd-st';st.textContent=':host(.indlg) .hf,:host(.indlg) .tip{display:none!important}';h.shadowRoot.appendChild(st)}h.classList.add('indlg');if(h.parentNode!==$('dlg'))$('dlg').appendChild(h)}
 $('dTopic').addEventListener('click',()=>{$('dlg').close();dAct&&dAct()});
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 app.addEventListener('click',e=>{
