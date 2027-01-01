@@ -90,10 +90,19 @@ button.br:hover{border-color:var(--c)}
 .empty{padding:40px 0;color:var(--mute);text-align:center}
 dialog{border:0;border-radius:24px;padding:0;width:min(440px,calc(100vw - 32px));background:var(--card);color:var(--ink);box-shadow:0 24px 60px #0005}
 dialog::backdrop{background:#0007}
-.dw{padding:22px 22px 18px}
+.dw{padding:22px 22px 18px;overflow:auto;min-height:0}
+dialog[open]{display:flex;flex-direction:column;max-height:calc(100dvh - 32px)}.da{flex:none}
 .dz{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .dz button{border:0;background:var(--soft);border-radius:12px;font:700 44px/1.1 var(--zh);padding:4px 8px;min-width:56px}
 .dz button:disabled{background:none;cursor:default}
+.sec{margin-top:16px}.sec>h4{margin:0 0 8px;font:700 13px/1.2 "Be Vietnam Pro",sans-serif;color:var(--mute);letter-spacing:.02em}
+.wr{display:flex;flex-wrap:wrap;gap:8px}
+.hb{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0;cursor:pointer;display:grid;place-items:center;overflow:hidden}
+.hb svg.g{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hb .hw{position:relative;z-index:1;line-height:0}
+.hb small{position:absolute;right:5px;bottom:3px;z-index:2;font:600 10px/1 "Be Vietnam Pro",sans-serif;color:var(--mute)}
+.hb .ld{font:400 28px var(--zh);color:var(--line)}
+.sec .ex{margin-top:8px}.ex .lt{margin-top:6px;font-size:12px;color:var(--mute)}
 .dz .x{font:400 44px var(--zh);color:var(--mute)}.dz em{font-style:normal;color:var(--red)}
 .dp{font-size:22px;font-weight:600;margin-top:8px}
 .dv{font-size:18px;margin-top:6px}
@@ -311,6 +320,7 @@ function openVc(i){
   const ci2=C.comp.findIndex(c=>c.c===x.c);
   dAct=()=>go('k-'+ci2);$('dTopic').textContent='Cùng bổ ngữ '+x.c;
   if(!$('dlg').open)$('dlg').showModal();
+  $('dBody').scrollTop=0;startWrite();
 }
 function openMp(mi,pi){
   const m=C.mw[mi],p=m&&m.ph[pi];if(!p)return;
@@ -318,6 +328,7 @@ function openMp(mi,pi){
   $('dBody').innerHTML=`<div class="dz"><span class="x" style="color:var(--ink);font-weight:700">${hl(p.w,m.m)}</span></div><div class="dp">${esc(p.py)}</div><div class="dv">${esc(p.v)}</div><div class="dst">Lượng từ <b>${esc(m.m)}</b> ${esc(m.py)}: ${esc(m.v)}</div>${p.ez?exHtml(p.ez,p.ev,p.ez.includes(key)?key:m.m):''}<div class="dt">${p.L?`<span class="tag">${esc(lessonTagL(p.L))}</span>`:'<span class="tag">cụm hay gặp (không có trong bài khóa)</span>'}</div>`;
   dAct=()=>go('m-'+mi);$('dTopic').textContent='Lượng từ '+m.m;
   if(!$('dlg').open)$('dlg').showModal();
+  $('dBody').scrollTop=0;startWrite();
 }
 window.MM={get C(){return C},get W(){return W},openWord:i=>openWord(i)};
 function route(){
@@ -337,12 +348,44 @@ function route(){
 }
 function go(h){if(location.hash==='#'+h)route();else location.hash=h;window.scrollTo({top:0})}
 function lessonTag(l){return lessonTagL(l)}
-let cur=null,dAct=null;
+let cur=null,dAct=null,EXS=null,HWP=null,hwTok=0;
+const SDP={},CDN=['https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/','https://unpkg.com/hanzi-writer-data@2.0.1/'];
+function strokeData(ch){if(SDP[ch])return SDP[ch];let i=0;SDP[ch]=new Promise(res=>{(function next(){if(i>=CDN.length){delete SDP[ch];return res(false)}fetch(CDN[i++]+encodeURIComponent(ch)+'.json').then(r=>{if(r.status===404)return res(null);if(!r.ok)throw 0;return r.json().then(res)}).catch(next)})()});return SDP[ch]}
+function loadHW(){if(window.HanziWriter)return Promise.resolve(true);if(HWP)return HWP;HWP=new Promise(res=>{const sc=document.createElement('script');sc.src='../vo/lib/hanzi-writer.min.js';sc.onload=()=>res(true);sc.onerror=()=>{HWP=null;res(false)};document.head.appendChild(sc)});return HWP}
+const GRID='<svg class="g" viewBox="0 0 100 100" preserveAspectRatio="none"><g stroke="currentColor" stroke-width=".6" stroke-dasharray="3 3" opacity=".5"><line x1="0" y1="0" x2="100" y2="100"/><line x1="100" y1="0" x2="0" y2="100"/><line x1="50" y1="0" x2="50" y2="100"/><line x1="0" y1="50" x2="100" y2="50"/></g></svg>';
+function writeHtml(w){
+  const cs=w.c.filter(([c,s])=>!(c==='儿'&&s==='r')&&/[\u3400-\u9fff]/.test(c)).map(([c])=>c);
+  if(!cs.length)return '';
+  const n=cs.length,avail=Math.min(396,innerWidth-32)-44,sz=Math.max(56,Math.min(84,Math.floor((avail-8*(n-1))/n)));
+  return `<div class="sec"><h4>✍️ Cách viết · chạm ô để viết lại</h4><div class="wr" id="dWr">${cs.map((c,i)=>`<button class="hb" data-hw="${i}" data-c="${esc(c)}" style="width:${sz}px;height:${sz}px;color:var(--line)" aria-label="Xem cách viết chữ ${esc(c)}">${GRID}<span class="hw"><span class="ld">${esc(c)}</span></span><small></small></button>`).join('')}</div></div>`;
+}
+function startWrite(){
+  const tok=++hwTok,boxes=[...document.querySelectorAll('#dWr .hb')];if(!boxes.length)return;
+  const cs=getComputedStyle(document.body),ink=cs.getPropertyValue('--ink').trim()||'#3B2414',line=cs.getPropertyValue('--line').trim()||'#F1E2CF';
+  loadHW().then(ok=>{
+    if(!ok||tok!==hwTok)return;
+    const ws=boxes.map(b=>{
+      const c=b.dataset.c,sz=b.clientWidth-2,hw=b.querySelector('.hw');
+      return strokeData(c).then(d=>{
+        if(tok!==hwTok||!d)return null;
+        hw.innerHTML='';b.querySelector('small').textContent=d.strokes.length+' nét';
+        const x=HanziWriter.create(hw,c,{width:sz,height:sz,padding:Math.round(sz*.08),showOutline:true,showCharacter:false,strokeColor:ink,outlineColor:line,radicalColor:'#D8452B',strokeAnimationSpeed:1.3,delayBetweenStrokes:180,charDataLoader:(cc,ok2,err)=>strokeData(cc).then(v=>v?ok2(v):err())});
+        b._hw=x;return x})});
+    Promise.all(ws).then(list=>{
+      let k=0;const nx=()=>{if(tok!==hwTok)return;while(k<list.length&&!list[k])k++;if(k>=list.length)return;list[k++].animateCharacter({onComplete:()=>setTimeout(nx,250)})};nx();
+    });
+  });
+}
+function exsHtml(i){
+  if(!EXS)return '';const e=EXS.e[i]||[];
+  if(!e.length)return `<div class="sec"><h4>📖 Câu trong bài</h4><div class="dh">Từ này chỉ có trong bảng từ mới, bài khóa không có câu dùng nó.</div></div>`;
+  return `<div class="sec" id="dEx"><h4>📖 Câu trong bài</h4>${e.map(([si,m])=>{const x=EXS.s[si];return `<div class="ex"><div class="z">${hl(x[0],m)}</div><div class="v">${esc(x[1])}</div><div class="lt">${esc(lessonTagL([x[2],x[3]]))}${x[4]?' · tên bài':''}</div></div>`}).join('')}</div>`;
+}
 function openWord(i){
   const w=W[i];if(!w)return;cur=w;
   const chars=w.c.map(([c,s])=>{if(c==='儿'&&s==='r')return `<button disabled>${esc(c)}</button>`;const has=FAM.has(c);return `<button ${has?`data-ch="${esc(c)}" aria-label="Xem các từ có chữ ${esc(c)}"`:'disabled'}>${esc(c)}</button>`});
   const sub=SUB[w.t];
-  $('dBody').innerHTML=`<div class="dz">${[...w.w].length===w.c.length?chars.join(''):`<span class="x">${esc(w.w)}</span>`}</div><div class="dp">${esc(w.py)}</div><div class="dv">${w.p?`<span class="tag">${esc(w.p)}</span> `:''}${esc(w.v)}</div><div class="dt">${w.L.map(l=>`<span class="tag">${esc(lessonTag(l))}</span>`).join('')}${w.f?'<span class="tag">từ bài khóa phụ</span>':''}<span class="tag">${esc(sub?sub.t[1]+' › '+sub.name:'')}</span></div>${[...w.w].length===w.c.length?'<div class="dh">Chạm một chữ để xem các từ khác có chữ đó.</div>':(w.c.length?`<div class="dt">${w.c.filter(c=>!(c[0]==='儿'&&c[1]==='r')).map(([c])=>FAM.has(c)?`<button class="tag" data-ch="${esc(c)}">Chữ ${esc(c)}</button>`:'').join('')}</div>`:'')}`;
+  $('dBody').innerHTML=`<div class="dz">${[...w.w].length===w.c.length?chars.join(''):`<span class="x">${esc(w.w)}</span>`}</div><div class="dp">${esc(w.py)}</div><div class="dv">${w.p?`<span class="tag">${esc(w.p)}</span> `:''}${esc(w.v)}</div>${writeHtml(w)}${exsHtml(i)}<div class="dt">${w.L.map(l=>`<span class="tag">${esc(lessonTag(l))}</span>`).join('')}${w.f?'<span class="tag">từ bài khóa phụ</span>':''}<span class="tag">${esc(sub?sub.t[1]+' › '+sub.name:'')}</span></div>${[...w.w].length===w.c.length?'<div class="dh">Chạm một chữ để xem các từ khác có chữ đó.</div>':(w.c.length?`<div class="dt">${w.c.filter(c=>!(c[0]==='儿'&&c[1]==='r')).map(([c])=>FAM.has(c)?`<button class="tag" data-ch="${esc(c)}">Chữ ${esc(c)}</button>`:'').join('')}</div>`:'')}`;
   const links=[];
   if(C.mw.some(m=>m.m===w.w)){const mi=C.mw.findIndex(m=>m.m===w.w);links.push(`<button class="tag" data-dgo="m-${mi}">Lượng từ ${esc(w.w)} đi với…</button>`)}
   const vcs=C.vc.map((x,i)=>[x,i]).filter(([x])=>x.w.length>w.w.length&&x.w.startsWith(w.w)&&C.comp.some(c=>x.w===w.w+c.c));
@@ -353,14 +396,17 @@ function openWord(i){
   dAct=()=>{if(SUB[w.t])go('t-'+SUB[w.t].t[0])};
   $('dTopic').textContent='Xem chủ đề';
   if(!$('dlg').open)$('dlg').showModal();
+  $('dBody').scrollTop=0;startWrite();
 }
 $('dBody').addEventListener('click',e=>{
+  const hb=e.target.closest('[data-hw]');if(hb){if(hb._hw)hb._hw.animateCharacter();return}
   const k=e.target.closest('[data-dk]');if(k){openVc(+k.dataset.dk);return}
   const mp=e.target.closest('[data-dmp]');if(mp){const [a,b]=mp.dataset.dmp.split('.').map(Number);openMp(a,b);return}
   const dw=e.target.closest('[data-dw]');if(dw){openWord(+dw.dataset.dw);return}
   const g=e.target.closest('[data-dgo]');if(g){$('dlg').close();go(g.dataset.dgo);return}
   const b=e.target.closest('[data-ch]');if(!b)return;$('dlg').close();go('c-'+b.dataset.ch.codePointAt(0).toString(16))});
 $('dClose').addEventListener('click',()=>$('dlg').close());
+$('dlg').addEventListener('close',()=>{if(!$('dlg').open)hwTok++});
 $('dTopic').addEventListener('click',()=>{$('dlg').close();dAct&&dAct()});
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 app.addEventListener('click',e=>{
@@ -405,6 +451,7 @@ $('scope').addEventListener('change',e=>{scope=e.target.value;store.set('scope',
 addEventListener('hashchange',route);
 addEventListener('keydown',e=>{if(e.key==='Escape')res.classList.remove('on')});
 fillScope();
+fetch('data/so-do-cau.json?v=1').then(r=>r.ok?r.json():null).then(d=>{if(d)EXS=d;if(cur&&$('dlg').open&&!$('dEx'))openWord(W.indexOf(cur))}).catch(()=>{});
 Promise.all(['data/so-do-tu.json?v=1','data/so-do-cum.json?v=1'].map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}))).then(([d,cm])=>{
   W=d;C=cm;W.forEach((w,i)=>{if(!WBY.has(w.w))WBY.set(w.w,i)});$('sub').textContent=`Quyển 4 bài 13–25 · Quyển 5 bài 1–7 · Đọc hiểu 12 bài · ${W.length} từ`;build();route();
 }).catch(()=>{app.innerHTML='<p class="empty">Không tải được danh sách từ. Tải lại trang giúp mình nhé.</p>'});
