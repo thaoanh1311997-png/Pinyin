@@ -44,7 +44,14 @@ input,textarea,select{font:inherit;color:inherit}
 .bankinfo{margin-top:16px;font-size:13px;color:var(--muted)}
 .bankinfo .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .bankinfo .chips span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
-.done .tiles{display:none}
+.done .tiles,.q.chk .tiles{display:none}
+.q.chk .rev{display:block}
+.chk-row{display:flex;justify-content:flex-end;margin-top:10px}
+.chk-btn{padding:7px 16px;border-radius:999px;border:1.5px solid var(--teal);background:var(--teal-soft);color:#13756e;font-weight:700;font-size:14px}
+.chk-btn:active{transform:translateY(1px)}
+.done .chk-row,.q.chk .chk-row{display:none}
+.q.chk .opt{cursor:default}
+.live{font-weight:700;margin-left:6px}.live .o{color:var(--ok)}.live .x{color:var(--bad)}
 .answer-line.r{border-style:solid;border-color:var(--ok);background:var(--ok-soft)}
 .answer-line.w{border-style:solid;border-color:var(--bad);background:var(--bad-soft)}
 .answer-line.r .tile,.answer-line.w .tile{background:#fff;border-color:transparent}
@@ -436,7 +443,7 @@ function saveCur(now){
   if(!exam||exam.done||exam.review) return;
   clearTimeout(curT);
   var go=function(){ try{
-    var snap={st:exam.st,start:exam.start,set:curSet.id,at:Date.now(),secs:exam.secs.map(function(sec){ return {s:sec.s,items:sec.items.map(function(q){ return {type:q.type,it:q.it,pts:q.pts,user:q.user,order:q.order}; })}; })};
+    var snap={st:exam.st,start:exam.start,set:curSet.id,at:Date.now(),secs:exam.secs.map(function(sec){ return {s:sec.s,items:sec.items.map(function(q){ return {type:q.type,it:q.it,pts:q.pts,user:q.user,order:q.order,grade:q.grade,chk:q.chk,sim:q.sim,missing:q.missing,manual:q.manual}; })}; })};
     localStorage.setItem("ot.cur",JSON.stringify(snap));
   }catch(e){} };
   if(now) go(); else curT=setTimeout(go,250);
@@ -455,6 +462,7 @@ function resumeCur(){
     else if(q.type==="sx"){ q.user=q.user||[]; drawSx(qe,q); }
     else if(q.type==="dt"){ var b=qe.querySelector(".blank"); if(b) b.value=q.user||""; }
     else { var ta=qe.querySelector("textarea"); if(ta) ta.value=q.user||""; }
+    if(q.chk) decorateQ(qe,q);
   }); });
   progress();
   setTimeout(function(){ toast("Đã mở lại bài đang làm dở, làm tiếp nha ✍️"); },300);
@@ -513,6 +521,7 @@ function renderQ(q,si,qi,num){
     h+='<textarea class="ans'+(para?' para':'')+(toVi?'':' zh-in')+'" placeholder="'+(toVi?'Viết bản dịch tiếng Việt…':'写中文…')+'"'+(toVi?'':' lang="zh"')+'></textarea>';
     h+='<div class="rev key"><div class="lab">Bản dịch mẫu</div><div class="'+(toVi?'':'z zh')+'">'+esc(ans)+'</div>'+(it.py&&!toVi?'<div class="py">'+esc(it.py)+'</div>':'')+'</div>';
   }
+  if(q.type!=="mcq") h+='<div class="chk-row"><button class="chk-btn" data-act="chk">✓ Chấm câu này</button></div>';
   return h+'<div class="exp-slot"></div></div>';
 }
 function gradeBtns(lab){return '<div class="regrade"><span>'+lab+'</span><div class="grade"><button class="g1" data-g="1">✓ Đúng</button><button class="g5" data-g="0.5">≈ Gần đúng</button><button class="g0" data-g="0">✗ Sai</button></div></div>'}
@@ -523,8 +532,9 @@ function bindExam(){
     var t=e.target.closest("button"); if(!t) return;
     if(t.id==="xBack"){ if(exam.done||exam.review||confirmLeave()){ if(!exam.done&&!exam.review) dropCur(); renderHome(); } return; }
     var qe=t.closest("[data-q]"); var q=qe?getQ(qe.dataset.q):null;
-    if(t.dataset.opt!=null&&!exam.done){ q.user=+t.dataset.opt; qe.querySelectorAll(".opt").forEach(function(o){o.classList.toggle("sel",o===t)}); progress(); saveCur(); }
-    else if(t.dataset.tile!=null&&!exam.done){
+    if(t.dataset.opt!=null&&!exam.done){ if(q.chk) return; q.user=+t.dataset.opt; qe.querySelectorAll(".opt").forEach(function(o){o.classList.toggle("sel",o===t)}); checkQ(qe,q); }
+    else if(t.dataset.act==="chk"&&!exam.done){ if(q.chk) return; if(!answered(q)){ toast(q.type==="sx"?"Ghép đủ các mảnh rồi chấm nha":"Làm câu này trước rồi chấm nha"); return; } checkQ(qe,q); }
+    else if(t.dataset.tile!=null&&!exam.done){ if(q.chk) return;
       var pi=+t.dataset.tile, line=qe.querySelector("[data-line]");
       if(t.parentNode===line){ q.user.splice(q.user.indexOf(pi),1); }
       else { q.user.push(pi); }
@@ -532,7 +542,7 @@ function bindExam(){
     }
     else if(t.dataset.card){ openCard(t.dataset.card); }
     else if(t.dataset.copy!=null){ copyText(askText(q)); }
-    else if(t.dataset.g!=null&&exam.done){ q.grade=+t.dataset.g; q.manual=true; qe.querySelectorAll(".grade button").forEach(function(b){b.classList.toggle("on",b===t)}); markQ(qe,q); renderScore(); }
+    else if(t.dataset.g!=null&&(exam.done||q.chk)){ q.grade=+t.dataset.g; q.manual=true; qe.querySelectorAll(".grade button").forEach(function(b){b.classList.toggle("on",b===t)}); markQ(qe,q); if(exam.done) renderScore(); else { progress(); saveCur(); } }
     else if(t.dataset.f){ exam.onlyWrong=t.dataset.f==="wrong"; $("#paper").classList.toggle("only-wrong",exam.onlyWrong); renderScore(); }
     else if(t.dataset.act==="submit"){ submit(); }
     else if(t.dataset.act==="again"){ startExam(exam.st); }
@@ -543,7 +553,13 @@ function bindExam(){
   };
   v.oninput=function(e){
     var qe=e.target.closest("[data-q]"); if(!qe||exam.done) return;
-    getQ(qe.dataset.q).user=e.target.value; progress(); saveCur();
+    var q=getQ(qe.dataset.q); if(q.chk) return;
+    q.user=e.target.value; progress(); saveCur();
+  };
+  v.onkeydown=function(e){ /* Enter ở ô điền trống = chấm câu đó */
+    if(e.key!=="Enter"||!e.target.classList.contains("blank")||exam.done||e.isComposing) return;
+    var qe=e.target.closest("[data-q]"), q=qe&&getQ(qe.dataset.q); if(!q||q.chk) return;
+    e.preventDefault(); if(answered(q)) checkQ(qe,q);
   };
 }
 function confirmLeave(){ return window.confirm("Thoát đề này? Bài đang làm dở sẽ bị xoá."); }
@@ -560,7 +576,8 @@ function answered(q){
 function progress(){
   var all=[],d=0; exam.secs.forEach(function(s){all=all.concat(s.items)}); all.forEach(function(q){if(answered(q))d++});
   var p=$("#prog"); if(p) p.style.width=(d/all.length*100)+"%";
-  var c=$("#doneCount"); if(c) c.textContent=d+"/"+all.length+" câu";
+  var c=$("#doneCount"); if(c){ var ck=all.filter(function(q){return q.chk}), ok=ck.filter(function(q){return q.grade===1}).length, bad=ck.length-ok;
+    c.innerHTML=d+"/"+all.length+" câu"+(ck.length?'<span class="live"><span class="o">✓'+ok+'</span> <span class="x">✗'+bad+'</span></span>':''); }
 }
 function renderFoot(){
   var f=$("#footIn");
@@ -605,15 +622,23 @@ function submit(){
   var left=all.filter(function(q){return !answered(q)}).length;
   if(left && !window.confirm("Còn "+left+" câu chưa làm. Nộp luôn?")) return;
   exam.done=true; exam.took=Math.round((Date.now()-exam.start)/1000); clearInterval(timerH); dropCur();
-  exam.secs.forEach(function(sec){ sec.items.forEach(function(q){ q.grade=autoGrade(q); }); });
+  exam.secs.forEach(function(sec){ sec.items.forEach(function(q){ if(!q.chk||q.grade==null) q.grade=autoGrade(q); }); });
   decorateAll();
   renderFoot(); renderScore(true);
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function decorateAll(){
   var paper=$("#paper"); paper.classList.add("done");
-  exam.secs.forEach(function(sec,si){ sec.items.forEach(function(q,qi){
-    var qe=$("#q"+si+"_"+qi);
+  exam.secs.forEach(function(sec,si){ sec.items.forEach(function(q,qi){ decorateQ($("#q"+si+"_"+qi),q); })});
+}
+/* chấm ngay 1 câu khi đang làm (giống Bài tập Đọc hiểu); nộp bài vẫn ra điểm tổng */
+function checkQ(qe,q){
+  q.grade=autoGrade(q); q.chk=true; q.manual=false;
+  decorateQ(qe,q); progress(); saveCur();
+}
+function decorateQ(qe,q){
+    if(!qe) return;
+    if(!exam.done) qe.classList.add("chk");
     qe.querySelectorAll("textarea,input").forEach(function(x){x.readOnly=true});
     if(q.type==="mcq"){
       qe.querySelectorAll(".opt").forEach(function(o){var oi=+o.dataset.opt; if(oi===q.it.a)o.classList.add("right"); else if(oi===q.user)o.classList.add("wrong"); o.classList.remove("sel")});
@@ -623,7 +648,6 @@ function decorateAll(){
     qe.querySelector(".exp-slot").innerHTML=explainHTML(q);
     if(q.grade!=null){ var gb=qe.querySelector('.grade button[data-g="'+q.grade+'"]'); if(gb) gb.classList.add("on"); }
     markQ(qe,q);
-  })});
 }
 /* ---------- BÀI ĐÃ LÀM: lưu cả đề + bài làm, mở lại xem được ---------- */
 function saveDone(){
