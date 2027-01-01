@@ -139,7 +139,7 @@ table.bi col.num{width:28px}
 .padtools{position:absolute;right:4px;top:4px;display:flex;gap:4px;z-index:2}
 .padtools button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:14px;cursor:pointer;color:#6b5d51}
 .pad .ph{position:absolute;left:10px;top:8px;font-size:12.5px;color:#c9b8a6;pointer-events:none}
-@media (max-width:700px){ .paper.ink table.bi tr{display:grid;grid-template-columns:24px 1fr} .paper.ink table.bi td.c-write{grid-column:1/-1;padding-top:0} .paper.ink .pad{height:150px} }
+@media (max-width:700px){ .paper.ink table.bi,.paper.ink table.bi tbody{display:block;width:100%} .paper.ink table.bi colgroup{display:none} .paper.ink table.bi tr{display:grid;grid-template-columns:24px minmax(0,1fr);width:100%} .paper.ink table.bi td{min-width:0} .paper.ink table.bi td.c-write{grid-column:1/-1;padding-top:0} .paper.ink .pad{height:150px} }
 .tool.mode{background:#2f2520;color:#fff;border-color:#2f2520}
 .show-all .c-write .ans.hide{display:block}
 .peek{font-size:12px;color:var(--teal);font-weight:600;margin-top:4px}
@@ -417,6 +417,7 @@ html[data-theme="dark"] .esc{background:#18243a}
   table.bi.long tr{padding:6px 0;border-bottom:1px solid var(--line)}
   table.bi.long td{border:0!important;padding:3px 2px}
   table.bi.long td.c-vi{color:var(--muted)}
+  .paper.ink table.bi.long tr{grid-template-columns:minmax(0,1fr)}
 }
 #runSlot .steps{max-height:150px;overflow:auto;margin:6px 0}
 .so-sent{position:fixed;inset:0;z-index:9999;background:rgba(30,20,10,.35);display:grid;place-items:center;padding:20px}
