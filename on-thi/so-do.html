@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="../shared/nav-head.js?v=23"></script>
+<title>Sơ đồ từ vựng</title>
+<meta name="theme-color" content="#FFF7EC">
+<link rel="icon" href="../shared/banhmi.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:var(--bm-bg,#FFF7EC);--card:var(--bm-card,#fff);--soft:var(--bm-soft,#FFF1E3);--ink:var(--bm-ink,#3B2414);--mute:var(--bm-muted,#8C7261);--line:var(--bm-line,#F1E2CF);--red:#D8452B;--pri:#F2643F;--pri2:#FFA37E;--zh:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+html[data-theme="dark"]{--red:#FF8A6B}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.top{padding:14px max(4vw,16px) 12px;max-width:1400px;margin:0 auto}
+.hd{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.back{width:40px;height:40px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;text-decoration:none;color:var(--ink);font-size:18px;flex:none}
+.hd h1{font-family:"Baloo 2",sans-serif;font-size:24px;margin:0;line-height:1.1;font-weight:800}
+.hd small{display:block;font-size:12.5px;color:var(--mute);font-weight:500;line-height:1.3}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sub{color:var(--mute);font-size:14px;margin:4px 0 12px}
+.seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:4px}
+.seg button{border:0;background:none;border-radius:999px;padding:0 16px;min-height:40px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;box-shadow:0 3px 0 #C94A28}
+select,.q{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 12px;font-size:16px}
+.qw{position:relative;flex:1 1 220px;max-width:420px}
+.q{width:100%}
+.res{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px #0003;max-height:60vh;overflow:auto;display:none;z-index:30}
+.res.on{display:block}
+.res button{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;border:0;background:none;padding:10px 14px;border-bottom:1px solid var(--line)}
+.res button:hover,.res button:focus-visible{background:var(--soft)}
+.res b{font:700 20px var(--zh)}.res i{color:var(--mute);font-style:normal;font-size:14px}.res span{font-size:14px}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:40px;padding:0 14px;font-size:14px;font-weight:600;color:var(--mute)}
+.pill[aria-pressed=true]{border-color:var(--pri);color:var(--pri);background:var(--soft)}
+.sp{flex:1}
+main{padding:20px max(4vw,16px) 60px;max-width:1400px;margin:0 auto}
+.crumb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px;font-size:15px}
+.crumb button{border:0;background:var(--soft);border-radius:999px;min-height:40px;padding:0 14px;font-weight:600}
+.crumb .nav{margin-left:auto;display:flex;gap:6px}
+.map{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,240px) minmax(0,1fr);gap:22px 64px;align-items:center}
+.map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:0}
+.col{display:flex;flex-direction:column;gap:18px;position:relative;z-index:1}
+.hub{position:relative;z-index:1;align-self:center;text-align:center;background:linear-gradient(150deg,#4A2B1C,#3B2414);color:#FFF7EC;border-radius:28px;padding:22px 18px;box-shadow:0 14px 34px #0002}
+.hub h2{margin:0;font-size:24px;line-height:1.15}
+.hub .n{font-size:14px;opacity:.75;margin-top:6px}
+.hub .big{font:700 92px/1 var(--zh);color:#FFB08F}
+.hub .rd{font-size:20px;font-weight:600;margin-top:6px}
+.hub .hm{font-size:14px;opacity:.8;margin-top:8px}
+.hub button{margin-top:12px;border:0;border-radius:999px;background:#FFF7EC;color:#3B2414;min-height:40px;padding:0 14px;font-weight:600;font-size:14px}
+.br{--c:#888;background:var(--card);border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));border-radius:18px;overflow:hidden;box-shadow:0 6px 18px #0000000d}
+.bh{display:flex;align-items:center;gap:10px;padding:10px 14px;background:color-mix(in srgb,var(--c) 16%,var(--card));font-weight:800;color:color-mix(in srgb,var(--c) 75%,var(--ink))}
+.bh small{margin-left:auto;font-weight:600;font-size:13px;color:var(--mute)}
+.bh .dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+button.br{display:block;width:100%;text-align:left;padding:0;font:inherit}
+button.br:hover{border-color:var(--c)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
+.chip{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:44px;padding:6px 10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 28%,transparent);background:color-mix(in srgb,var(--c) 7%,var(--card));max-width:11em}
+.chip:hover{background:color-mix(in srgb,var(--c) 16%,var(--card))}
+.chip b{font:700 21px/1.2 var(--zh)}
+.chip b em{font-style:normal;color:var(--red)}
+.chip i{font-style:normal;font-size:13px;color:var(--mute);line-height:1.2}
+.chip s{text-decoration:none;font-size:13px;line-height:1.25;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nopy .chip i,.nomean .chip s{display:none}
+.mini{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px 14px;font:500 18px/1.3 var(--zh)}
+.mini span{background:color-mix(in srgb,var(--c) 9%,var(--card));border-radius:8px;padding:2px 7px}
+.mini .more{font:600 13px "Be Vietnam Pro",sans-serif;color:var(--mute);align-self:center;background:none}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
+.tile{border:1px solid var(--line);background:var(--card);border-radius:16px;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tile b{font:700 32px/1 var(--zh)}
+.tile small{font-size:13px;color:var(--mute)}
+.tile.hot{border-color:color-mix(in srgb,var(--red) 45%,var(--line))}
+.tile.hot small{color:var(--red);font-weight:700}
+.tile:hover{background:var(--soft)}
+.ex{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--soft)}
+.ex .z{font:500 18px/1.55 var(--zh)}.ex .z em{font-style:normal;color:var(--red);font-weight:700}
+.ex .v{font-size:14px;color:var(--mute);margin-top:6px;line-height:1.45}
+.dst{font-size:14px;color:var(--mute);margin-top:8px}.dst b{color:var(--ink);font-family:var(--zh)}
+.tile.w{min-height:92px}.tile.w small{max-width:90%;text-align:center;line-height:1.2}
+.hub .nt{font-size:13px;opacity:.8;margin-top:10px;line-height:1.4}
+.lead{font-size:15px;color:var(--mute);margin:0 0 14px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:-4px 0 16px}
+.legend b{color:var(--ink)}
+.empty{padding:40px 0;color:var(--mute);text-align:center}
+dialog{border:0;border-radius:24px;padding:0;width:min(440px,calc(100vw - 32px));background:var(--card);color:var(--ink);box-shadow:0 24px 60px #0005}
+dialog::backdrop{background:#0007}
+.dw{padding:22px 22px 18px}
+.dz{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.dz button{border:0;background:var(--soft);border-radius:12px;font:700 44px/1.1 var(--zh);padding:4px 8px;min-width:56px}
+.dz button:disabled{background:none;cursor:default}
+.dz .x{font:400 44px var(--zh);color:var(--mute)}.dz em{font-style:normal;color:var(--red)}
+.dp{font-size:22px;font-weight:600;margin-top:8px}
+.dv{font-size:18px;margin-top:6px}
+.dt{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tag{font-size:13px;background:var(--soft);border-radius:999px;padding:4px 10px;color:var(--mute)}
+.dh{font-size:13px;color:var(--mute);margin-top:10px}
+.da{display:flex;gap:8px;justify-content:flex-end;padding:0 22px 20px}
+.da button{border:0;border-radius:999px;min-height:44px;padding:0 18px;font-weight:700;background:var(--soft)}
+.da .go{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;box-shadow:0 3px 0 #C94A28}
+@media(max-width:820px){
+.map{grid-template-columns:minmax(0,1fr);gap:16px;padding-left:22px}
+.hub{order:-1;justify-self:stretch}
+.hub .big{font-size:76px}
+}
+select{max-width:250px}.qw{max-width:320px}
+@media(max-width:820px){.top{position:static}select{max-width:none}.seg{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr}.seg button{flex:1}.qw{flex:1 1 100%;max-width:none;order:5}select{flex:1}}
+@media(prefers-reduced-motion:no-preference){.chip,.tile,button.br{transition:background .15s,border-color .15s}}
+</style>
+</head>
+<body>
+<script src="../shared/nav.js?v=25"></script>
+<header class="top">
+  <div class="hd"><a class="back" href="./" aria-label="Về trang Ôn thi">←</a><div><h1>🗺️ Sơ đồ từ vựng</h1><small id="sub">Quyển 4 bài 13–25 · Quyển 5 bài 1–7 · Đọc hiểu 12 bài</small></div></div>
+
+  <div class="row">
+    <div class="seg" role="group" aria-label="Kiểu sơ đồ"><button id="mTopic" aria-pressed="true">Theo chủ đề</button><button id="mChar" aria-pressed="false">Theo chữ chung</button><button id="mMw" aria-pressed="false">Lượng từ</button><button id="mVc" aria-pressed="false">Cụm từ</button></div>
+    <select id="scope" aria-label="Phạm vi"></select>
+    <div class="qw"><input class="q" id="q" type="search" placeholder="Tìm chữ Hán, pinyin hoặc nghĩa…" autocomplete="off" aria-label="Tìm từ"><div class="res" id="res"></div></div>
+    <button class="pill" id="tPy" aria-pressed="true">Pinyin</button>
+    <button class="pill" id="tMean" aria-pressed="true">Nghĩa</button>
+  </div>
+</header>
+<main id="app"><p class="empty" id="loading">Đang tải từ vựng…</p></main>
+<dialog id="dlg" aria-label="Chi tiết từ"><div class="dw" id="dBody"></div><div class="da"><button id="dTopic">Xem chủ đề</button><button class="go" id="dClose">Đóng</button></div></dialog>
+<script>
+{
+const TOPICS=[
+ ['nguoi','Con người','#e4572e',[['gd','Gia đình'],['tc','Yêu đương & hôn nhân'],['ng','Các kiểu người & nghề'],['qh','Bạn bè & giao thiệp']]],
+ ['cothe','Cơ thể & sức khỏe','#e83f6f',[['bp','Bộ phận cơ thể'],['dang','Dáng vẻ & tư thế'],['sk','Bệnh, tai nạn & sức khỏe']]],
+ ['camxuc','Cảm xúc & tính cách','#c13f9b',[['vui','Vui & yêu thích'],['buon','Buồn, lo, sợ, giận'],['tinh','Tính cách & phẩm chất']]],
+ ['anuong','Ăn uống','#ee8a2a',[['mon','Món ăn & trái cây'],['vi','Mùi vị & ăn uống']]],
+ ['dodung','Đồ dùng & nhà cửa','#9c6b3f',[['qa','Quần áo & phụ kiện'],['nha','Nhà cửa & đồ gia dụng'],['cn','Máy móc, ảnh & công nghệ'],['dvk','Đồ vật khác']]],
+ ['dilai','Đi lại & du lịch','#2b83b8',[['xe','Xe cộ & đường sá'],['dl','Du lịch & sân bay']]],
+ ['noichon','Nơi chốn & phương hướng','#4a63b5',[['dd','Địa điểm'],['ph','Phương hướng & vị trí'],['tr','Địa danh & tên riêng']]],
+ ['thiennhien','Thiên nhiên','#2f9e55',[['thoi','Thời tiết & mùa'],['cc','Cây cối & con vật'],['dat','Trời đất & cảnh sắc']]],
+ ['hoclam','Học tập & công việc','#7352b0',[['hoc','Học tập & trường lớp'],['lam','Công việc & kinh doanh'],['tien','Tiền & mua bán']]],
+ ['vanhoa','Văn hóa & giải trí','#cf3b30',[['le','Lễ tết & phong tục'],['gt','Nghệ thuật & giải trí'],['thanh','Thành ngữ & tục ngữ']]],
+ ['xahoi','Xã hội & cuộc sống','#4d7285',[['xh','Xã hội & luật lệ'],['song','Khái niệm & cuộc đời']]],
+ ['loinoi','Nói năng','#0e9c96',[['noi','Nói, hỏi & bày tỏ'],['cau','Câu cửa miệng']]],
+ ['hanhdong','Hành động','#19788c',[['tay','Động tác tay'],['dc','Di chuyển'],['nghi','Nhìn, nghĩ & hiểu'],['hdk','Làm & xử lý']]],
+ ['tinhchat','Tính chất','#b88a00',[['mau','Màu sắc, hình dáng & cỡ'],['dg','Nhận xét & đánh giá'],['tthai','Trạng thái']]],
+ ['thoigian','Thời gian & số lượng','#5a74e6',[['tg','Thời gian'],['lg','Lượng từ & số']]],
+ ['huotu','Hư từ & cấu trúc','#7c7787',[['pho','Phó từ'],['lien','Liên từ & cấu trúc'],['gioi','Giới từ, trợ từ, đại từ']]]
+];
+const LES={4:{13:'我的眼镜儿摔坏了',14:'钥匙忘拔下来了',15:'会议厅的门开着呢',16:'前边开过来一辆空车',17:'把“福”字倒着贴在门上',18:'请把护照和机票给我',19:'我的腿被自行车撞伤了',20:'我看得懂，但是听不懂',21:'山这么高，你爬得上去吗',22:'我想起来了',23:'寒假你打算去哪儿旅行',24:'有困难找警察',25:'吉利的数字'},
+ 5:{1:'离家的时候',2:'一封信',3:'北京的四季',4:'理想',5:'回头再说',6:'吃葡萄',7:'成语故事'},
+ dh:{1:'过年',2:'走亲戚',3:'家庭妇男',4:'家庭服务谁来做',5:'堂弟的婚礼',6:'一个跨国家庭的故事',7:'婚姻倒计时',8:'家庭的意义',9:'老人的生活',10:'旗袍师傅',11:'老父不赴宴',12:'老张爱跳舞'}};
+const BK=b=>b==='dh'?'Đọc hiểu':'Quyển '+b;
+const SUB={};TOPICS.forEach(t=>t[3].forEach(s=>SUB[s[0]]={t,name:s[1]}));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const strip=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+const store={get(k,d){try{const v=localStorage.getItem('sodo.'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('sodo.'+k,JSON.stringify(v))}catch(e){}}};
+let W=[],F=[],FAM=new Map(),C={vc:[],comp:[],mw:[]},WBY=new Map();
+let scope=store.get('scope','all');
+const app=$('app');
+
+function inScope(w){return w.L.some(inScopeL)}
+function tone(s){const m=[['āēīōūǖ',1],['áéíóúǘ',2],['ǎěǐǒǔǚ',3],['àèìòùǜ',4]];for(const [c,t] of m)for(const ch of s)if(c.includes(ch))return t;return 0}
+function famKey(h,s){let b=strip(s).replace(/ü/g,'v');let t=tone(s);if(h==='一'){b='yi';t=1}if(h==='不'){b='bu';t=4}return [b,t]}
+function build(){
+  F=W.filter(inScope);
+  FAM=new Map();
+  F.forEach(w=>{const seen=new Set();w.c.forEach(([h,s],pos)=>{if(h==='儿'&&s==='r')return;if(seen.has(h))return;seen.add(h);
+    const [b,t]=famKey(h,s);if(!FAM.has(h))FAM.set(h,[]);FAM.get(h).push({w,pos,b,t,s})})});
+  for(const [h,v] of FAM)if(v.length<2)FAM.delete(h);
+}
+function readings(list){
+  const toned=new Map();
+  list.forEach(x=>{if(x.t){const k=x.b+x.t;if(!toned.has(k))toned.set(k,{k,b:x.b,s:x.s,n:0});toned.get(k).n++}});
+  const sylOf=h=>h==='一'?'yī':h==='不'?'bù':null;
+  list.forEach(x=>{let k=x.b+x.t;if(!x.t){const c=[...toned.values()].filter(r=>r.b===x.b).sort((a,b)=>b.n-a.n)[0];if(c)k=c.k;else{k=x.b+'0';if(!toned.has(k))toned.set(k,{k,b:x.b,s:x.s,n:0});toned.get(k).n++}}x.k=k});
+  return [...toned.values()].sort((a,b)=>b.n-a.n).map(r=>{const fix=sylOf(list[0].w.c[list[0].pos][0]);return {...r,s:fix||r.s.replace(/r$/,'')}});
+}
+function chip(w,c,hl){
+  const i=W.indexOf(w);
+  let z=esc(w.w);
+  if(hl)z=[...w.w].map(ch=>ch===hl?'<em>'+esc(ch)+'</em>':esc(ch)).join('');
+  return `<button class="chip" style="--c:${c}" data-i="${i}"><b>${z}</b><i>${esc(w.py)}</i><s>${esc(w.v)}</s></button>`;
+}
+function hubHtml(inner){return `<div class="hub" id="hub">${inner}</div>`}
+function layout(hub,branches){
+  // balance into two columns by estimated weight
+  const L=[],R=[];let wl=0,wr=0;
+  branches.forEach(b=>{const wt=b.wt||1;if(b.side==='L'||(b.side!=='R'&&wl<=wr)){L.push(b);wl+=wt+2}else{R.push(b);wr+=wt+2}});
+  app.insertAdjacentHTML('beforeend',`<div class="map" id="map"><svg id="wires" aria-hidden="true"></svg><div class="col" id="colL">${L.map(b=>b.html).join('')}</div>${hub}<div class="col" id="colR">${R.map(b=>b.html).join('')}</div></div>`);
+  draw();
+}
+function draw(){
+  const map=$('map'),svg=$('wires'),hub=$('hub');if(!map||!hub)return;
+  const m=map.getBoundingClientRect(),h=hub.getBoundingClientRect();
+  const narrow=getComputedStyle(map).gridTemplateColumns.split(' ').length<3;
+  let p='';
+  map.querySelectorAll('.col>.br').forEach(card=>{
+    const r=card.getBoundingClientRect(),c=card.style.getPropertyValue('--c')||'#999';
+    let d;
+    if(narrow){const x=6,y0=h.bottom-m.top-10,y=r.top-m.top+24,x1=r.left-m.left;d=`M${x} ${y0} L${x} ${y-10} Q${x} ${y} ${x+10} ${y} L${x1} ${y}`}
+    else{const left=card.parentElement.id==='colL';const hx=left?h.left-m.left:h.right-m.left,hy=h.top-m.top+h.height/2,cx=left?r.right-m.left:r.left-m.left,cy=r.top-m.top+Math.min(24,r.height/2);const k=(cx-hx)*0.55;d=`M${hx} ${hy} C${hx+k} ${hy} ${cx-k} ${cy} ${cx} ${cy}`}
+    p+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" opacity=".6"/>`;
+  });
+  if(narrow){p=`<path d="M${h.left-m.left+h.width/2} ${h.bottom-m.top} L${h.left-m.left+h.width/2} ${h.bottom-m.top+4}" />`+p}
+  svg.setAttribute('viewBox',`0 0 ${m.width} ${m.height}`);svg.innerHTML=p;
+}
+const ro=new ResizeObserver(()=>requestAnimationFrame(draw));ro.observe(app);
+
+function crumb(items,nav){
+  return `<nav class="crumb">${items.map(([t,h])=>h?`<button data-go="${h}">${esc(t)}</button>`:`<strong>${esc(t)}</strong>`).join('<span aria-hidden="true">›</span>')}${nav?`<span class="nav">${nav}</span>`:''}</nav>`;
+}
+function scopeLabel(){return $('scope').selectedOptions[0]?.textContent||''}
+function viewTopics(){
+  app.innerHTML=crumb([['Chủ đề',null]])+`<p class="lead">${F.length} từ · ${esc(scopeLabel())} · chạm một nhánh để mở</p>`;
+  const br=TOPICS.map(t=>{const ws=F.filter(w=>SUB[w.t]?.t===t);if(!ws.length)return null;
+    const sample=ws.slice(0,8).map(w=>`<span>${esc(w.w)}</span>`).join('');
+    return {wt:3,html:`<button class="br" style="--c:${t[2]}" data-go="t-${t[0]}"><div class="bh"><span class="dot"></span>${esc(t[1])}<small>${ws.length} từ</small></div><div class="mini">${sample}${ws.length>8?`<span class="more">+${ws.length-8}</span>`:''}</div></button>`}}).filter(Boolean);
+  layout(hubHtml(`<h2>Từ vựng</h2><div class="n">${F.length} từ · ${br.length} chủ đề</div>`),br);
+}
+function viewTopic(id){
+  const ti=TOPICS.findIndex(t=>t[0]===id);if(ti<0)return viewTopics();
+  const t=TOPICS[ti],prev=TOPICS[(ti+15)%16],next=TOPICS[(ti+1)%16];
+  const ws=F.filter(w=>SUB[w.t]?.t===t);
+  app.innerHTML=crumb([['Chủ đề','chu-de'],[t[1],null]],`<button data-go="t-${prev[0]}" aria-label="Chủ đề trước">‹</button><button data-go="t-${next[0]}" aria-label="Chủ đề sau">›</button>`);
+  if(!ws.length){app.insertAdjacentHTML('beforeend','<p class="empty">Phạm vi này không có từ nào thuộc chủ đề này.</p>');return}
+  const br=t[3].map(([code,name])=>{const list=ws.filter(w=>w.t===code);if(!list.length)return null;
+    return {wt:list.length,html:`<div class="br" style="--c:${t[2]}"><div class="bh"><span class="dot"></span>${esc(name)}<small>${list.length}</small></div><div class="chips">${list.map(w=>chip(w,t[2])).join('')}</div></div>`}}).filter(Boolean);
+  layout(hubHtml(`<h2>${esc(t[1])}</h2><div class="n">${ws.length} từ</div>`),br);
+}
+function viewChars(){
+  const arr=[...FAM.entries()].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],'zh'));
+  app.innerHTML=crumb([['Chữ chung',null]])+`<p class="lead">${arr.length} chữ xuất hiện trong từ 2 từ trở lên · ${esc(scopeLabel())}. Chạm một chữ để xem các từ có chữ đó đứng đầu và đứng sau.</p>`;
+  if(!arr.length){app.insertAdjacentHTML('beforeend','<p class="empty">Phạm vi này chưa có chữ nào lặp lại.</p>');return}
+  app.insertAdjacentHTML('beforeend',`<div class="tiles">${arr.map(([h,v])=>`<button class="tile${v.length>=6?' hot':''}" data-go="c-${h.codePointAt(0).toString(16)}" aria-label="${esc(h)}, ${v.length} từ"><b>${esc(h)}</b><small>${v.length} từ</small></button>`).join('')}</div>`);
+}
+const POSC={L:'#2b83b8',R:'#cf3b30'};
+function viewChar(h){
+  const list=FAM.get(h);
+  if(!list){app.innerHTML=crumb([['Chữ chung','chu-chung'],[h,null]])+'<p class="empty">Chữ này không lặp lại trong phạm vi đang chọn.</p>';return}
+  const rs=readings(list),poly=rs.length>1;
+  const single=list.filter(x=>x.w.c.length===1||x.w.c.filter(c=>!(c[0]==='儿'&&c[1]==='r')).length===1);
+  const rest=list.filter(x=>!single.includes(x));
+  app.innerHTML=crumb([['Chữ chung','chu-chung'],[h,null]])+`<div class="legend"><span><b style="color:${POSC.L}">●</b> ${esc(h)} đứng đầu</span><span><b style="color:${POSC.R}">●</b> ${esc(h)} đứng sau</span>${poly?'<span><b>Chữ nhiều âm đọc:</b> chia nhánh theo từng cách đọc</span>':''}</div>`;
+  const br=[];
+  rs.forEach(r=>{
+    ['L','R'].forEach(side=>{
+      const ws=rest.filter(x=>x.k===r.k&&(side==='L'?x.pos===0:x.pos>0));if(!ws.length)return;
+      const title=(poly?`Đọc ${r.s} · `:'')+(side==='L'?`${h} đứng đầu`:`${h} đứng sau`);
+      br.push({side,wt:ws.length,html:`<div class="br" style="--c:${POSC[side]}"><div class="bh"><span class="dot"></span>${esc(title)}<small>${ws.length}</small></div><div class="chips">${ws.map(x=>chip(x.w,POSC[side],h)).join('')}</div></div>`});
+    });
+  });
+  const sw=single.map(x=>`<button class="swd" data-i="${W.indexOf(x.w)}">${esc(x.w.py)} · ${esc(x.w.v)}</button>`).join('');
+  layout(hubHtml(`<div class="big">${esc(h)}</div><div class="rd">${rs.map(r=>esc(r.s)).join(' · ')}</div><div class="n">${list.length} từ</div>${single.length?`<div class="hm">Dùng một mình:</div>${sw}`:''}`),br);
+  app.querySelectorAll('.swd').forEach(b=>{b.style.display='block';b.style.marginInline='auto'});
+}
+
+const MWC='#d1495b',VCC=['#2b83b8','#cf3b30','#2f9e55','#7352b0','#b88a00'];
+function inScopeL(L){if(scope==='all')return true;if(!scope.includes('-'))return String(L[0])===scope;return L[0]+'-'+L[1]===scope}
+function mwLessons(m){const i=WBY.get(m.m);return i==null?[]:W[i].L}
+function mwIn(m){return mwLessons(m).some(inScopeL)}
+function hl(t,part){if(!part)return esc(t);const i=t.indexOf(part);return i<0?esc(t):esc(t.slice(0,i))+'<em>'+esc(part)+'</em>'+esc(t.slice(i+part.length))}
+function lessonTagL(L){return `${BK(L[0])} · Bài ${L[1]} ${LES[L[0]][L[1]]||''}`}
+function viewMws(){
+  const list=C.mw.map((m,i)=>[m,i]).filter(([m])=>mwIn(m));
+  app.innerHTML=crumb([['Lượng từ',null]])+`<p class="lead">${list.length} lượng từ · ${esc(scopeLabel())}. Chạm một lượng từ để xem nó đi với từ nào.</p>`;
+  if(!list.length){app.insertAdjacentHTML('beforeend','<p class="empty">Phạm vi này không có lượng từ mới.</p>');return}
+  app.insertAdjacentHTML('beforeend',`<div class="tiles">${list.map(([m,i])=>`<button class="tile w" data-go="m-${i}"><b${m.m.length>2?' style="font-size:22px"':''}>${esc(m.m)}</b><small>${esc(m.v.split(/[;(]/)[0])}</small></button>`).join('')}</div>`);
+}
+function mpChip(m,mi,p,pi,c){return `<button class="chip" style="--c:${c}" data-mp="${mi}.${pi}"><b>${hl(p.w,m.m)}</b><i>${esc(p.py)}</i><s>${esc(p.v)}</s></button>`}
+function viewMw(mi){
+  const m=C.mw[mi];if(!m)return viewMws();
+  const vis=C.mw.map((x,i)=>i).filter(i=>mwIn(C.mw[i]));const at=vis.indexOf(mi);
+  const nav=vis.length>1&&at>=0?`<button data-go="m-${vis[(at-1+vis.length)%vis.length]}" aria-label="Lượng từ trước">‹</button><button data-go="m-${vis[(at+1)%vis.length]}" aria-label="Lượng từ sau">›</button>`:'';
+  app.innerHTML=crumb([['Lượng từ','luong-tu'],[m.m,null]],nav)+`<div class="legend"><span><b style="color:#2b83b8">●</b> cụm có trong bài khóa</span><span><b style="color:${MWC}">●</b> cụm hay gặp khác</span></div>`;
+  const book=m.ph.map((p,pi)=>[p,pi]).filter(([p])=>p.ez),oth=m.ph.map((p,pi)=>[p,pi]).filter(([p])=>!p.ez);
+  const br=[];
+  if(book.length)br.push({side:'L',wt:book.length,html:`<div class="br" style="--c:#2b83b8"><div class="bh"><span class="dot"></span>Trong bài khóa<small>${book.length}</small></div><div class="chips">${book.map(([p,pi])=>mpChip(m,mi,p,pi,'#2b83b8')).join('')}</div></div>`});
+  if(oth.length)br.push({side:'R',wt:oth.length,html:`<div class="br" style="--c:${MWC}"><div class="bh"><span class="dot"></span>Hay gặp khác<small>${oth.length}</small></div><div class="chips">${oth.map(([p,pi])=>mpChip(m,mi,p,pi,MWC)).join('')}</div></div>`});
+  const wi=WBY.get(m.m);
+  layout(hubHtml(`<div class="big">${esc(m.m)}</div><div class="rd">${esc(m.py)}</div><div class="n">${esc(m.v)}</div>${wi!=null?`<div class="hm">${W[wi].L.map(l=>BK(l[0])+' · Bài '+l[1]).join(' · ')}</div>`:''}${m.note?`<div class="nt">${esc(m.note)}</div>`:''}`),br);
+}
+function viewComps(){
+  const list=C.comp.map((c,i)=>[c,i,C.vc.filter(x=>x.c===c.c&&inScopeL(x.L)).length]).filter(x=>x[2]);
+  app.innerHTML=crumb([['Cụm từ',null]])+`<p class="lead">${list.reduce((a,x)=>a+x[2],0)} cụm động từ + bổ ngữ lấy từ bài khóa, bài đọc · ${esc(scopeLabel())}. Chạm một bổ ngữ để xem các cụm đi với nó (như 碰倒, 撞伤).</p>`;
+  if(!list.length){app.insertAdjacentHTML('beforeend','<p class="empty">Phạm vi này chưa có cụm nào.</p>');return}
+  app.insertAdjacentHTML('beforeend',`<div class="tiles">${list.map(([c,i,n])=>`<button class="tile w${n>=8?' hot':''}" data-go="k-${i}" aria-label="Bổ ngữ ${esc(c.c)}, ${n} cụm"><b${c.c.length>2?' style="font-size:22px"':''}>${esc(c.c)}</b><small>${n} cụm</small></button>`).join('')}</div>`);
+}
+function vcChip(x,i,c){const v=x.w.slice(0,x.w.length-x.c.length);return `<button class="chip" style="--c:${c}" data-k="${i}"><b>${esc(v)}<em>${esc(x.c)}</em></b><i>${esc(x.py)}</i><s>${esc(x.v)}</s></button>`}
+function viewComp(ci){
+  const c=C.comp[ci];if(!c)return viewComps();
+  const all=C.vc.map((x,i)=>[x,i]).filter(([x])=>x.c===c.c&&inScopeL(x.L));
+  const vis=C.comp.map((x,i)=>i).filter(i=>C.vc.some(x=>x.c===C.comp[i].c&&inScopeL(x.L)));const at=vis.indexOf(ci);
+  const nav=vis.length>1&&at>=0?`<button data-go="k-${vis[(at-1+vis.length)%vis.length]}" aria-label="Bổ ngữ trước">‹</button><button data-go="k-${vis[(at+1)%vis.length]}" aria-label="Bổ ngữ sau">›</button>`:'';
+  app.innerHTML=crumb([['Cụm từ','cum-tu'],[c.c,null]],nav);
+  if(!all.length){app.insertAdjacentHTML('beforeend','<p class="empty">Phạm vi này không có cụm nào với bổ ngữ này.</p>');return}
+  const br=[];
+  if(c.senses.length>1){c.senses.forEach((s,si)=>{const l=all.filter(([x])=>x.s===si);if(l.length)br.push({wt:l.length,html:`<div class="br" style="--c:${VCC[si%5]}"><div class="bh"><span class="dot"></span>${esc(s)}<small>${l.length}</small></div><div class="chips">${l.map(([x,i])=>vcChip(x,i,VCC[si%5])).join('')}</div></div>`})})}
+  else{[4,5,'dh'].forEach((b,bi)=>{const l=all.filter(([x])=>x.L[0]===b);if(l.length)br.push({side:bi===1?'R':undefined,wt:l.length,html:`<div class="br" style="--c:${VCC[bi]}"><div class="bh"><span class="dot"></span>${BK(b)}<small>${l.length}</small></div><div class="chips">${l.map(([x,i])=>vcChip(x,i,VCC[bi])).join('')}</div></div>`})})}
+  layout(hubHtml(`<div class="big" style="font-size:${c.c.length>1?64:92}px">${esc(c.c)}</div><div class="n" style="font-size:16px;opacity:.9">${esc(c.senses.join(' · '))}</div><div class="n">${all.length} cụm · Động từ + <b style="color:var(--red)">${esc(c.c)}</b></div>`),br);
+}
+function exHtml(z,v,part){return z?`<div class="ex"><div class="z">${hl(z,part)}</div>${v?`<div class="v">${esc(v)}</div>`:''}</div>`:''}
+function findInEx(z,w,c){if(z.includes(w))return w;const v=w.slice(0,w.length-c.length);const m=z.match(new RegExp(v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'[得不]'+c));return m?m[0]:v}
+function openVc(i){
+  const x=C.vc[i];if(!x)return;const v=x.w.slice(0,x.w.length-x.c.length);
+  const vi=WBY.get(v),ci=WBY.get(x.c);
+  const part=findInEx(x.ez,x.w,x.c);
+  $('dBody').innerHTML=`<div class="dz"><span class="x" style="color:var(--ink);font-weight:700">${esc(v)}<span style="color:var(--red)">${esc(x.c)}</span></span></div><div class="dp">${esc(x.py)}</div><div class="dv">${esc(x.v)}</div><div class="dst">Động từ <b>${esc(v)}</b>${vi!=null?' ('+esc(W[vi].v.split(/[;,]/)[0])+')':''} + bổ ngữ <b>${esc(x.c)}</b> (${esc(C.comp.find(c=>c.c===x.c).senses.join(' · '))})</div>${exHtml(x.ez,x.ev,part)}<div class="dt"><span class="tag">${esc(lessonTagL(x.L))}</span>${part!==x.w&&part.length>x.w.length?`<span class="tag">dạng khả năng: ${esc(part)}</span>`:''}${vi!=null?`<button class="tag" data-dw="${vi}">Từ ${esc(v)}</button>`:''}</div>`;
+  const ci2=C.comp.findIndex(c=>c.c===x.c);
+  dAct=()=>go('k-'+ci2);$('dTopic').textContent='Cùng bổ ngữ '+x.c;
+  if(!$('dlg').open)$('dlg').showModal();
+}
+function openMp(mi,pi){
+  const m=C.mw[mi],p=m&&m.ph[pi];if(!p)return;
+  const key=p.w.replace(/[（(].*?[)）]/g,'').replace(/…的样子/,'');
+  $('dBody').innerHTML=`<div class="dz"><span class="x" style="color:var(--ink);font-weight:700">${hl(p.w,m.m)}</span></div><div class="dp">${esc(p.py)}</div><div class="dv">${esc(p.v)}</div><div class="dst">Lượng từ <b>${esc(m.m)}</b> ${esc(m.py)}: ${esc(m.v)}</div>${p.ez?exHtml(p.ez,p.ev,p.ez.includes(key)?key:m.m):''}<div class="dt">${p.L?`<span class="tag">${esc(lessonTagL(p.L))}</span>`:'<span class="tag">cụm hay gặp (không có trong bài khóa)</span>'}</div>`;
+  dAct=()=>go('m-'+mi);$('dTopic').textContent='Lượng từ '+m.m;
+  if(!$('dlg').open)$('dlg').showModal();
+}
+window.MM={get C(){return C},get W(){return W},openWord:i=>openWord(i)};
+function route(){
+  res.classList.remove('on');
+  const hs=location.hash.slice(1);
+  const mode=/^(luong-tu|m-)/.test(hs)?'mw':/^(cum-tu|k-)/.test(hs)?'vc':/^(chu-chung|c-)/.test(hs)?'char':'topic';
+  [['mTopic','topic'],['mChar','char'],['mMw','mw'],['mVc','vc']].forEach(([id,m])=>$(id).setAttribute('aria-pressed',mode===m));
+  if(hs.startsWith('t-'))viewTopic(hs.slice(2));
+  else if(hs==='chu-chung')viewChars();
+  else if(hs==='luong-tu')viewMws();
+  else if(hs.startsWith('m-'))viewMw(+hs.slice(2));
+  else if(hs==='cum-tu')viewComps();
+  else if(hs.startsWith('k-'))viewComp(+hs.slice(2));
+  else if(hs.startsWith('c-')){const cp=parseInt(hs.slice(2),16);viewChar(isNaN(cp)?'':String.fromCodePoint(cp))}
+  else viewTopics();
+  requestAnimationFrame(draw);
+}
+function go(h){if(location.hash==='#'+h)route();else location.hash=h;window.scrollTo({top:0})}
+function lessonTag(l){return lessonTagL(l)}
+let cur=null,dAct=null;
+function openWord(i){
+  const w=W[i];if(!w)return;cur=w;
+  const chars=w.c.map(([c,s])=>{if(c==='儿'&&s==='r')return `<button disabled>${esc(c)}</button>`;const has=FAM.has(c);return `<button ${has?`data-ch="${esc(c)}" aria-label="Xem các từ có chữ ${esc(c)}"`:'disabled'}>${esc(c)}</button>`});
+  const sub=SUB[w.t];
+  $('dBody').innerHTML=`<div class="dz">${[...w.w].length===w.c.length?chars.join(''):`<span class="x">${esc(w.w)}</span>`}</div><div class="dp">${esc(w.py)}</div><div class="dv">${w.p?`<span class="tag">${esc(w.p)}</span> `:''}${esc(w.v)}</div><div class="dt">${w.L.map(l=>`<span class="tag">${esc(lessonTag(l))}</span>`).join('')}${w.f?'<span class="tag">từ bài khóa phụ</span>':''}<span class="tag">${esc(sub?sub.t[1]+' › '+sub.name:'')}</span></div>${[...w.w].length===w.c.length?'<div class="dh">Chạm một chữ để xem các từ khác có chữ đó.</div>':(w.c.length?`<div class="dt">${w.c.filter(c=>!(c[0]==='儿'&&c[1]==='r')).map(([c])=>FAM.has(c)?`<button class="tag" data-ch="${esc(c)}">Chữ ${esc(c)}</button>`:'').join('')}</div>`:'')}`;
+  const links=[];
+  if(C.mw.some(m=>m.m===w.w)){const mi=C.mw.findIndex(m=>m.m===w.w);links.push(`<button class="tag" data-dgo="m-${mi}">Lượng từ ${esc(w.w)} đi với…</button>`)}
+  const vcs=C.vc.map((x,i)=>[x,i]).filter(([x])=>x.w.length>w.w.length&&x.w.startsWith(w.w)&&C.comp.some(c=>x.w===w.w+c.c));
+  if(vcs.length)links.push(`<div class="dh" style="width:100%">Cụm đi chung trong bài khóa:</div>`+vcs.slice(0,14).map(([x,i])=>`<button class="tag" data-dk="${i}">${esc(x.w)}</button>`).join(''));
+  const bare=w.w.replace(/[（(].*?[)）]/g,'');const mwh=[];if(w.p&&/d/.test(w.p.split(',')[0])&&!C.mw.some(m=>m.m===w.w))C.mw.forEach((m,mi)=>m.ph.forEach((p,pi)=>{const core=p.w.replace(/[（(].*?[)）]/g,'').replace(/儿$/,'');if(bare.length&&core.endsWith(bare)&&core.length>bare.length)mwh.push(`<button class="tag" data-dmp="${mi}.${pi}">${esc(p.w)}</button>`)}));
+  if(mwh.length)links.push(`<div class="dh" style="width:100%">Lượng từ đi kèm:</div>`+mwh.join(''));
+  if(links.length)$('dBody').insertAdjacentHTML('beforeend',`<div class="dt">${links.join('')}</div>`);
+  dAct=()=>{if(SUB[w.t])go('t-'+SUB[w.t].t[0])};
+  $('dTopic').textContent='Xem chủ đề';
+  if(!$('dlg').open)$('dlg').showModal();
+}
+$('dBody').addEventListener('click',e=>{
+  const k=e.target.closest('[data-dk]');if(k){openVc(+k.dataset.dk);return}
+  const mp=e.target.closest('[data-dmp]');if(mp){const [a,b]=mp.dataset.dmp.split('.').map(Number);openMp(a,b);return}
+  const dw=e.target.closest('[data-dw]');if(dw){openWord(+dw.dataset.dw);return}
+  const g=e.target.closest('[data-dgo]');if(g){$('dlg').close();go(g.dataset.dgo);return}
+  const b=e.target.closest('[data-ch]');if(!b)return;$('dlg').close();go('c-'+b.dataset.ch.codePointAt(0).toString(16))});
+$('dClose').addEventListener('click',()=>$('dlg').close());
+$('dTopic').addEventListener('click',()=>{$('dlg').close();dAct&&dAct()});
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
+app.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
+  const k=e.target.closest('[data-k]');if(k){openVc(+k.dataset.k);return}
+  const mp=e.target.closest('[data-mp]');if(mp){const [a,b]=mp.dataset.mp.split('.').map(Number);openMp(a,b);return}
+  const c=e.target.closest('[data-i]');if(c)openWord(+c.dataset.i);
+});
+$('mTopic').addEventListener('click',()=>go('chu-de'));
+$('mChar').addEventListener('click',()=>go('chu-chung'));$('mMw').addEventListener('click',()=>go('luong-tu'));$('mVc').addEventListener('click',()=>go('cum-tu'));
+function toggle(id,key,cls){const b=$(id);let on=store.get(key,true);const apply=()=>{b.setAttribute('aria-pressed',on);document.body.classList.toggle(cls,!on);requestAnimationFrame(draw)};b.addEventListener('click',()=>{on=!on;store.set(key,on);apply()});apply()}
+toggle('tPy','py','nopy');toggle('tMean','mean','nomean');
+// search
+const q=$('q'),res=$('res');
+function search(){
+  const s=q.value.trim();if(!s){res.classList.remove('on');res.innerHTML='';return}
+  const k=strip(s).replace(/\s+/g,'');
+  const hits=[];
+  const han=[...s].filter(c=>/\p{Script=Han}/u.test(c));
+  if(han.length===1&&FAM.has(han[0]))hits.push(`<button data-fc="${esc(han[0])}"><b>${esc(han[0])}</b><span>Xem họ chữ ${esc(han[0])} · ${FAM.get(han[0]).length} từ</span></button>`);
+  const sc=w=>{if(w.w.includes(s))return w.w===s?0:1;const p=strip(w.py).replace(/[\s'’-]/g,'');if(p===k)return 2;if(p.startsWith(k))return 3;if(strip(w.v).includes(strip(s)))return 4;return 9};
+  F.map(w=>[sc(w),w]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]).slice(0,40).forEach(([,w])=>hits.push(`<button data-wi="${W.indexOf(w)}"><b>${esc(w.w)}</b><i>${esc(w.py)}</i><span>${esc(w.v)}</span></button>`));
+  if(s.length>=1){
+    C.vc.forEach((x,i)=>{if(hits.length<60&&(x.w.includes(s)||(k.length>2&&strip(x.py).replace(/[\s'’-]/g,'').startsWith(k))||(s.length>2&&strip(x.v).includes(strip(s)))))hits.push(`<button data-vk="${i}"><b>${esc(x.w)}</b><i>${esc(x.py)}</i><span>${esc(x.v)} · cụm từ</span></button>`)});
+    C.mw.forEach((m,mi)=>m.ph.forEach((p,pi)=>{if(hits.length<70&&p.w.includes(s)&&han.length)hits.push(`<button data-vmp="${mi}.${pi}"><b>${esc(p.w)}</b><i>${esc(p.py)}</i><span>${esc(p.v)} · lượng từ</span></button>`)}));
+  }
+  res.innerHTML=hits.join('')||'<p class="empty" style="padding:14px">Không thấy từ nào.</p>';res.classList.add('on');
+}
+q.addEventListener('input',search);
+q.addEventListener('focus',search);
+res.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;res.classList.remove('on');if(b.dataset.fc)go('c-'+b.dataset.fc.codePointAt(0).toString(16));else if(b.dataset.vk)openVc(+b.dataset.vk);else if(b.dataset.vmp){const [a,c]=b.dataset.vmp.split('.').map(Number);openMp(a,c)}else openWord(+b.dataset.wi)});
+document.addEventListener('click',e=>{if(!e.target.closest('.qw'))res.classList.remove('on')});
+q.addEventListener('keydown',e=>{if(e.key==='Escape'){q.value='';search()}});
+// scope select
+function fillScope(){
+  const o=[['all','Tất cả'],['4','Quyển 4 · bài 13–25'],['5','Quyển 5 · bài 1–7'],['dh','Đọc hiểu · 12 bài']];
+  let h=o.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+  [4,5,'dh'].forEach(b=>{h+=`<optgroup label="${BK(b)} · từng bài">`+Object.keys(LES[b]).map(l=>`<option value="${b}-${l}">${BK(b)} · Bài ${l} ${LES[b][l]}</option>`).join('')+'</optgroup>'});
+  $('scope').innerHTML=h;$('scope').value=scope;if($('scope').value!==scope){scope='all';$('scope').value='all'}
+}
+$('scope').addEventListener('change',e=>{scope=e.target.value;store.set('scope',scope);build();route()});
+addEventListener('hashchange',route);
+addEventListener('keydown',e=>{if(e.key==='Escape')res.classList.remove('on')});
+fillScope();
+Promise.all(['data/so-do-tu.json?v=1','data/so-do-cum.json?v=1'].map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}))).then(([d,cm])=>{
+  W=d;C=cm;W.forEach((w,i)=>{if(!WBY.has(w.w))WBY.set(w.w,i)});$('sub').textContent=`Quyển 4 bài 13–25 · Quyển 5 bài 1–7 · Đọc hiểu 12 bài · ${W.length} từ`;build();route();
+}).catch(()=>{app.innerHTML='<p class="empty">Không tải được danh sách từ. Tải lại trang giúp mình nhé.</p>'});
+}
+</script>
+</body>
+</html>
