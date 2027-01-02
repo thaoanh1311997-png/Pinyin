@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T02:06:32.330Z",
+ "updated": "2027-01-02T02:11:30.675Z",
  "channels": [
   {
    "key": "supersimple",
@@ -287,6 +287,11 @@
    "title": "Dave and Ava - Nursery Rhymes and Baby Songs",
    "videos": [
     {
+     "id": "CeLUmlL5KXc",
+     "t": "😊 Down by the Bay and More Nursery Rhymes | Apples and Bananas Part 2 | Baby Songs by Dave and Ava 😊",
+     "d": "31:52"
+    },
+    {
      "id": "npmTCFGuzSA",
      "t": "🎊 Opposites for Kids | Winter Fun | Dave and Ava Nursery Rhymes and Christmas Songs 🎊",
      "d": "3:42"
@@ -400,11 +405,6 @@
      "id": "SBK6m8Auvbg",
      "t": "🐭 New Opposites for Kids | Nursery Rhymes and Halloween Songs | Dave and Ava 🐭",
      "d": "3:54"
-    },
-    {
-     "id": "XmRNGp5Y5kc",
-     "t": "🎃 One Two The Kids Say Boo! Halloween Songs Dave and Ava Nursery Rhymes | Baby Songs 🎃",
-     "d": "31:38"
     }
    ]
   },
@@ -831,6 +831,11 @@
    "title": "Numberblocks",
    "videos": [
     {
+     "id": "onbVCbqMKIA",
+     "t": "Let's Count to 10! | Learn to Count for Kids Compilation | Numberblocks",
+     "d": "1:02:51"
+    },
+    {
      "id": "g5gveaJmK9U",
      "t": "New Years Eve Countdown for Kids | Learn to Count for Kids Compilation | Numberblocks",
      "d": "1:20:31"
@@ -943,11 +948,6 @@
     {
      "id": "cPB2uaXpzS4",
      "t": "Rainy Day Maths Fun! 🌧️| Learn to Count for Kids Compilation | Number Cartoon | Numberblocks",
-     "d": "1:11:28"
-    },
-    {
-     "id": "zsoHcvAHyvM",
-     "t": "Shapes for Kids - Squares, Circles, Triangles, & More! | Learn to Count for Kids | Numberblocks",
      "d": "1:11:28"
     }
    ]
@@ -1103,6 +1103,11 @@
    "title": "Pocoyo English - Official Channel",
    "videos": [
     {
+     "id": "D-QjqV7PkMU",
+     "t": "😱 WATCH OUT POCOYO a TORNADO is COMING!! Season 5  | Pocoyo English | Cartoons for Kids",
+     "d": "6:10"
+    },
+    {
      "id": "MUUTGvfKDi0",
      "t": "🌀 PATO is OUT of CONTROL! Pocoyo's Party goes WRONG! | Pocoyo English | Cartoons for Kids",
      "d": "2:05:24"
@@ -1216,11 +1221,6 @@
      "id": "uhZBg64Hd5E",
      "t": "😱 Beware of Poczilla! Pocoyo's TRUE Scary Stories | POCOYO ENGLISH | Cartoons for Kids",
      "d": "15:22"
-    },
-    {
-     "id": "4V5h8XRumc8",
-     "t": "🎃 Baby Pocoyo’s SPOOKIEST Halloween Mystery! | Halloween GAME! | POCOYO ENGLISH | Cartoons for Kids",
-     "d": "3:31"
     }
    ]
   },
