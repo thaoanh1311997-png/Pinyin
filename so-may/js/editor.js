@@ -1034,11 +1034,14 @@ function lassoAct(i) {
       if (poly.length < 8 || ex * E.z < 12) { // chạm: chọn đồ vật dưới ngón tay
         const lx = poly[0], ly = poly[1]; if (lx == null) return;
         const jc = justCleared();
-        for (let k = p.items.length - 1; k >= 0; k--) { const it = p.items[k], b = bbox(it); if (it.t !== 's' && lx >= b[0] && lx <= b[2] && ly >= b[1] && ly <= b[3]) { if (jc && jc.has(it.id)) return; setSel(i, [it.id]); return; } } // chạm vào chữ vừa bỏ chọn: chỉ bỏ chọn thôi
+        const ft = p.items.slice().reverse().find(it => fixTp(it) && INK.segDist(lx, ly, it.x1, it.y1, it.x2, it.y2) <= it.w / 2 + 2);
+        if (ft) { replaceItems(i, [ft], [Object.assign({}, ft, { o: !ft.o })], true); return; } // băng che đáp án: chạm chỉ mở / đóng, không chọn để kéo
+        for (let k = p.items.length - 1; k >= 0; k--) { const it = p.items[k], b = bbox(it); if (fixTp(it) || underTp(p, it)) continue; if (it.t !== 's' && lx >= b[0] && lx <= b[2] && ly >= b[1] && ly <= b[3]) { if (jc && jc.has(it.id)) return; setSel(i, [it.id]); return; } } // chạm vào chữ vừa bỏ chọn: chỉ bỏ chọn thôi
         return;
       }
       const ids = [], part = {}, pbox = {};
       for (const it of p.items) {
+        if (fixTp(it) || underTp(p, it)) continue; // băng che đáp án (Luyện dịch…) đứng yên; chữ đáp án còn che thì không khoanh dính
         if (it.t === 'x' && it.v) { const r = charsIn(it, poly); if (r.txt) { ids.push(it.id); if (!r.all) { part[it.id] = r.txt; if (r.box) pbox[it.id] = r.box; } } }
         else if (it.t === 's') {
           const P = it.P; let inn = 0, n = 0;
@@ -1049,6 +1052,14 @@ function lassoAct(i) {
       if (ids.length) { setSel(i, ids, poly); E.sel.part = part; E.sel.pbox = pbox; placeSel(); } // khung chọn chỉ ôm đúng chữ đã khoanh, không cả câu
     }
   };
+}
+/** băng che đáp án có sẵn trong sổ (g/so): cố định, khoanh chọn không dính */
+function fixTp(it) { return it.t === 'tp' && !!(it.g || it.so); }
+/** ô chữ đang nằm dưới một băng che cố định còn đóng (đáp án chưa mở) */
+function underTp(p, it) {
+  if (it.t !== 'x') return false;
+  const b = bbox(it), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
+  return p.items.some(t => fixTp(t) && !t.o && INK.segDist(cx, cy, t.x1, t.y1, t.x2, t.y2) <= t.w / 2 + 2);
 }
 /** những chữ của ô chữ nằm trong vùng khoanh (theo tâm từng chữ); all = khoanh trọn cả ô */
 function charsIn(it, poly) {
